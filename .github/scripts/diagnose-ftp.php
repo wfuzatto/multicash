@@ -29,6 +29,28 @@ function diagnosticIndexMatches($ftp, string $local): bool
     }
 }
 
+function diagnosticPublicProbe(string $host, int $port, string $user, string $pass, string $path, string $label, string $local): void
+{
+    $conn = @ftp_connect($host, $port, 15);
+    if (!$conn) { echo 'Verificação ' . $label . ' indisponível.' . PHP_EOL; return; }
+    try {
+        if (!@ftp_login($conn, $user, $pass)) { echo 'Verificação ' . $label . ' indisponível.' . PHP_EOL; return; }
+        @ftp_pasv($conn, true);
+        if (!@ftp_chdir($conn, $path)) {
+            echo 'Pasta pública ' . $label . ' inacessível ou inexistente.' . PHP_EOL;
+            return;
+        }
+        $entries = @ftp_nlist($conn, '.');
+        $names = is_array($entries) ? array_map('basename', $entries) : [];
+        echo 'Pasta pública ' . $label . ' acessível | index.php ' .
+            (in_array('index.php', $names, true) ? 'presente' : 'não encontrado') .
+            ' | index.html ' . (in_array('index.html', $names, true) ? 'presente' : 'não encontrado') .
+            ' | index.php idêntico ' . (diagnosticIndexMatches($conn, $local) ? 'sim' : 'não') . PHP_EOL;
+    } finally {
+        ftp_close($conn);
+    }
+}
+
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__) return;
 
 $host = getenv('FTP_SERVER') ?: '';
@@ -56,6 +78,8 @@ try {
     $home = @ftp_pwd($ftp);
     if ($home === false) throw new RuntimeException('Não foi possível identificar a pasta do login.');
     $local = dirname(__DIR__, 2) . '/index.php';
+    diagnosticPublicProbe($host, $port, $user, $pass, 'public_html', 'no login', $local);
+    diagnosticPublicProbe($host, $port, $user, $pass, '/public_html', 'na raiz FTP', $local);
     echo 'Destino configurado ' . diagnosticPathDescription($target) . PHP_EOL;
     $normalized = rtrim($target, '/');
     echo 'Destino corresponde à pasta pessoal do login ' .
