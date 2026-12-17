@@ -67,7 +67,7 @@ try {
         !is_string($p['email'] ?? null) || !is_string($p['login'] ?? null) || !is_string($p['nonce'] ?? null)) {
         respond(400, ['status'=>'invalid']);
     }
-    $result = ['nonce'=>$p['nonce'],'sqlite_account'=>null,'sqlite_password'=>null,'mysql'=>'unavailable','database_visible'=>null];
+    $result = ['nonce'=>$p['nonce'],'sqlite_account'=>null,'sqlite_password'=>null,'mysql'=>'unavailable','database_visible'=>null,'mysql_errno'=>null,'mysql_failure'=>null];
     $path = getenv('CASHPLUS_PLATFORM_DB_PATH') ?: __DIR__ . '/storage/platform.sqlite';
     if (is_file($path)) {
         try {
@@ -103,6 +103,12 @@ try {
                 }
             } catch (Throwable $e) {
                 $code = $e instanceof PDOException ? (int) ($e->errorInfo[1] ?? 0) : 0;
+                $result['mysql_errno'] = $code;
+                $m = strtolower($e->getMessage());
+                $result['mysql_failure'] = $e instanceof Error ? 'php_error' :
+                    (str_contains($m,'certificate') || str_contains($m,'ssl') || str_contains($m,'tls') ? 'tls' :
+                    (str_contains($m,'access denied') ? 'authentication' :
+                    (str_contains($m,'timed out') || str_contains($m,'refused') || str_contains($m,'connect') ? 'network' : 'other')));
                 $result['mysql'] = match($code) { 1045=>'authentication_failed', 2026=>'tls_failed', default=>'connection_failed' };
             }
         }
