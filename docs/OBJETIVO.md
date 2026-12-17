@@ -78,3 +78,8 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 ## Acesso à administração
 
 - [x] Remover a chamada de configuração inicial da tela de login da plataforma.
+
+## Acesso do administrador master
+
+- [x] Atualizar o acesso do administrador master da plataforma em produção por manutenção autenticada, sem versionar credenciais.
+- [ ] Disponibilizar HTTPS com certificado válido antes do uso do login em produção.

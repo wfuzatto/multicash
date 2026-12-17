@@ -106,3 +106,9 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A tela `?page=platform_login` não exibe o link de configuração inicial. O endereço direto de instalação permanece protegido e indisponível após a criação do administrador.
 - O teste HTTP verifica a ausência do link mesmo em uma instalação vazia.
 - O [run 50156720975](https://github.com/wfuzatto/multicash/actions/runs/50156720975) validou e publicou a alteração. O navegador confirmou a ausência do link na tela de acesso à plataforma.
+
+## Manutenção do acesso master em 17/12/2026
+
+- A conta master da plataforma foi cadastrada ou atualizada na base central por manutenção autenticada. A senha foi transmitida cifrada e não foi incluída no código ou na documentação.
+- O servidor marcou a operação como processada. O acesso temporário foi removido e a rota passou a responder HTTP 404. A limpeza concluiu no [run 50161787858](https://github.com/wfuzatto/multicash/actions/runs/50161787858).
+- Os testes locais passaram com 24 testes de aplicação e 74 verificações HTTP. O login com a senha não foi enviado pelo endereço HTTP. O certificado HTTPS do domínio temporário ainda precisa ser corrigido.

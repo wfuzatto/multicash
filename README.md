@@ -152,3 +152,7 @@ O banco, as sessões e as credenciais locais permanecem fora do Git e nunca são
 Faça backup de `storage/` com acesso restrito. Pare o Apache e o worker antes de copiar os bancos SQLite e seus arquivos WAL/SHM, se presentes. Preserve o registro central, os bancos de todos os hotéis e todas as chaves correspondentes. Teste a restauração conjunta. O diretório contém dados pessoais e credenciais cifradas. Defina políticas de retenção e acesso conforme a operação do hotel.
 
 A instalação usa um banco SQLite por hotel e um registro central no mesmo servidor. Para múltiplos servidores ou alta concorrência, planeje uma arquitetura de banco e armazenamento compatível. Antes de publicar, valide HTTPS, acesso aos arquivos privados, backups, credenciais, consentimentos e regras comerciais e legais dos sorteios. Não exponha os bancos ou as chaves pela web.
+
+## Acesso master em produção
+
+O acesso da plataforma fica em `?page=platform_login` e utiliza e-mail e senha. Use uma conexão HTTPS com certificado válido para entrar em produção. O endereço temporário informado ainda apresenta problema de certificado, que deve ser corrigido antes de transmitir credenciais.
