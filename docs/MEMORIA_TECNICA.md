@@ -19,8 +19,8 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - `app/api.php` oferece checkout, saldo e resgate por POST autenticado com chave Bearer. O contrato é genérico para integração com o PMS.
 - `app/reports.php` calcula métricas e exporta CSV. A receita de campanha é atribuída na estadia. O ROI estimado usa receita menos custos de campanha e cashback, dividido pelos custos.
 - O acesso usa sessões, CSRF, senhas com hash, controle de papéis e auditoria. Administradores gerenciam regras, canais, usuários e estornos. Operadores realizam as operações permitidas no painel.
-- `.github/workflows/publish.yml` valida a branch `main` e publica arquivos permitidos por FTPS. `.github/scripts/deploy.php` verifica o destino e a proteção HTTPS. Dados e credenciais de `storage/` ficam fora da publicação.
-- O workflow usa os Secrets existentes `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_PATH`, `FTP_PORT` e `FTP_PROTOCOL`. Os arquivos enviados são relidos por FTPS e conferidos por SHA-256. A verificação HTTPS usa a URL opcional `LOCAWEB_SITE_URL`.
+- `.github/workflows/publish.yml` valida a branch `main` e publica arquivos permitidos por FTP. `.github/scripts/deploy.php` verifica o destino e, se configurada a URL, a proteção HTTPS. Dados e credenciais de `storage/` ficam fora da publicação.
+- O workflow usa os Secrets existentes `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_PATH` e `FTP_PORT`. Os arquivos enviados são relidos por FTP e conferidos por SHA-256. A verificação HTTPS usa a URL opcional `LOCAWEB_SITE_URL`.
 - A configuração inicial remota exige HTTPS e token de uso inicial. As instruções e os nomes dos Secrets estão em `docs/PUBLICACAO.md`.
 
 ## Regras e limites
@@ -44,7 +44,8 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - Os 20 testes de domínio, as 53 verificações HTTP e a sintaxe de 21 arquivos PHP passaram. Os testes incluem pré-chegada, revisão de reservas, consentimento, importação, classificação e migrações.
 - As novas telas de reservas, avaliações e notificações foram conferidas no navegador em uma cópia isolada com dados sintéticos, removida após a verificação.
 - O instalador `bin/worker-task.ps1` passou na validação de sintaxe e na simulação. O ambiente de execução negou acesso ao Agendador do Windows, por isso a tarefa ainda precisa ser registrada no Windows de destino.
-- `php tests/deploy.php` valida o manifesto, a configuração FTPS e a autorização da configuração inicial remota.
+- `php tests/deploy.php` valida o manifesto, a configuração FTP e a autorização da configuração inicial remota.
+- `python3 tests/ftp_transport.py` testa em loopback o envio FTP simples, a renomeação, a leitura de retorno e a verificação do destino com o PHP disponível no PATH.
 
 ## Pendências de implantação
 
@@ -60,3 +61,4 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - O diagnóstico da publicação agora identifica falhas de DNS, conexão, TLS, autenticação e diretório sem registrar credenciais. A publicação e a verificação em produção continuam pendentes.
 - A nova tentativa do [run 50108065847](https://github.com/wfuzatto/multicash/actions/runs/50108065847), solicitada após uso de URL temporária, repetiu o cURL 6. A validação passou e a publicação parou antes de enviar arquivos. A URL pública temporária serve à verificação HTTPS; a conexão FTPS depende do host em `FTP_SERVER`.
 - No [run 50111747031](https://github.com/wfuzatto/multicash/actions/runs/50111747031), a validação passou e a publicação falhou com cURL 64 antes do envio. O nível TLS solicitado pelo cliente não foi aceito. Conferir host, porta e FTPS explícito com a hospedagem. O diagnóstico agora identifica esse código sem registrar credenciais.
+- A pedido do usuário, a publicação foi ajustada para FTP simples, seguindo o transporte usado em `zapapi/bin/whatsapp_ftp_public_html.py`. O workflow define `FTP_PROTOCOL=ftp`. O transporte não cifra a conexão, portanto credenciais e arquivos podem ser interceptados. FTPS explícito continua disponível no script quando configurado deliberadamente.

@@ -28,7 +28,7 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Métricas | Visitas por pessoa, frequência, valor gasto, cashback gerado e utilizado, retorno e ROI estimado de campanhas. |
 | Organização | Navegação por operação, programa, relacionamento e gestão, com formulários claros e cadastro de dados essenciais. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |
-| Espelho e publicação | Manter o código e a documentação sincronizados em [wfuzatto/multicash](https://github.com/wfuzatto/multicash) e publicar alterações validadas na Locaweb por FTPS com segredos protegidos. |
+| Espelho e publicação | Manter o código e a documentação sincronizados em [wfuzatto/multicash](https://github.com/wfuzatto/multicash) e publicar alterações validadas na Locaweb por FTP, com credenciais armazenadas nos Secrets do GitHub. |
 
 ## Limites de implantação
 
@@ -48,6 +48,6 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 
 ## Bloqueio atual de publicação
 
-A validação do GitHub Actions passou. Os [runs anteriores](https://github.com/wfuzatto/multicash/actions/runs/50108065847) falharam antes do envio com cURL 6. No [run 50111747031](https://github.com/wfuzatto/multicash/actions/runs/50111747031), após a tentativa com URL temporária, o erro mudou para cURL 64, relativo ao nível de TLS solicitado. O envio não começou. É necessário conferir o host, a porta e o suporte a FTPS explícito no painel da hospedagem Locaweb. O objetivo permanece em andamento.
+A validação do GitHub Actions passou. Tentativas anteriores falharam antes do envio por DNS ou exigência de TLS. Conforme orientação do usuário, o workflow passou a usar FTP simples, como no projeto ZapAPI. A publicação e a verificação em produção ainda precisam ser confirmadas. O objetivo permanece em andamento.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.

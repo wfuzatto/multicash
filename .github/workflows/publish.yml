@@ -27,6 +27,7 @@ jobs:
           php tests/run.php
           php tests/http.php
           php tests/deploy.php
+          python3 tests/ftp_transport.py
           php .github/scripts/deploy.php --check
 
   publish:
@@ -51,7 +52,7 @@ jobs:
           else
             echo "current=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Publicar por FTPS e conferir arquivos
+      - name: Publicar por FTP e conferir arquivos
         if: steps.head.outputs.current == 'true'
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
@@ -59,7 +60,7 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_PATH: ${{ secrets.FTP_PATH }}
-          FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
+          FTP_PROTOCOL: ftp
           LOCAWEB_SITE_URL: ${{ secrets.LOCAWEB_SITE_URL || vars.LOCAWEB_SITE_URL }}
           LOCAWEB_SETUP_TOKEN: ${{ secrets.LOCAWEB_SETUP_TOKEN }}
         run: php .github/scripts/deploy.php
