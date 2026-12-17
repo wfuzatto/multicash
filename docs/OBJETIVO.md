@@ -39,15 +39,15 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 - [x] Implementar os quatro pilares, os fluxos operacionais e a interface web.
 - [x] Validar regras, API, páginas e migrações com testes automatizados.
 - [x] Manter código e documentação no espelho GitHub com publicação automatizada.
-- [ ] Publicar na pasta FTP autorizada e conferir os arquivos enviados.
+- [x] Publicar na pasta FTP autorizada e conferir os arquivos enviados.
 - [ ] Verificar a URL HTTPS, o PHP, as extensões, as permissões e a proteção de `storage/` na hospedagem.
 - [ ] Configurar o administrador inicial e o agendamento do worker no servidor.
 - [ ] Conectar o PMS real e validar um fluxo de reserva, checkout e saldo com dados de teste autorizados.
 - [ ] Configurar os canais, aprovar os modelos e validar entregas de teste autorizadas.
 - [ ] Validar análise de avaliações com uma fonte autorizada e registrar o resultado de aceite.
 
-## Bloqueio atual de publicação
+## Estado da publicação
 
-A validação do GitHub Actions passou. Tentativas anteriores falharam por DNS ou exigência de TLS. O workflow foi ajustado para FTP simples, como no ZapAPI. No [run 50114171983](https://github.com/wfuzatto/multicash/actions/runs/50114171983), o servidor recusou o diretório (cURL 9). O caminho absoluto e a criação de pastas ausentes foram corrigidos e testados em loopback. A publicação e a verificação em produção ainda precisam ser confirmadas.
+O [run 50114936046](https://github.com/wfuzatto/multicash/actions/runs/50114936046) concluiu a validação e a publicação por FTP simples. Os arquivos foram relidos e conferidos por SHA-256. A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.

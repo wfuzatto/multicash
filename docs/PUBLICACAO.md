@@ -30,6 +30,7 @@ O cURL 9 indica recusa do diretório. A rotina preserva a raiz absoluta indicada
 ## Verificação e configuração inicial
 
 - `LOCAWEB_SITE_URL` pode ser configurada como Secret ou variável com a URL HTTPS pública. Com ela, o workflow verifica a página e a proteção de arquivos privados. Sem ela, os arquivos são conferidos por SHA-256 via FTP e a verificação HTTPS fica pendente.
+- A publicação FTP foi confirmada no [run 50114936046](https://github.com/wfuzatto/multicash/actions/runs/50114936046). Configure a URL pública para incluir a verificação HTTPS nas próximas execuções.
 - `LOCAWEB_SETUP_TOKEN` é um Secret temporário de 32 a 128 bytes aleatórios para criar o primeiro administrador pela web. Após o cadastro, remova o Secret. O servidor remove o arquivo de hash ao concluir o cadastro.
 - A pasta FTP é criada quando ausente e o usuário possui permissão. Se contiver outro site, a publicação é interrompida. A raiz do login pode ser usada quando estiver vazia ou contiver o próprio Cashplus.
 - A hospedagem precisa de PHP 8.2 ou superior com PDO SQLite, mbstring, sodium, OpenSSL e cURL. O PHP precisa gravar em `storage/`, protegida de acesso HTTP.
