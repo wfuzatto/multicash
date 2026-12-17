@@ -54,3 +54,4 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - Validar HTTPS, permissões, backup, restauração, retenção de dados e regras comerciais e legais antes de disponibilizar em produção.
 - A arquitetura atual atende uma empresa por banco SQLite. Uma implantação multiempresa ou de alta concorrência exige evolução específica.
 - A publicação na Locaweb depende dos Secrets, da pasta FTP e da URL HTTPS descritos em `docs/PUBLICACAO.md`. A integração não permite ler valores dos Secrets existentes.
+- A primeira execução do GitHub Actions aprovou a validação e interrompeu a publicação antes do FTPS por ausência de `LOCAWEB_FTP_HOST`. Os nomes configurados em Secrets precisam ser conferidos.

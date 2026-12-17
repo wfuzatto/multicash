@@ -27,11 +27,13 @@ function deploymentFiles(array $tracked): array
 
 function deploymentConfig(array $env): array
 {
+    $missing = [];
     foreach (['LOCAWEB_FTP_HOST','LOCAWEB_FTP_USERNAME','LOCAWEB_FTP_PASSWORD','LOCAWEB_FTP_DIR','LOCAWEB_SITE_URL'] as $key) {
         if (!isset($env[$key]) || !is_string($env[$key]) || trim($env[$key]) === '') {
-            throw new RuntimeException('Configuração ausente ' . $key);
+            $missing[] = $key;
         }
     }
+    if ($missing) throw new RuntimeException('Configuração ausente ' . implode(', ', $missing));
     $host = $env['LOCAWEB_FTP_HOST'];
     $port = $env['LOCAWEB_FTP_PORT'] ?? '21';
     if (!preg_match('/^[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$/D', $host) ||
@@ -70,8 +72,7 @@ function ftpsHandle(array $config, string $url): CurlHandle
         CURLOPT_USERNAME => $config['username'], CURLOPT_PASSWORD => $config['password'],
         CURLOPT_USE_SSL => CURLUSESSL_ALL, CURLOPT_FTPSSLAUTH => CURLFTPAUTH_TLS,
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_TIMEOUT => 120,
-        CURLOPT_FTP_CREATE_MISSING_DIRS => CURLFTP_CREATE_DIR_RETRY
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIME => 15, CURLOPT_TIMEOUT => 120
     ]);
     return $handle;
 }
@@ -95,6 +96,7 @@ function uploadFtps(array $config, string $path, $stream, int $size): void
     $handle = ftpsHandle($config, $url);
     curl_setopt_array($handle, [
         CURLOPT_UPLOAD => true, CURLOPT_INFILE => $stream, CURLOPT_INFILESIZE => $size,
+        CURLOPT_FTP_CREATE_MISSING_DIRS => CURLFTP_CREATE_DIR_RETRY,
         CURLOPT_POSTQUOTE => ['RNFR ' . $tmp, 'RNTO ' . $name]
     ]);
     $result = curl_exec($handle);
