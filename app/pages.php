@@ -149,7 +149,7 @@ function renderCustomer(PDO $db, array $settings, ?int $id, array $user): void
         $balance = (new Loyalty($db))->balance($id);
         echo '<h2>Carteira</h2><div class="balance-card"><span>Saldo disponível</span><strong>' . e(brMoney($balance)) .
             '</strong><small>' . e(pointBalance($db, $id)) . ' pontos</small></div>';
-        $url = rtrim($settings['public_url'], '/') . '/?portal=' . $c['portal_token'];
+        $url = tenantPortalUrl($settings['public_url'], $c['portal_token']);
         field('portal_link', 'Link privado do portal', $url, 'text', ['readonly' => true]);
         echo '<div class="actions"><a class="secondary" href="' . e($url) . '" target="_blank" rel="noopener noreferrer">Abrir portal</a>';
         if ($user['role'] === 'admin') {

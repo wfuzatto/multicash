@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/tenant_context.php';
+
 date_default_timezone_set('America/Sao_Paulo');
 
 function utcNow(): string
@@ -10,7 +12,7 @@ function utcNow(): string
 
 function connectDatabase(?string $path = null): PDO
 {
-    $path ??= getenv('CASHPLUS_DB_PATH') ?: dirname(__DIR__) . '/storage/cashplus.sqlite';
+    $path ??= legacyDatabasePath();
     if ($path !== ':memory:' && !is_dir(dirname($path))) {
         throw new RuntimeException('Diretório do banco não encontrado.');
     }

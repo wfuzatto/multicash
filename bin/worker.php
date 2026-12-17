@@ -6,11 +6,34 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 require_once dirname(__DIR__) . '/app/worker.php';
+require_once dirname(__DIR__) . '/app/tenancy.php';
 try {
-    $db = connectDatabase();
-    queueScheduled($db);
-    $result = in_array('--queue-only', $argv, true) ? ['queue_only' => true] : processOutbox($db);
-    echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL;
+    $platform = platformDatabase();
+    $filter = null;
+    foreach (array_slice($argv, 1) as $arg) {
+        if (str_starts_with($arg, '--tenant=')) $filter = substr($arg, 9);
+    }
+    $tenants = $filter === null ? queryRows($platform, "SELECT * FROM tenants WHERE status='active' ORDER BY slug") :
+        array_filter([platformTenant($platform, $filter)], static fn($t) => $t && $t['status'] === 'active');
+    if ($filter !== null && !$tenants) throw new RuntimeException('Hotel indisponível.');
+    $results = [];
+    $failed = false;
+    foreach ($tenants as $tenant) {
+        try {
+            $db = activateTenant($tenant);
+            queueScheduled($db);
+            $results[$tenant['slug']] = in_array('--queue-only', $argv, true) ? ['queue_only' => true] : processOutbox($db);
+            $db = null;
+        } catch (Throwable $e) {
+            $results[$tenant['slug']] = ['error' => 'Falha ao processar a fila.'];
+            error_log('Cashplus worker: ' . $tenant['slug'] . ' ' . get_class($e));
+            $failed = true;
+        } finally {
+            TenantContext::set(null);
+        }
+    }
+    echo json_encode(['tenants' => $results], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL;
+    exit($failed ? 1 : 0);
 } catch (Throwable $e) {
     fwrite(STDERR, "Falha ao processar a fila.\n");
     exit(1);

@@ -12,6 +12,8 @@ $tag = 'http-test-' . bin2hex(random_bytes(8));
 $path = $root . '/storage/' . $tag . '.sqlite';
 $log = $root . '/storage/' . $tag . '.log';
 $sessions = $root . '/storage/' . $tag . '-sessions';
+$platformDir = $root . '/storage/' . $tag . '-platform';
+$legacyRequests = false;
 $port = 18766;
 $process = null;
 $cookie = '';
@@ -28,7 +30,8 @@ function checkHttp(bool $condition, string $description): void
 
 function requestTest(string $path, ?array $post = null, array $headers = [], ?string $json = null): array
 {
-    global $port,$cookie;
+    global $port,$cookie,$legacyRequests;
+    if ($legacyRequests) $path .= (str_contains($path, '?') ? '&' : '?') . 'tenant=principal';
     $headers[] = 'Connection: close';
     if ($cookie !== '') $headers[] = 'Cookie: ' . $cookie;
     if ($post !== null) $headers[] = 'Content-Type: application/x-www-form-urlencoded';
@@ -57,6 +60,10 @@ function csrfFrom(string $html): string
 try {
     putenv('CASHPLUS_DB_PATH=' . $path);
     putenv('CASHPLUS_SESSION_PATH=' . $sessions);
+    mkdir($platformDir, 0700);
+    putenv('CASHPLUS_PLATFORM_DB_PATH=' . $platformDir . '/platform.sqlite');
+    $initial = connectDatabase($path);
+    $initial = null;
     $process = proc_open([PHP_BINARY,'-S','127.0.0.1:' . $port,'-t',$root,$root . '/router.php'],
         [0 => ['pipe','r'], 1 => ['file',$log,'a'], 2 => ['file',$log,'a']], $pipes, $root, null, ['bypass_shell' => true]);
     if (!is_resource($process)) throw new RuntimeException('Não foi possível iniciar o servidor.');
@@ -83,11 +90,30 @@ try {
     [$status] = requestTest('?page=home', ['action' => 'demo_request','csrf' => $csrf, 'name' => 'Contato',
         'hotel' => 'Hotel','email' => 'contato@example.com']);
     checkHttp($status === 303, 'Validação de consentimento não redirecionou.');
-    $commercialDb = connectDatabase($path);
+    require_once $root . '/app/tenancy.php';
+    $commercialDb = platformDatabase();
     checkHttp(queryOne($commercialDb, 'SELECT id FROM commercial_requests') === null, 'Contato sem consentimento foi gravado.');
     [$status] = requestTest('?page=home', ['action' => 'demo_request','csrf' => $csrf, 'name' => 'Contato Teste',
         'hotel' => 'Hotel Teste','email' => 'contato@example.com','phone' => '(35) 99999-1234','consent' => '1']);
     checkHttp($status === 303, 'Solicitação comercial falhou.');
+    createPlatformUser($commercialDb, ['name'=>'Plataforma','email'=>'platform@example.com','password'=>'senha-plataforma-123']);
+    [$status,$html] = requestTest('?page=platform_login');
+    [$status] = requestTest('?page=platform_login', ['action'=>'platform_login','csrf'=>csrfFrom($html),
+        'email'=>'platform@example.com','password'=>'senha-plataforma-123']);
+    checkHttp($status === 303, 'Login da plataforma falhou.');
+    [$status,$html] = requestTest('?page=platform');
+    checkHttp($status === 200 && str_contains($html, 'Contato Teste') && str_contains($html, 'Hotel Teste'), 'Lista comercial indisponível.');
+    $requestId = (int) queryOne($commercialDb, 'SELECT id FROM commercial_requests')['id'];
+    [$status] = requestTest('?page=platform', ['action' => 'platform_contacted','csrf' => csrfFrom($html),'id' => $requestId]);
+    checkHttp($status === 303 && queryOne($commercialDb, 'SELECT status FROM commercial_requests WHERE id=?', [$requestId])['status'] === 'contacted',
+        'Status comercial não atualizado.');
+    [$status,$html] = requestTest('?page=platform');
+    [$status] = requestTest('?page=platform', ['action' => 'platform_delete','csrf' => csrfFrom($html),'id' => $requestId]);
+    checkHttp($status === 303 && queryOne($commercialDb, 'SELECT id FROM commercial_requests WHERE id=?', [$requestId]) === null,
+        'Exclusão comercial falhou.');
+    [$status,$html] = requestTest('?page=platform');
+    [$status] = requestTest('?page=platform', ['action'=>'platform_logout','csrf'=>csrfFrom($html)]);
+    $legacyRequests = true;
     [$status,$html] = requestTest('?page=login');
     checkHttp($status === 200 && str_contains($html, 'Configure o administrador'), 'Tela de acesso inicial ausente.');
     $csrf = csrfFrom($html);
@@ -99,15 +125,6 @@ try {
     [$status,$html] = requestTest('?page=dashboard');
     checkHttp($status === 200 && str_contains($html, 'Dashboard'), 'Dashboard indisponível.');
     $csrf = csrfFrom($html);
-    [$status,$html] = requestTest('?page=commercial');
-    checkHttp($status === 200 && str_contains($html, 'Contato Teste') && str_contains($html, 'Hotel Teste'), 'Lista comercial indisponível.');
-    $requestId = (int) queryOne($commercialDb, 'SELECT id FROM commercial_requests')['id'];
-    [$status] = requestTest('/', ['action' => 'commercial_contacted','csrf' => $csrf,'id' => $requestId]);
-    checkHttp($status === 303 && queryOne($commercialDb, 'SELECT status FROM commercial_requests WHERE id=?', [$requestId])['status'] === 'contacted',
-        'Status comercial não atualizado.');
-    [$status] = requestTest('/', ['action' => 'commercial_delete','csrf' => $csrf,'id' => $requestId]);
-    checkHttp($status === 303 && queryOne($commercialDb, 'SELECT id FROM commercial_requests WHERE id=?', [$requestId]) === null,
-        'Exclusão comercial falhou.');
     foreach (['customers','customer','checkout','redeem','transactions','stays','reservations','reservation','reviews','review','program','rules','rule',
         'categories','notifications','channels','outbox','surveys','draws','draw','campaigns','campaign',
         'rewards','reward','reward_redeem','vouchers','reports','integrations','users','account','audit'] as $page) {
@@ -199,13 +216,17 @@ try {
         proc_terminate($process);
         proc_close($process);
     }
-    unset($db, $commercialDb);
+    unset($db, $commercialDb, $initial);
     foreach ([$path,$path . '-wal',$path . '-shm',$log] as $file) {
         if (is_file($file)) @unlink($file);
     }
     if (is_dir($sessions)) {
         foreach (glob($sessions . '/sess_*') ?: [] as $file) @unlink($file);
         @rmdir($sessions);
+    }
+    if (is_dir($platformDir)) {
+        foreach (['platform.sqlite','platform.sqlite-wal','platform.sqlite-shm'] as $file) if (is_file($platformDir . '/' . $file)) @unlink($platformDir . '/' . $file);
+        @rmdir($platformDir);
     }
 }
 exit($checks < 0 ? 1 : 0);

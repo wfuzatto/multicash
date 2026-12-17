@@ -27,20 +27,21 @@ function publicHead(string $title, bool $indexable = false): void
         '<link rel="stylesheet" href="assets/marketing.css"></head>';
 }
 
-function publicHeader(bool $loggedIn = false): void
+function publicHeader(bool $loggedIn = false, ?string $slug = null): void
 {
+    $access = $loggedIn && $slug ? '?' . http_build_query(['tenant'=>$slug,'page'=>'dashboard']) : '?page=login';
     echo '<header class="m-header"><div class="m-container m-nav"><a class="m-brand" href="?page=home" aria-label="Cashplus, página inicial">' .
         '<span class="m-mark" aria-hidden="true">C<span>+</span></span><strong>Cashplus</strong></a>' .
         '<nav class="m-nav-links" aria-label="Navegação pública"><a href="?page=home#recursos">Recursos</a>' .
         '<a href="?page=home#como-funciona">Como funciona</a><a href="?page=home#contato">Contato</a></nav>' .
-        '<a class="m-button m-button-nav" href="' . ($loggedIn ? '?page=dashboard' : '?page=login') . '">' .
+        '<a class="m-button m-button-nav" href="' . e($access) . '">' .
         ($loggedIn ? 'Abrir painel' : 'Entrar') . '<span aria-hidden="true"> →</span></a></div></header>';
 }
 
 function publicFooter(): void
 {
     echo '<footer class="m-footer"><div class="m-container m-footer-inner"><strong>Cashplus</strong>' .
-        '<span>Fidelidade e relacionamento para hotelaria</span><a href="?page=login">Acesso ao painel</a></div></footer>';
+        '<span>Fidelidade e relacionamento para hotelaria</span><a href="?page=platform_login">Administração da plataforma</a></div></footer>';
 }
 
 function publicIcon(string $name): string
@@ -56,17 +57,17 @@ function publicIcon(string $name): string
         ($paths[$name] ?? '') . '</svg>';
 }
 
-function renderLanding(?array $notice, bool $loggedIn): void
+function renderLanding(?array $notice, bool $loggedIn, ?string $slug = null): void
 {
     publicHead('Fidelidade para hotéis', true);
     echo '<body class="public-site">';
-    publicHeader($loggedIn);
+    publicHeader($loggedIn, $slug);
     echo '<main><section class="m-hero"><div class="m-container m-hero-grid"><div class="m-hero-copy">' .
         '<p class="m-kicker"><span></span> Plataforma de fidelidade para hotéis</p>' .
         '<h1>Transforme cada estadia em uma <em>nova visita.</em></h1>' .
         '<p class="m-lead">Reúna cashback, comunicação e satisfação em uma plataforma para acompanhar o hóspede antes, durante e depois da estadia.</p>' .
-        '<div class="m-actions"><a class="m-button m-button-primary" href="#contato">Solicitar demonstração <span aria-hidden="true">→</span></a>' .
-        '<a class="m-button m-button-outline" href="#recursos">Explorar recursos</a></div>' .
+        '<div class="m-actions"><a class="m-button m-button-primary" href="?page=register">Cadastrar hotel <span aria-hidden="true">→</span></a>' .
+        '<a class="m-button m-button-outline" href="#contato">Solicitar demonstração</a></div>' .
         '<p class="m-hero-note">Gestão de fidelidade e relacionamento para a equipe do hotel.</p></div>' .
         '<div class="m-preview" aria-label="Exemplo ilustrativo do painel"><div class="m-preview-top"><span class="m-preview-dots"><i></i><i></i><i></i></span>' .
         '<span>Cashplus · Visão geral</span></div><div class="m-preview-body"><div class="m-preview-heading"><div><small>PAINEL DO HOTEL</small><strong>Resumo do programa</strong></div>' .
@@ -95,7 +96,7 @@ function renderLanding(?array $notice, bool $loggedIn): void
     flashView($notice);
     $old = $_SESSION['commercial_old'] ?? [];
     unset($_SESSION['commercial_old']);
-    formStart('demo_request', 'home');
+    formStart('demo_request', 'home', null, false, '?page=home');
     field('name', 'Seu nome', $old['name'] ?? '', 'text', ['required' => true, 'maxlength' => 120, 'autocomplete' => 'name']);
     field('hotel', 'Hotel ou empresa', $old['hotel'] ?? '', 'text', ['required' => true, 'maxlength' => 160, 'autocomplete' => 'organization']);
     field('email', 'E-mail profissional', $old['email'] ?? '', 'email', ['required' => true, 'maxlength' => 254, 'autocomplete' => 'email']);

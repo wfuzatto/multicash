@@ -28,18 +28,22 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Métricas | Visitas por pessoa, frequência, valor gasto, cashback gerado e utilizado, retorno e ROI estimado de campanhas. |
 | Organização | Navegação por operação, programa, relacionamento e gestão, com formulários claros e cadastro de dados essenciais. |
 | Apresentação comercial | Página pública responsiva para apresentar o produto, com solicitação de demonstração e acesso a uma página de login separada. A equipe consulta e gerencia os contatos comerciais no painel. |
+| Múltiplos hotéis | Cadastro autônomo de hotéis, código de acesso, administrador por hotel e administração central de empresas. Cada hotel possui banco, chave de cifragem, usuários, integrações, portal e fila próprios. Suspensão bloqueia acesso, API, portal e worker. |
+| Continuidade | O banco existente é incorporado como hotel `principal` sem mover dados ou invalidar os links e integrações legados. Solicitações comerciais existentes são copiadas para a administração central. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |
 | Espelho e publicação | Manter o código e a documentação sincronizados em [wfuzatto/multicash](https://github.com/wfuzatto/multicash) e publicar alterações validadas na Locaweb por FTP, com credenciais armazenadas nos Secrets do GitHub. |
 
 ## Limites de implantação
 
-A entrega local usa PHP e SQLite para uma empresa por banco. Integrações externas dependem de credenciais, aprovação de modelos, tarefa agendada e conexão com o PMS do hotel. A validação em produção inclui as condições específicas de infraestrutura e operação. O procedimento está em `README.md`.
+A entrega usa PHP e SQLite com registro central e banco separado por hotel. Integrações externas dependem de credenciais, aprovação de modelos, tarefa agendada e conexão com o PMS do hotel. A validação em produção inclui as condições específicas de infraestrutura e operação. O procedimento está em `README.md`.
 
 ## Plano de conclusão
 
 - [x] Implementar os quatro pilares, os fluxos operacionais e a interface web.
 - [x] Validar regras, API, páginas e migrações com testes automatizados.
 - [x] Disponibilizar a apresentação comercial, o login separado e a gestão de solicitações de demonstração.
+- [x] Implementar cadastro multitenant, isolamento por banco e chave, acesso por código e administração central.
+- [x] Validar acesso cruzado, API, portal, migração legada e worker com hotéis independentes em testes automatizados.
 - [x] Manter código e documentação no espelho GitHub com publicação automatizada.
 - [x] Publicar na pasta FTP autorizada e conferir os arquivos enviados.
 - [ ] Verificar a URL HTTPS, o PHP, as extensões, as permissões e a proteção de `storage/` na hospedagem.
@@ -50,6 +54,6 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 
 ## Estado da publicação
 
-O [run 50123960526](https://github.com/wfuzatto/multicash/actions/runs/50123960526) publicou a apresentação comercial e o login por FTP simples. Os arquivos foram relidos e conferidos por SHA-256. A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
+O [run 50123960526](https://github.com/wfuzatto/multicash/actions/runs/50123960526) publicou a apresentação comercial e o login por FTP simples. A atualização multitenant passou pelos testes locais de domínio, HTTP, isolamento, migração e transporte FTP. O resultado da nova publicação deve ser conferido no [GitHub Actions](https://github.com/wfuzatto/multicash/actions). A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.

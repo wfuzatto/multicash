@@ -8,9 +8,15 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 
 ## Arquitetura
 
+- A plataforma é multitenant. `app/tenancy.php` mantém o registro central em `storage/platform.sqlite` e provisiona um SQLite e uma chave próprios em `storage/tenants/` para cada novo hotel.
+- O código público identifica o hotel em `?tenant=CODIGO`. A sessão da equipe fica vinculada ao identificador interno. A seleção de banco ocorre antes de atender páginas, API e portal. Hotéis suspensos ficam indisponíveis também para o worker.
+- `app/platform_web.php` oferece cadastro, login por código e administração central independente. O primeiro administrador da plataforma é criado por CLI ou por configuração inicial protegida. Contatos comerciais pertencem à plataforma.
+- O banco antigo continua em `storage/cashplus.sqlite` como hotel `principal`. A chave antiga permanece em `storage/secret.key` ou na configuração anterior. Links e APIs sem código continuam apontando exclusivamente para esse hotel.
+- O worker percorre os hotéis ativos e mantém fila, credenciais e regras isoladas. Os testes em `tests/multitenant.php` cobrem criação, sessões cruzadas, API, portais, suspensão, chaves distintas, legado e worker.
+
 - `index.php` e `app/controller.php` recebem as requisições. `app/views.php`, `app/pages.php` e `app/management.php` renderizam o painel e o portal.
 - `app/database.php` abre o SQLite, ativa chaves estrangeiras e WAL e executa migrações. `app/schema.sql` cria o banco novo. Os arquivos `app/migrate-2.sql` a `app/migrate-6.sql` atualizam bancos anteriores.
-- `app/commercial.php` apresenta a página pública e registra pedidos de demonstração. `?page=login` abre o acesso da equipe. Administradores consultam, marcam e excluem solicitações em Solicitações comerciais.
+- `app/commercial.php` apresenta a página pública e registra pedidos de demonstração no banco central. `?page=login` abre o acesso da equipe. Administradores da plataforma consultam, marcam e excluem solicitações.
 - `app/loyalty.php` concentra clientes, regras, checkout, resgates, vencimentos, estornos, pesquisas e indicações. Valores monetários usam centavos inteiros. Percentuais usam pontos-base.
 - O extrato é imutável. Lotes de crédito controlam validade e consumo pelo vencimento mais próximo. Operações financeiras usam transações de escrita serializadas. A mesma referência com os mesmos dados é idempotente.
 - `app/rewards.php` controla pontos, catálogo, estoque e vouchers. Pontos são separados do cashback e não expiram.
@@ -55,7 +61,7 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - Conectar o PMS real ao contrato descrito no `README.md`. Não há conector específico de fornecedor instalado.
 - Conectar fontes externas de avaliações por um conector autorizado ou importar CSV. A busca direta nesses provedores ainda não está implementada.
 - Validar HTTPS, permissões, backup, restauração, retenção de dados e regras comerciais e legais antes de disponibilizar em produção.
-- A arquitetura atual atende uma empresa por banco SQLite. Uma implantação multiempresa ou de alta concorrência exige evolução específica.
+- A arquitetura separa bancos SQLite por hotel. Para alta concorrência ou múltiplos servidores, avaliar armazenamento compartilhado ou migração para um banco de servidor. O cadastro ainda não inclui cobrança ou verificação de e-mail.
 - A publicação na Locaweb depende dos Secrets, da pasta FTP e da URL HTTPS descritos em `docs/PUBLICACAO.md`. A integração não permite ler valores dos Secrets existentes.
 - A primeira execução do GitHub Actions aprovou a validação e interrompeu a publicação antes do FTPS por diferença nos nomes dos Secrets. O workflow foi ajustado aos nomes informados na imagem do usuário.
 - O [run 50106980852](https://github.com/wfuzatto/multicash/actions/runs/50106980852) aprovou a validação. As duas tentativas de publicação falharam antes do envio com cURL 6, pois o host de `FTP_SERVER` não foi resolvido pelo DNS do executor. Nenhum arquivo foi enviado. O host deve ser conferido no painel da Locaweb e o workflow executado novamente após a atualização do Secret.
@@ -65,6 +71,12 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A pedido do usuário, a publicação foi ajustada para FTP simples, seguindo o transporte usado em `zapapi/bin/whatsapp_ftp_public_html.py`. O workflow define `FTP_PROTOCOL=ftp`. O transporte não cifra a conexão, portanto credenciais e arquivos podem ser interceptados. FTPS explícito continua disponível no script quando configurado deliberadamente.
 - O [run 50114171983](https://github.com/wfuzatto/multicash/actions/runs/50114171983) aprovou a validação e falhou no diretório FTP com cURL 9. A rotina agora preserva o caminho absoluto de `FTP_PATH` e tenta criar diretórios ausentes, conforme o padrão do ZapAPI. O teste em loopback simula uma pasta de login distinta da raiz do servidor.
 - O [run 50114936046](https://github.com/wfuzatto/multicash/actions/runs/50114936046) concluiu `verify` e `publish` com sucesso. O servidor recebeu os arquivos por FTP e a rotina os releu e conferiu por SHA-256. `LOCAWEB_SITE_URL` não estava configurada nessa execução, portanto a verificação HTTPS permanece pendente.
-- A apresentação comercial foi conferida no navegador em desktop e celular, e o login em desktop, com banco isolado. Os testes cobrem consentimento, duplicidade, acesso ao painel, login e migração 5→6. Solicitações ficam no banco da instalação. A plataforma continua usando um banco por hotel, sem contratação ou cobrança automática.
+- A apresentação comercial foi conferida no navegador em desktop e celular, e o login em desktop, com banco isolado. Os testes cobrem consentimento, duplicidade, acesso ao painel, login e migração 5→6. A contratação e a cobrança automática permanecem fora do escopo implementado.
 - O envio FTP prioriza arquivos SQL, recursos visuais e dependências antes dos controladores que os utilizam, reduzindo a janela de versões incompatíveis durante a atualização.
 - O [run 50123960526](https://github.com/wfuzatto/multicash/actions/runs/50123960526) concluiu a validação e a publicação FTP da apresentação e do login. A leitura por SHA-256 passou. A verificação HTTPS segue pendente de `LOCAWEB_SITE_URL`.
+
+## Validação da evolução multitenant
+
+- Passaram 22 testes de domínio, 70 verificações HTTP e 30 verificações multitenant. A sintaxe PHP, o teste de publicação e o transporte FTP em loopback também passaram.
+- O Apache local respondeu com HTTP 200 para a apresentação, o cadastro, o login e o acesso da administração central.
+- O cadastro cria ambientes independentes. A configuração inicial do administrador central e a URL pública devem ser realizadas pelo operador da plataforma. Cadastro público ainda não exige confirmação de e-mail ou pagamento.

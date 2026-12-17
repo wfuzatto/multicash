@@ -19,7 +19,7 @@ const NOTICE_TOKENS = ['nome','valor','saldo','portal','pesquisa','estadia','pre
 
 function notificationVars(array $settings, array $customer, int $balance, array $extra = []): array
 {
-    $portal = rtrim($settings['public_url'], '/') . '/?portal=' . $customer['portal_token'];
+    $portal = tenantPortalUrl($settings['public_url'], $customer['portal_token']);
     return array_merge([
         'nome' => $customer['name'], 'saldo' => brMoney($balance), 'portal' => $portal,
         'valor' => '', 'pesquisa' => '', 'estadia' => '', 'premio' => '', 'mensagem' => '', 'voucher' => '',
@@ -95,7 +95,8 @@ function queueNotification(PDO $db, string $event, string $key, array $customer,
 
 function secretKey(): string
 {
-    $provided = getenv('CASHPLUS_SECRET_KEY');
+    $tenantPath = tenantKeyPath();
+    $provided = $tenantPath === null ? getenv('CASHPLUS_SECRET_KEY') : false;
     if ($provided !== false && $provided !== '') {
         $key = base64_decode($provided, true);
         if ($key === false || strlen($key) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
@@ -103,7 +104,7 @@ function secretKey(): string
         }
         return $key;
     }
-    $path = dirname(__DIR__) . '/storage/secret.key';
+    $path = $tenantPath ?? dirname(__DIR__) . '/storage/secret.key';
     if (!is_file($path)) {
         $handle = @fopen($path, 'x');
         if ($handle !== false) {

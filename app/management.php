@@ -6,6 +6,10 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
     switch ($page) {
         case 'program':
             titleBlock('Regras de cashback', 'Defina o saldo gerado e os limites de utilização.');
+            if (TenantContext::get()) {
+                echo '<p class="muted">Código do hotel <strong>' . e(TenantContext::get()['slug']) . '</strong> · <a href="' .
+                    e(tenantQuery(['page'=>'login'])) . '">Acesso direto da equipe</a></p>';
+            }
             echo '<section class="panel narrow">';
             formStart('settings', 'program');
             field('program_name', 'Nome do programa', $settings['program_name'], 'text', ['required' => true]);
@@ -338,7 +342,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             if ($user['role'] === 'admin') {
                 echo '<section class="panel"><h2>Exportar CSV</h2><div class="actions">';
                 foreach (['customers' => 'Clientes','stays' => 'Estadias','ledger' => 'Extrato','surveys' => 'Pesquisas'] as $key => $label) {
-                    echo '<a class="secondary" href="?export=' . e($key) . '">' . e($label) . '</a>';
+                    echo '<a class="secondary" href="' . e(tenantQuery(['page'=>'reports','export'=>$key])) . '">' . e($label) . '</a>';
                 }
                 echo '</div></section>';
             }
@@ -354,25 +358,10 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             echo '<div class="actions">';
             actionButton('api_rotate', 'integrations', 'Gerar nova chave', null, [], true);
             if ($settings['api_key_hash']) actionButton('api_revoke', 'integrations', 'Revogar', null, [], true);
-            echo '</div></section><section class="panel"><h2>Endpoints</h2><p>Envie JSON por POST com o cabeçalho <code>Authorization: Bearer CHAVE</code>.</p>' .
-                '<pre>?api=checkout\n?api=balance\n?api=redeem\n?api=reservation\n?api=review</pre><p class="muted">Consulte README.md para os contratos e exemplos.</p></section>';
-            break;
-        case 'commercial':
-            titleBlock('Solicitações comerciais', 'Contatos enviados pela página pública do Cashplus.');
-            $rows = queryRows($db, 'SELECT * FROM commercial_requests ORDER BY id DESC LIMIT 500');
-            tableOpen(['Data','Nome','Hotel ou empresa','Contato','Status','Ações']);
-            foreach ($rows as $r) {
-                echo '<tr><td>' . e(localDate($r['created_at'])) . '</td><td>' . e($r['name']) . '</td><td>' . e($r['hotel']) .
-                    '</td><td><a href="mailto:' . e(str_replace('%40', '@', rawurlencode($r['email']))) . '">' . e($r['email']) . '</a>' .
-                    ($r['phone'] !== '' ? '<br>' . e($r['phone']) : '') . '</td><td>' .
-                    ($r['status'] === 'new' ? '<span class="pill on">Nova</span>' : '<span class="pill off">Contatada</span>') .
-                    '</td><td><div class="actions">';
-                if ($r['status'] === 'new') actionButton('commercial_contacted', 'commercial', 'Marcar como contatada', (int) $r['id']);
-                actionButton('commercial_delete', 'commercial', 'Excluir', (int) $r['id'], [], true);
-                echo '</div></td></tr>';
-            }
-            if (!$rows) tableEmpty(6);
-            tableClose();
+            echo '</div></section><section class="panel"><h2>Endpoints</h2><p>Envie JSON por POST com o cabeçalho <code>Authorization: Bearer CHAVE</code>.</p><pre>' .
+                e(implode("\n", array_map(static fn($endpoint) => tenantQuery(['api'=>$endpoint]),
+                    ['checkout','balance','redeem','reservation','review']))) .
+                '</pre><p class="muted">Consulte README.md para os contratos e exemplos.</p></section>';
             break;
         case 'users':
             titleBlock('Usuários', 'Gerencie os acessos ao painel.');

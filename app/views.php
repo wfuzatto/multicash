@@ -14,7 +14,7 @@ function e(mixed $value): string
 
 function linkTo(string $page, ?int $id = null, array $extra = []): string
 {
-    return '?' . http_build_query(['page' => $page] + ($id === null ? [] : ['id' => $id]) + $extra);
+    return tenantQuery(['page' => $page] + ($id === null ? [] : ['id' => $id]) + $extra);
 }
 
 function localDate(?string $utc, bool $time = true): string
@@ -73,9 +73,10 @@ function checkField(string $name, string $label, bool $checked = false): void
     echo '<label class="check"><input' . attrs(['type' => 'checkbox', 'name' => $name, 'checked' => $checked]) . '><span>' . e($label) . '</span></label>';
 }
 
-function formStart(string $action, string $return, ?int $id = null, bool $multipart = false): void
+function formStart(string $action, string $return, ?int $id = null, bool $multipart = false, ?string $target = null): void
 {
-    echo '<form method="post" class="form"' . ($multipart ? ' enctype="multipart/form-data"' : '') . '><input type="hidden" name="csrf" value="' . e($_SESSION['csrf']) .
+    echo '<form method="post" class="form"' . ($target === null ? '' : ' action="' . e($target) . '"') .
+        ($multipart ? ' enctype="multipart/form-data"' : '') . '><input type="hidden" name="csrf" value="' . e($_SESSION['csrf']) .
         '"><input type="hidden" name="action" value="' . e($action) . '"><input type="hidden" name="_return" value="' . e($return) . '">';
     if ($id !== null) {
         echo '<input type="hidden" name="id" value="' . $id . '">';
@@ -183,7 +184,7 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
         'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisas', 'reviews' => 'Análise de avaliações', 'draws' => 'Sorteios'],
         'Relacionamento' => ['notifications' => 'Notificações', 'campaigns' => 'Campanhas', 'outbox' => 'Fila de envios'],
         'Gestão' => ['reports' => 'Relatórios', 'integrations' => 'Integrações PMS', 'channels' => 'Canais de envio', 'users' => 'Usuários',
-            'commercial' => 'Solicitações comerciais', 'audit' => 'Auditoria'],
+            'audit' => 'Auditoria'],
     ];
     $parent = ['customer' => 'customers','rule' => 'rules','notice' => 'notifications','draw' => 'draws',
         'campaign' => 'campaigns','reward' => 'rewards','reward_redeem' => 'rewards','reservation' => 'reservations','review' => 'reviews'];
@@ -206,7 +207,7 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
         }
     }
     echo '</nav></aside><div class="workspace"><header class="topbar"><button class="menu-toggle secondary" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>' .
-        '<span class="top-context">Painel do hotel</span><div class="user-menu"><a href="' . e(linkTo('account')) . '">' . e($user['name']) .
+        '<span class="top-context">Painel do hotel · ' . e(TenantContext::get()['slug'] ?? '') . '</span><div class="user-menu"><a href="' . e(linkTo('account')) . '">' . e($user['name']) .
         '</a><span class="badge">' . ($user['role'] === 'admin' ? 'Administrador' : 'Operador') . '</span>';
     formStart('logout', 'dashboard');
     button('Sair', 'secondary small');

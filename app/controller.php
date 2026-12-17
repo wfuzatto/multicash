@@ -6,9 +6,9 @@ require_once __DIR__ . '/views.php';
 const PAGES = ['dashboard','customers','customer','checkout','redeem','transactions','stays','program','rules',
     'rule','categories','notifications','notice','channels','outbox','surveys','draws','draw','campaigns','campaign',
     'reports','integrations','users','audit','account','portal','rewards','reward','reward_redeem','vouchers',
-    'reservations','reservation','reviews','review','commercial'];
+    'reservations','reservation','reviews','review'];
 const ADMIN_PAGES = ['program','rules','rule','categories','notifications','notice','channels','outbox','draws','draw',
-    'campaigns','campaign','integrations','users','audit','reward','review','commercial'];
+    'campaigns','campaign','integrations','users','audit','reward','review'];
 
 function sessionStart(): void
 {
@@ -33,7 +33,7 @@ function go(string $page, ?int $id = null, array $extra = []): never
     if ($id !== null) {
         $query['id'] = $id;
     }
-    header('Location: ?' . http_build_query($query + $extra), true, 303);
+    header('Location: ' . tenantQuery($query + $extra), true, 303);
     exit;
 }
 
@@ -97,7 +97,9 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             $uid = createUser($db, $_POST, null, true);
             if (isset($_POST['setup_token'])) @unlink(dirname(__DIR__) . '/storage/setup-token.sha256');
             session_regenerate_id(true);
+            unset($_SESSION['new_api_key']);
             $_SESSION['uid'] = $uid;
+            $_SESSION['tenant_id'] = TenantContext::get()['id'] ?? null;
             $_SESSION['activity'] = time();
             flash('Administrador criado.');
             go('dashboard');
@@ -110,7 +112,9 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 throw new ValidationException('E-mail ou senha incorretos.');
             }
             session_regenerate_id(true);
+            unset($_SESSION['new_api_key']);
             $_SESSION['uid'] = (int) $account['id'];
+            $_SESSION['tenant_id'] = TenantContext::get()['id'] ?? null;
             $_SESSION['activity'] = time();
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
             go('dashboard');
@@ -124,7 +128,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             (new Loyalty($db))->survey((int) $customer['id'], inputInt($_POST['stay_id'] ?? '', 1, PHP_INT_MAX),
                 inputInt($_POST['score'] ?? '', 0, 10), inputText($_POST['comment'] ?? '', 1000, false));
             flash('Obrigado pela sua avaliação.');
-            header('Location: ?portal=' . rawurlencode($token), true, 303);
+            header('Location: ' . tenantQuery(['portal' => $token]), true, 303);
             exit;
         }
         if (!$user) {
@@ -138,28 +142,13 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
         }
         $adminActions = ['settings','category','rule','toggle','channels','notice','meta_submit','meta_sync',
             'api_rotate','api_revoke','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
-            'review_save','review_import','commercial_contacted','commercial_delete'];
+            'review_save','review_import'];
         if (in_array($action, $adminActions, true) && $user['role'] !== 'admin') {
             http_response_code(403);
             exit('Acesso negado.');
         }
         $service = new Loyalty($db, $uid);
         switch ($action) {
-            case 'commercial_contacted':
-                if (!executeSql($db, "UPDATE commercial_requests SET status='contacted',contacted_at=? WHERE id=? AND status='new'",
-                    [utcNow(), inputInt($id ?? '', 1, PHP_INT_MAX)])) {
-                    throw new ValidationException('Solicitação indisponível.');
-                }
-                auditEvent($db, $uid, 'commercial.contacted', ['id' => $id]);
-                flash('Solicitação marcada como contatada.');
-                go('commercial');
-            case 'commercial_delete':
-                if (!executeSql($db, 'DELETE FROM commercial_requests WHERE id=?', [inputInt($id ?? '', 1, PHP_INT_MAX)])) {
-                    throw new ValidationException('Solicitação indisponível.');
-                }
-                auditEvent($db, $uid, 'commercial.delete', ['id' => $id]);
-                flash('Solicitação excluída.');
-                go('commercial');
             case 'reservation_save':
                 saveReservation($db, $_POST, $uid);
                 flash('Reserva sincronizada.');
@@ -316,7 +305,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
         flash('Não foi possível concluir a operação. Consulte o log do servidor.', true);
     }
     if ($action === 'survey' && isset($token) && preg_match('/^[a-f0-9]{64}$/D', $token)) {
-        header('Location: ?portal=' . $token, true, 303);
+        header('Location: ' . tenantQuery(['portal' => $token]), true, 303);
         exit;
     }
     if ($action === 'setup' || $action === 'login') {
@@ -338,16 +327,21 @@ function runWeb(PDO $db): void
     sessionStart();
     $initialized = (bool) queryOne($db, 'SELECT id FROM users LIMIT 1');
     $user = null;
-    if (isset($_SESSION['uid']) && (int) ($_SESSION['activity'] ?? 0) > time() - 7200) {
+    if (isset($_SESSION['uid']) && ($_SESSION['tenant_id'] ?? null) === (TenantContext::get()['id'] ?? null) &&
+        (int) ($_SESSION['activity'] ?? 0) > time() - 7200) {
         $user = queryOne($db, 'SELECT * FROM users WHERE id=? AND active=1', [(int) $_SESSION['uid']]);
         if ($user) {
             $_SESSION['activity'] = time();
         }
     }
     if (!$user) {
-        unset($_SESSION['uid'], $_SESSION['activity']);
+        unset($_SESSION['uid'], $_SESSION['tenant_id'], $_SESSION['activity'], $_SESSION['new_api_key']);
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (($_POST['action'] ?? '') === 'demo_request') {
+            http_response_code(400);
+            exit('Use a página pública para solicitar uma demonstração.');
+        }
         handlePost($db, $user, $initialized);
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -370,7 +364,7 @@ function runWeb(PDO $db): void
     }
     $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'home';
     if ($page === 'home') {
-        renderLanding($notice, $user !== null);
+        renderLanding($notice, $user !== null, TenantContext::get()['slug'] ?? null);
         return;
     }
     if (!$user) {
