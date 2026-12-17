@@ -90,3 +90,5 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A análise do arquivo DesbravadorBI e das três tarefas está em `docs/DESBRAVADOR.md`. O conector independente valida dados em modo de simulação e permite envio explícito. A consulta definitiva e o agendamento dependem da base real.
 - A validação local de 17/12/2026 aprovou 22 testes de domínio, 70 verificações HTTP, 33 verificações multitenant, os testes do conector e da publicação, a sintaxe PHP e o transporte FTP em loopback. Nenhum envio externo ou lançamento no PMS foi feito.
 - O [run 50137763783](https://github.com/wfuzatto/multicash/actions/runs/50137763783) concluiu a validação e a publicação FTP com conferência SHA-256. A URL HTTPS não estava configurada. O painel central ganhou indicadores de status, ações destacadas e cartões de planos responsivos em atualização posterior.
+
+- O [run 50138845974](https://github.com/wfuzatto/multicash/actions/runs/50138845974) validou e publicou o painel atualizado por FTP, com leitura SHA-256. A verificação HTTPS permanece pendente de URL pública.
