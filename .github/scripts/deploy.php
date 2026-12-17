@@ -44,7 +44,9 @@ function deploymentConfig(array $env): array
         !preg_match('/^\d{1,5}$/D', $port) || (int) $port < 1 || (int) $port > 65535) {
         throw new RuntimeException('Host ou porta FTP inválidos.');
     }
-    $dir = trim(trim($env['FTP_PATH']), '/');
+    $configuredDir = trim($env['FTP_PATH']);
+    $absolute = str_starts_with($configuredDir, '/');
+    $dir = trim($configuredDir, '/');
     $segments = $dir === '' ? [] : explode('/', $dir);
     foreach ($segments as $part) {
         if ($part === '' || $part === '.' || $part === '..' || !preg_match('/^[a-zA-Z0-9_.-]+$/D', $part)) {
@@ -63,7 +65,7 @@ function deploymentConfig(array $env): array
     if ($token !== '' && (strlen($token) < 32 || strlen($token) > 128)) {
         throw new RuntimeException('O token inicial deve ter de 32 a 128 bytes.');
     }
-    return ['base' => 'ftp://' . $host . ':' . $port . '/' . ($segments ? implode('/', $segments) . '/' : ''),
+    return ['base' => 'ftp://' . $host . ':' . $port . ($absolute ? '//' : '/') . ($segments ? implode('/', $segments) . '/' : ''),
         'username' => $env['FTP_USERNAME'], 'password' => $env['FTP_PASSWORD'], 'tls' => $protocol !== 'ftp',
         'site' => $siteUrl === '' ? '' : rtrim($siteUrl, '/') . '/', 'setup_token' => $token];
 }
@@ -86,6 +88,7 @@ function ftpError(int $code): string
     return match ($code) {
         6 => 'FTP_SERVER não foi resolvido pelo DNS. Confira o host FTP no painel da Locaweb. (cURL 6)',
         7 => 'Não foi possível conectar ao host e porta FTP. (cURL 7)',
+        9 => 'O servidor recusou o diretório. Confira FTP_PATH e as permissões do usuário FTP. (cURL 9)',
         28 => 'A conexão FTP excedeu o tempo limite. (cURL 28)',
         35 => 'Falha na negociação TLS do FTPS. (cURL 35)',
         60 => 'O certificado TLS não foi validado. Confira o host FTP e a cadeia do certificado. (cURL 60)',
@@ -99,7 +102,7 @@ function ftpError(int $code): string
 function verifyFtpTarget(array $config): void
 {
     $handle = ftpHandle($config, $config['base']);
-    curl_setopt($handle, CURLOPT_DIRLISTONLY, true);
+    curl_setopt_array($handle, [CURLOPT_DIRLISTONLY => true, CURLOPT_FTP_CREATE_MISSING_DIRS => CURLFTP_CREATE_DIR_RETRY]);
     $result = curl_exec($handle);
     $error = curl_errno($handle);
     curl_close($handle);

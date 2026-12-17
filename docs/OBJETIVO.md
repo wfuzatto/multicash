@@ -48,6 +48,6 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 
 ## Bloqueio atual de publicação
 
-A validação do GitHub Actions passou. Tentativas anteriores falharam antes do envio por DNS ou exigência de TLS. Conforme orientação do usuário, o workflow passou a usar FTP simples, como no projeto ZapAPI. A publicação e a verificação em produção ainda precisam ser confirmadas. O objetivo permanece em andamento.
+A validação do GitHub Actions passou. Tentativas anteriores falharam por DNS ou exigência de TLS. O workflow foi ajustado para FTP simples, como no ZapAPI. No [run 50114171983](https://github.com/wfuzatto/multicash/actions/runs/50114171983), o servidor recusou o diretório (cURL 9). O caminho absoluto e a criação de pastas ausentes foram corrigidos e testados em loopback. A publicação e a verificação em produção ainda precisam ser confirmadas.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.

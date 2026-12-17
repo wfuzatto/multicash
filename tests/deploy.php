@@ -23,8 +23,9 @@ deployCheck(!in_array('storage/cashplus.sqlite', $manifest, true) && !in_array('
 $env = ['FTP_SERVER' => 'ftp.example.invalid','FTP_USERNAME' => 'test',
     'FTP_PASSWORD' => 'test','FTP_PATH' => '/public_html/cashplus','FTP_PROTOCOL' => 'ftp',
     'LOCAWEB_SITE_URL' => 'https://example.invalid/cashplus/'];
-deployCheck(deploymentConfig($env)['base'] === 'ftp://ftp.example.invalid:21/public_html/cashplus/', 'Destino incorreto.');
-deployCheck(deploymentConfig(array_replace($env, ['FTP_PATH' => '/']))['base'] === 'ftp://ftp.example.invalid:21/', 'Raiz explícita inválida.');
+deployCheck(deploymentConfig($env)['base'] === 'ftp://ftp.example.invalid:21//public_html/cashplus/', 'Destino absoluto incorreto.');
+deployCheck(deploymentConfig(array_replace($env, ['FTP_PATH' => 'public_html/cashplus']))['base'] === 'ftp://ftp.example.invalid:21/public_html/cashplus/', 'Destino relativo incorreto.');
+deployCheck(deploymentConfig(array_replace($env, ['FTP_PATH' => '/']))['base'] === 'ftp://ftp.example.invalid:21//', 'Raiz explícita inválida.');
 deployCheck(deploymentConfig(array_diff_key($env, ['LOCAWEB_SITE_URL' => true]))['site'] === '', 'URL opcional inválida.');
 deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_PATH' => '/../public_html'])));
 deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_PROTOCOL' => 'sftp'])));
@@ -39,6 +40,7 @@ deployCheck($handle instanceof CurlHandle, 'Falha ao preparar FTP.');
 curl_close($handle);
 deployCheck(str_contains(ftpError(6), 'FTP_SERVER') && str_contains(ftpError(6), 'DNS'), 'Diagnóstico DNS ausente.');
 deployCheck(str_contains(ftpError(67), 'autenticação') && str_contains(ftpError(78), 'FTP_PATH'), 'Diagnóstico FTP incorreto.');
+deployCheck(str_contains(ftpError(9), 'FTP_PATH'), 'Diagnóstico de diretório ausente.');
 deployCheck(str_contains(ftpError(64), 'FTPS explícito'), 'Diagnóstico de TLS ausente.');
 deployCheck(str_contains(ftpError(999), '999'), 'Código cURL desconhecido omitido.');
 $local = ['REMOTE_ADDR' => '127.0.0.1','HTTP_HOST' => 'localhost:8080'];

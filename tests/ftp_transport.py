@@ -17,7 +17,7 @@ class FtpHandler(socketserver.StreamRequestHandler):
         self.wfile.flush()
 
     def handle(self):
-        self.cwd = "/"
+        self.cwd = self.server.home
         self.passive = None
         self.rename_from = None
         self.reply("220 Local FTP test")
@@ -103,13 +103,14 @@ class FtpServer(socketserver.ThreadingTCPServer):
 def main():
     root = Path(__file__).resolve().parent.parent
     with FtpServer(("127.0.0.1", 0), FtpHandler) as server:
-        server.files, server.dirs, server.commands = {}, {"/"}, []
+        server.home = "/home/test"
+        server.files, server.dirs, server.commands = {}, {"/", "/home", "/home/test", "/public_html"}, []
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         php = r'''
         require $argv[1];
         $c = deploymentConfig(['FTP_SERVER'=>'127.0.0.1', 'FTP_PORT'=>$argv[2],
-            'FTP_USERNAME'=>'test', 'FTP_PASSWORD'=>'test', 'FTP_PATH'=>'/', 'FTP_PROTOCOL'=>'ftp']);
+            'FTP_USERNAME'=>'test', 'FTP_PASSWORD'=>'test', 'FTP_PATH'=>'/public_html/cashplus', 'FTP_PROTOCOL'=>'ftp']);
         verifyFtpTarget($c);
         foreach (['index.php'=>'Cashplus app/admin.php', 'app/schema.sql'=>'CREATE TABLE test'] as $path=>$body) {
             $s = fopen('php://temp', 'w+b');
@@ -121,7 +122,7 @@ def main():
         try:
             subprocess.run([sys.argv[1] if len(sys.argv) > 1 else "php", "-r", php,
                             str(root / ".github/scripts/deploy.php"), str(server.server_address[1])], check=True, timeout=45)
-            assert server.files == {"/index.php": b"Cashplus app/admin.php", "/app/schema.sql": b"CREATE TABLE test"}
+            assert server.files == {"/public_html/cashplus/index.php": b"Cashplus app/admin.php", "/public_html/cashplus/app/schema.sql": b"CREATE TABLE test"}
             assert "AUTH" not in server.commands
         finally:
             server.shutdown()

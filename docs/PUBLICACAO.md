@@ -11,7 +11,7 @@ O workflow usa os Secrets cadastrados em Settings → Secrets and variables → 
 | `FTP_SERVER` | Host da hospedagem, sem protocolo. |
 | `FTP_USERNAME` | Usuário FTP. |
 | `FTP_PASSWORD` | Senha FTP. |
-| `FTP_PATH` | Pasta exclusiva do Cashplus, relativa à raiz de login FTP. |
+| `FTP_PATH` | Pasta exclusiva do Cashplus. Com `/` inicial, o caminho parte da raiz do servidor. Sem `/`, parte da pasta de login. |
 | `FTP_PORT` | Porta, com padrão 21. |
 | `FTP_PROTOCOL` | O workflow define `ftp` para seguir o modo usado no ZapAPI. O script também aceita `ftps` explícito. |
 
@@ -25,11 +25,13 @@ A URL temporária do site, quando disponível em HTTPS, pode ser usada em `LOCAW
 
 O cURL 64 indica falha no nível de TLS solicitado quando o modo FTPS está ativo. O workflow atual usa FTP simples.
 
+O cURL 9 indica recusa do diretório. A rotina preserva a raiz absoluta indicada por `/` e tenta criar pastas ausentes no caminho configurado. O usuário FTP precisa ter permissão de leitura e escrita nessa pasta.
+
 ## Verificação e configuração inicial
 
 - `LOCAWEB_SITE_URL` pode ser configurada como Secret ou variável com a URL HTTPS pública. Com ela, o workflow verifica a página e a proteção de arquivos privados. Sem ela, os arquivos são conferidos por SHA-256 via FTP e a verificação HTTPS fica pendente.
 - `LOCAWEB_SETUP_TOKEN` é um Secret temporário de 32 a 128 bytes aleatórios para criar o primeiro administrador pela web. Após o cadastro, remova o Secret. O servidor remove o arquivo de hash ao concluir o cadastro.
-- A pasta FTP precisa existir. Se contiver outro site, a publicação é interrompida. A raiz do login pode ser usada quando estiver vazia ou contiver o próprio Cashplus.
+- A pasta FTP é criada quando ausente e o usuário possui permissão. Se contiver outro site, a publicação é interrompida. A raiz do login pode ser usada quando estiver vazia ou contiver o próprio Cashplus.
 - A hospedagem precisa de PHP 8.2 ou superior com PDO SQLite, mbstring, sodium, OpenSSL e cURL. O PHP precisa gravar em `storage/`, protegida de acesso HTTP.
 - Configure o worker recorrente com o caminho de PHP fornecido pela hospedagem. Configure os canais de envio e o PMS no painel.
 
