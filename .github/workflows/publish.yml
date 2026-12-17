@@ -3,6 +3,12 @@ name: Validar e publicar Cashplus
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '.github/workflows/diagnose-ftp.yml'
+      - '.github/workflows/publish.yml'
+      - '.github/scripts/diagnose-ftp.php'
+      - 'tests/ftp_diagnostic.py'
   pull_request:
     branches: [main]
   workflow_dispatch:
