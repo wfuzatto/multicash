@@ -76,7 +76,7 @@ function ftpsHandle(array $config, string $url): CurlHandle
         CURLOPT_USERNAME => $config['username'], CURLOPT_PASSWORD => $config['password'],
         CURLOPT_USE_SSL => CURLUSESSL_ALL, CURLOPT_FTPSSLAUTH => CURLFTPAUTH_TLS,
         CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIME => 15, CURLOPT_TIMEOUT => 120
+        CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 15, CURLOPT_TIMEOUT => 120
     ]);
     return $handle;
 }

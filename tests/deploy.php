@@ -31,6 +31,9 @@ deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_PROTOCOL' => 'sf
 deployReject(fn() => deploymentConfig(array_replace($env, ['LOCAWEB_SITE_URL' => 'http://example.invalid/'])));
 deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_SERVER' => 'ftp://example.invalid'])));
 deployReject(fn() => deploymentConfig(array_diff_key($env, ['FTP_PASSWORD' => true])));
+$handle = ftpsHandle(deploymentConfig($env), 'ftp://ftp.example.invalid:21/');
+deployCheck($handle instanceof CurlHandle, 'Falha ao preparar FTPS.');
+curl_close($handle);
 $local = ['REMOTE_ADDR' => '127.0.0.1','HTTP_HOST' => 'localhost:8080'];
 deployCheck(localSetupAllowed($local), 'Setup local recusado.');
 deployCheck(!localSetupAllowed($local + ['HTTP_X_FORWARDED_FOR' => '203.0.113.1']), 'Proxy aceito como local.');
