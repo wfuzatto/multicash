@@ -20,15 +20,17 @@ $manifest = deploymentFiles(['index.php','.htaccess','app/.htaccess','app/schema
 deployCheck($manifest[0] === '.htaccess' && in_array('app/loyalty.php', $manifest, true), 'Manifesto inválido.');
 deployCheck(!in_array('storage/cashplus.sqlite', $manifest, true) && !in_array('.env', $manifest, true) &&
     !in_array('app/../secret.php', $manifest, true) && !in_array('storage/secret.key', $manifest, true), 'Arquivo privado incluído.');
-$env = ['LOCAWEB_FTP_HOST' => 'ftp.example.invalid','LOCAWEB_FTP_USERNAME' => 'test',
-    'LOCAWEB_FTP_PASSWORD' => 'test','LOCAWEB_FTP_DIR' => '/public_html/cashplus',
+$env = ['FTP_SERVER' => 'ftp.example.invalid','FTP_USERNAME' => 'test',
+    'FTP_PASSWORD' => 'test','FTP_PATH' => '/public_html/cashplus','FTP_PROTOCOL' => 'ftp',
     'LOCAWEB_SITE_URL' => 'https://example.invalid/cashplus/'];
 deployCheck(deploymentConfig($env)['base'] === 'ftp://ftp.example.invalid:21/public_html/cashplus/', 'Destino incorreto.');
-deployReject(fn() => deploymentConfig(array_replace($env, ['LOCAWEB_FTP_DIR' => '/../public_html'])));
-deployReject(fn() => deploymentConfig(array_replace($env, ['LOCAWEB_FTP_DIR' => '/'])));
+deployCheck(deploymentConfig(array_replace($env, ['FTP_PATH' => '/']))['base'] === 'ftp://ftp.example.invalid:21/', 'Raiz explícita inválida.');
+deployCheck(deploymentConfig(array_diff_key($env, ['LOCAWEB_SITE_URL' => true]))['site'] === '', 'URL opcional inválida.');
+deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_PATH' => '/../public_html'])));
+deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_PROTOCOL' => 'sftp'])));
 deployReject(fn() => deploymentConfig(array_replace($env, ['LOCAWEB_SITE_URL' => 'http://example.invalid/'])));
-deployReject(fn() => deploymentConfig(array_replace($env, ['LOCAWEB_FTP_HOST' => 'ftp://example.invalid'])));
-deployReject(fn() => deploymentConfig(array_diff_key($env, ['LOCAWEB_FTP_PASSWORD' => true])));
+deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_SERVER' => 'ftp://example.invalid'])));
+deployReject(fn() => deploymentConfig(array_diff_key($env, ['FTP_PASSWORD' => true])));
 $local = ['REMOTE_ADDR' => '127.0.0.1','HTTP_HOST' => 'localhost:8080'];
 deployCheck(localSetupAllowed($local), 'Setup local recusado.');
 deployCheck(!localSetupAllowed($local + ['HTTP_X_FORWARDED_FOR' => '203.0.113.1']), 'Proxy aceito como local.');

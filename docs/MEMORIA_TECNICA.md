@@ -20,6 +20,7 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - `app/reports.php` calcula métricas e exporta CSV. A receita de campanha é atribuída na estadia. O ROI estimado usa receita menos custos de campanha e cashback, dividido pelos custos.
 - O acesso usa sessões, CSRF, senhas com hash, controle de papéis e auditoria. Administradores gerenciam regras, canais, usuários e estornos. Operadores realizam as operações permitidas no painel.
 - `.github/workflows/publish.yml` valida a branch `main` e publica arquivos permitidos por FTPS. `.github/scripts/deploy.php` verifica o destino e a proteção HTTPS. Dados e credenciais de `storage/` ficam fora da publicação.
+- O workflow usa os Secrets existentes `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_PATH`, `FTP_PORT` e `FTP_PROTOCOL`. Os arquivos enviados são relidos por FTPS e conferidos por SHA-256. A verificação HTTPS usa a URL opcional `LOCAWEB_SITE_URL`.
 - A configuração inicial remota exige HTTPS e token de uso inicial. As instruções e os nomes dos Secrets estão em `docs/PUBLICACAO.md`.
 
 ## Regras e limites
@@ -54,4 +55,4 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - Validar HTTPS, permissões, backup, restauração, retenção de dados e regras comerciais e legais antes de disponibilizar em produção.
 - A arquitetura atual atende uma empresa por banco SQLite. Uma implantação multiempresa ou de alta concorrência exige evolução específica.
 - A publicação na Locaweb depende dos Secrets, da pasta FTP e da URL HTTPS descritos em `docs/PUBLICACAO.md`. A integração não permite ler valores dos Secrets existentes.
-- A primeira execução do GitHub Actions aprovou a validação e interrompeu a publicação antes do FTPS por ausência de `LOCAWEB_FTP_HOST`. Os nomes configurados em Secrets precisam ser conferidos.
+- A primeira execução do GitHub Actions aprovou a validação e interrompeu a publicação antes do FTPS por diferença nos nomes dos Secrets. O workflow foi ajustado aos nomes informados na imagem do usuário.

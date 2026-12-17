@@ -28,40 +28,44 @@ function deploymentFiles(array $tracked): array
 function deploymentConfig(array $env): array
 {
     $missing = [];
-    foreach (['LOCAWEB_FTP_HOST','LOCAWEB_FTP_USERNAME','LOCAWEB_FTP_PASSWORD','LOCAWEB_FTP_DIR','LOCAWEB_SITE_URL'] as $key) {
+    foreach (['FTP_SERVER','FTP_USERNAME','FTP_PASSWORD','FTP_PATH'] as $key) {
         if (!isset($env[$key]) || !is_string($env[$key]) || trim($env[$key]) === '') {
             $missing[] = $key;
         }
     }
     if ($missing) throw new RuntimeException('Configuração ausente ' . implode(', ', $missing));
-    $host = $env['LOCAWEB_FTP_HOST'];
-    $port = $env['LOCAWEB_FTP_PORT'] ?? '21';
+    $host = trim($env['FTP_SERVER']);
+    $port = $env['FTP_PORT'] ?? '21';
+    $protocol = strtolower(trim($env['FTP_PROTOCOL'] ?? 'ftps'));
+    if (!in_array($protocol, ['ftp','ftps','ftpes','ftps-explicit'], true)) {
+        throw new RuntimeException('FTP_PROTOCOL incompatível com FTPS explícito.');
+    }
     if (!preg_match('/^[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?$/D', $host) ||
         !preg_match('/^\d{1,5}$/D', $port) || (int) $port < 1 || (int) $port > 65535) {
         throw new RuntimeException('Host ou porta FTPS inválidos.');
     }
-    $dir = trim($env['LOCAWEB_FTP_DIR'], '/');
+    $dir = trim(trim($env['FTP_PATH']), '/');
     $segments = $dir === '' ? [] : explode('/', $dir);
-    if (!$segments && ($env['LOCAWEB_ALLOW_FTP_ROOT'] ?? '') !== 'true') {
-        throw new RuntimeException('Destino raiz exige LOCAWEB_ALLOW_FTP_ROOT=true.');
-    }
     foreach ($segments as $part) {
         if ($part === '' || $part === '.' || $part === '..' || !preg_match('/^[a-zA-Z0-9_.-]+$/D', $part)) {
             throw new RuntimeException('Diretório FTPS inválido.');
         }
     }
-    $site = parse_url($env['LOCAWEB_SITE_URL']);
-    if (!$site || ($site['scheme'] ?? '') !== 'https' || empty($site['host']) ||
-        isset($site['user']) || isset($site['pass']) || isset($site['query']) || isset($site['fragment'])) {
-        throw new RuntimeException('LOCAWEB_SITE_URL deve ser uma URL HTTPS sem credenciais ou parâmetros.');
+    $siteUrl = trim($env['LOCAWEB_SITE_URL'] ?? '');
+    if ($siteUrl !== '') {
+        $site = parse_url($siteUrl);
+        if (!$site || ($site['scheme'] ?? '') !== 'https' || empty($site['host']) ||
+            isset($site['user']) || isset($site['pass']) || isset($site['query']) || isset($site['fragment'])) {
+            throw new RuntimeException('LOCAWEB_SITE_URL deve ser uma URL HTTPS sem credenciais ou parâmetros.');
+        }
     }
     $token = $env['LOCAWEB_SETUP_TOKEN'] ?? '';
     if ($token !== '' && (strlen($token) < 32 || strlen($token) > 128)) {
         throw new RuntimeException('O token inicial deve ter de 32 a 128 bytes.');
     }
     return ['base' => 'ftp://' . $host . ':' . $port . '/' . ($segments ? implode('/', $segments) . '/' : ''),
-        'username' => $env['LOCAWEB_FTP_USERNAME'], 'password' => $env['LOCAWEB_FTP_PASSWORD'],
-        'site' => rtrim($env['LOCAWEB_SITE_URL'], '/') . '/', 'setup_token' => $token];
+        'username' => $env['FTP_USERNAME'], 'password' => $env['FTP_PASSWORD'],
+        'site' => $siteUrl === '' ? '' : rtrim($siteUrl, '/') . '/', 'setup_token' => $token];
 }
 
 function ftpsHandle(array $config, string $url): CurlHandle
@@ -85,10 +89,26 @@ function verifyFtpsTarget(array $config): void
     $error = curl_errno($handle);
     curl_close($handle);
     if ($result === false) throw new RuntimeException('Destino FTPS indisponível. Código cURL ' . $error);
+    $entries = array_values(array_filter(array_map(static fn($line) => basename(trim($line)),
+        preg_split('/\r?\n/', $result) ?: []), static fn($name) => !in_array($name, ['', '.', '..'], true)));
+    if (!$entries) return;
+    if (!in_array('index.php', $entries, true)) {
+        throw new RuntimeException('A pasta FTP já contém arquivos. Use uma pasta exclusiva do Cashplus.');
+    }
+    $handle = ftpsHandle($config, $config['base'] . 'index.php');
+    $index = curl_exec($handle);
+    curl_close($handle);
+    if ($index === false || !str_contains($index, 'Cashplus') || !str_contains($index, 'app/admin.php')) {
+        throw new RuntimeException('O destino contém outro site. A publicação foi interrompida.');
+    }
 }
 
 function uploadFtps(array $config, string $path, $stream, int $size): void
 {
+    $digest = hash_init('sha256');
+    hash_update_stream($digest, $stream);
+    $expected = hash_final($digest);
+    if (!rewind($stream)) throw new RuntimeException('Não foi possível reler ' . $path);
     $parts = explode('/', $path);
     $name = array_pop($parts);
     $tmp = '.cashplus-upload-' . bin2hex(random_bytes(12));
@@ -103,6 +123,12 @@ function uploadFtps(array $config, string $path, $stream, int $size): void
     $error = curl_errno($handle);
     curl_close($handle);
     if ($result === false) throw new RuntimeException('Falha ao publicar ' . $path . '. Código cURL ' . $error);
+    $handle = ftpsHandle($config, $config['base'] . $path);
+    $download = curl_exec($handle);
+    curl_close($handle);
+    if ($download === false || !hash_equals($expected, hash('sha256', $download))) {
+        throw new RuntimeException('A verificação FTPS do arquivo falhou em ' . $path);
+    }
 }
 
 function verifySite(string $base): void
@@ -145,8 +171,8 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
             exit(0);
         }
         $env = [];
-        foreach (['LOCAWEB_FTP_HOST','LOCAWEB_FTP_PORT','LOCAWEB_FTP_USERNAME','LOCAWEB_FTP_PASSWORD',
-            'LOCAWEB_FTP_DIR','LOCAWEB_ALLOW_FTP_ROOT','LOCAWEB_SITE_URL','LOCAWEB_SETUP_TOKEN'] as $key) {
+        foreach (['FTP_SERVER','FTP_PORT','FTP_USERNAME','FTP_PASSWORD','FTP_PATH','FTP_PROTOCOL',
+            'LOCAWEB_SITE_URL','LOCAWEB_SETUP_TOKEN'] as $key) {
             $value = getenv($key);
             if ($value !== false && $value !== '') $env[$key] = $value;
         }
@@ -174,8 +200,12 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                 fclose($stream);
             }
         }
-        verifySite($config['site']);
-        echo "Publicação e verificação HTTPS concluídas.\n";
+        if ($config['site'] !== '') {
+            verifySite($config['site']);
+            echo "Publicação e verificação HTTPS concluídas.\n";
+        } else {
+            echo "Publicação FTPS conferida por SHA-256. Configure LOCAWEB_SITE_URL para verificar HTTPS.\n";
+        }
     } catch (Throwable $e) {
         fwrite(STDERR, 'Publicação interrompida. ' . $e->getMessage() . PHP_EOL);
         exit(1);

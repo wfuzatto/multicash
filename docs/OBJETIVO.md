@@ -1,5 +1,9 @@
 # Objetivo do Cashplus
 
+## Estado do objetivo
+
+**Em andamento até a aceitação em produção.** A implementação local e o espelho são etapas do projeto. Cada nova instrução amplia o escopo e a execução continua a partir do estado registrado. A conclusão exige evidências de funcionamento na hospedagem.
+
 Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, que permita administrar o relacionamento com hóspedes e o cashback desde o checkout até o resgate. A interface deve ser limpa, organizada e didática, com cadastro e consulta simples e mensagens editáveis por canal.
 
 ## Quatro pilares
@@ -29,3 +33,17 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 ## Limites de implantação
 
 A entrega local usa PHP e SQLite para uma empresa por banco. Integrações externas dependem de credenciais, aprovação de modelos, tarefa agendada e conexão com o PMS do hotel. A validação em produção inclui as condições específicas de infraestrutura e operação. O procedimento está em `README.md`.
+
+## Plano de conclusão
+
+- [x] Implementar os quatro pilares, os fluxos operacionais e a interface web.
+- [x] Validar regras, API, páginas e migrações com testes automatizados.
+- [x] Manter código e documentação no espelho GitHub com publicação automatizada.
+- [ ] Publicar na pasta FTP autorizada e conferir os arquivos enviados.
+- [ ] Verificar a URL HTTPS, o PHP, as extensões, as permissões e a proteção de `storage/` na hospedagem.
+- [ ] Configurar o administrador inicial e o agendamento do worker no servidor.
+- [ ] Conectar o PMS real e validar um fluxo de reserva, checkout e saldo com dados de teste autorizados.
+- [ ] Configurar os canais, aprovar os modelos e validar entregas de teste autorizadas.
+- [ ] Validar análise de avaliações com uma fonte autorizada e registrar o resultado de aceite.
+
+O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.

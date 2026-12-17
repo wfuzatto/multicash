@@ -51,15 +51,15 @@ jobs:
           else
             echo "current=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Publicar por FTPS e verificar HTTPS
+      - name: Publicar por FTPS e conferir arquivos
         if: steps.head.outputs.current == 'true'
         env:
-          LOCAWEB_FTP_HOST: ${{ secrets.LOCAWEB_FTP_HOST || vars.LOCAWEB_FTP_HOST }}
-          LOCAWEB_FTP_PORT: ${{ vars.LOCAWEB_FTP_PORT || '21' }}
-          LOCAWEB_FTP_USERNAME: ${{ secrets.LOCAWEB_FTP_USERNAME }}
-          LOCAWEB_FTP_PASSWORD: ${{ secrets.LOCAWEB_FTP_PASSWORD }}
-          LOCAWEB_FTP_DIR: ${{ secrets.LOCAWEB_FTP_DIR || vars.LOCAWEB_FTP_DIR }}
-          LOCAWEB_ALLOW_FTP_ROOT: ${{ vars.LOCAWEB_ALLOW_FTP_ROOT }}
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_PORT: ${{ secrets.FTP_PORT || '21' }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PROTOCOL: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
           LOCAWEB_SITE_URL: ${{ secrets.LOCAWEB_SITE_URL || vars.LOCAWEB_SITE_URL }}
           LOCAWEB_SETUP_TOKEN: ${{ secrets.LOCAWEB_SETUP_TOKEN }}
         run: php .github/scripts/deploy.php
