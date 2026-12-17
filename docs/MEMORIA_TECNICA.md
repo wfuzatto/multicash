@@ -1,0 +1,56 @@
+# Memória técnica do Cashplus
+
+## Estado em 17/12/2026
+
+O projeto está implementado em PHP 8.2 com PDO SQLite e interface web em português. A pasta de trabalho é `C:\xampp\htdocs\cashplus`. A instalação local responde em [http://localhost/cashplus/](http://localhost/cashplus/). O banco local foi migrado para a versão 5.
+
+A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `docs/REFERENCIA_FIDELIMAX.md`. O espelho definido é [wfuzatto/multicash](https://github.com/wfuzatto/multicash). Ele estava público e vazio na primeira verificação.
+
+## Arquitetura
+
+- `index.php` e `app/controller.php` recebem as requisições. `app/views.php`, `app/pages.php` e `app/management.php` renderizam o painel e o portal.
+- `app/database.php` abre o SQLite, ativa chaves estrangeiras e WAL e executa migrações. `app/schema.sql` cria o banco novo. Os arquivos `app/migrate-2.sql` a `app/migrate-5.sql` atualizam bancos anteriores.
+- `app/loyalty.php` concentra clientes, regras, checkout, resgates, vencimentos, estornos, pesquisas e indicações. Valores monetários usam centavos inteiros. Percentuais usam pontos-base.
+- O extrato é imutável. Lotes de crédito controlam validade e consumo pelo vencimento mais próximo. Operações financeiras usam transações de escrita serializadas. A mesma referência com os mesmos dados é idempotente.
+- `app/rewards.php` controla pontos, catálogo, estoque e vouchers. Pontos são separados do cashback e não expiram.
+- `app/notifications.php` renderiza mensagens e integra SMTP com TLS e modelos da API oficial do WhatsApp. `app/worker.php` agenda eventos, verifica consentimento e processa a fila. Credenciais são cifradas com uma chave em `storage/`.
+- `app/engagement.php` sincroniza reservas, prepara avisos pré-chegada e classifica comentários por palavras e negações em português. `app/engagement_pages.php` apresenta reservas e análise de avaliações.
+- Avaliações externas entram pelo painel, CSV ou API. Origem e identificador evitam duplicidade. Notas usam escalas 5 ou 10 com até duas casas decimais.
+- `app/api.php` oferece checkout, saldo e resgate por POST autenticado com chave Bearer. O contrato é genérico para integração com o PMS.
+- `app/reports.php` calcula métricas e exporta CSV. A receita de campanha é atribuída na estadia. O ROI estimado usa receita menos custos de campanha e cashback, dividido pelos custos.
+- O acesso usa sessões, CSRF, senhas com hash, controle de papéis e auditoria. Administradores gerenciam regras, canais, usuários e estornos. Operadores realizam as operações permitidas no painel.
+- `.github/workflows/publish.yml` valida a branch `main` e publica arquivos permitidos por FTPS. `.github/scripts/deploy.php` verifica o destino e a proteção HTTPS. Dados e credenciais de `storage/` ficam fora da publicação.
+- A configuração inicial remota exige HTTPS e token de uso inicial. As instruções e os nomes dos Secrets estão em `docs/PUBLICACAO.md`.
+
+## Regras e limites
+
+- Padrão inicial de 5% de cashback, mínimo de R$ 10 para resgate, máximo de R$ 500 por operação, até 100% da compra e validade de 12 meses. É possível alterar os valores no painel.
+- A regra mais específica vence. Em empate, o tipo de estadia tem prioridade e depois a regra mais recente.
+- O checkout registra a saída e libera o crédito. Checkouts futuros são recusados. Um cancelamento de crédito depende de saldo suficiente para reversão.
+- O bônus de indicação ocorre uma vez no cadastro do indicado, quando habilitado. Pontos por estadia são opcionais e começam desativados.
+- Pesquisas são vinculadas à estadia e aceitam uma resposta por estadia. O portal usa link privado renovável.
+- A pré-chegada considera reservas confirmadas entre hoje e a antecedência configurada. Revisões de reserva invalidam avisos pendentes. Um aviso já enviado não é repetido para o mesmo cliente, reserva e data.
+- A análise de texto é heurística e precisa de revisão humana em casos ambíguos. A plataforma não consulta diretamente os provedores de avaliações.
+- A frequência divide os dias distintos de visita pelo número de clientes no período. A taxa de retorno considera clientes com pelo menos dois dias de visita no período.
+- A fila revalida a autorização do canal antes do envio e permite cinco tentativas. Uma falha após a aceitação pelo provedor pode resultar em repetição.
+
+## Validação
+
+- `php tests/run.php` cobre validação, idempotência, regras, limites, resgate, estorno, vencimento, pontos, indicação, vouchers, pesquisa, consentimento, fila, migração, sorteios, campanhas e autenticação.
+- `php tests/http.php` usa um servidor temporário e banco isolado para validar páginas, configuração inicial, CSRF, cadastro, checkout, portal e API.
+- A sintaxe dos arquivos PHP foi verificada com `php -l`. O painel foi conferido no navegador com dados sintéticos em uma cópia temporária, removida após a verificação. A instalação local não recebeu usuários de teste.
+- A proteção HTTP de `storage/` foi conferida no Apache local.
+- Os 20 testes de domínio, as 53 verificações HTTP e a sintaxe de 21 arquivos PHP passaram. Os testes incluem pré-chegada, revisão de reservas, consentimento, importação, classificação e migrações.
+- As novas telas de reservas, avaliações e notificações foram conferidas no navegador em uma cópia isolada com dados sintéticos, removida após a verificação.
+- O instalador `bin/worker-task.ps1` passou na validação de sintaxe e na simulação. O ambiente de execução negou acesso ao Agendador do Windows, por isso a tarefa ainda precisa ser registrada no Windows de destino.
+- `php tests/deploy.php` valida o manifesto, a configuração FTPS e a autorização da configuração inicial remota.
+
+## Pendências de implantação
+
+- Criar o administrador, ajustar a URL pública, registrar a tarefa do worker conforme o `README.md` e cadastrar credenciais válidas de SMTP e WhatsApp.
+- Validar a entrega real com o provedor e aprovar os modelos do WhatsApp. Nenhuma mensagem externa foi enviada nos testes.
+- Conectar o PMS real ao contrato descrito no `README.md`. Não há conector específico de fornecedor instalado.
+- Conectar fontes externas de avaliações por um conector autorizado ou importar CSV. A busca direta nesses provedores ainda não está implementada.
+- Validar HTTPS, permissões, backup, restauração, retenção de dados e regras comerciais e legais antes de disponibilizar em produção.
+- A arquitetura atual atende uma empresa por banco SQLite. Uma implantação multiempresa ou de alta concorrência exige evolução específica.
+- A publicação na Locaweb depende dos Secrets, da pasta FTP e da URL HTTPS descritos em `docs/PUBLICACAO.md`. A integração não permite ler valores dos Secrets existentes.

@@ -1,0 +1,5 @@
+Options -Indexes
+SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+<FilesMatch "(?i)(^\.|\.(sqlite|sqlite3|db|sql|log|md|ini|env|bak|lock|sha256)$)">
+    Require all denied
+</FilesMatch>

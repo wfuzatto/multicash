@@ -1,0 +1,65 @@
+name: Validar e publicar Cashplus
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Preparar PHP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-sqlite3 php-mbstring php-curl
+      - name: Validar código e testes
+        run: |
+          git ls-files -z '*.php' | xargs -0 -n1 php -l > /dev/null
+          php tests/run.php
+          php tests/http.php
+          php tests/deploy.php
+          php .github/scripts/deploy.php --check
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: cashplus-locaweb-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Preparar PHP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-curl
+      - name: Conferir versão atual
+        id: head
+        run: |
+          current="$(git ls-remote origin refs/heads/main | cut -f1)"
+          if [ "$current" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publicar por FTPS e verificar HTTPS
+        if: steps.head.outputs.current == 'true'
+        env:
+          LOCAWEB_FTP_HOST: ${{ secrets.LOCAWEB_FTP_HOST || vars.LOCAWEB_FTP_HOST }}
+          LOCAWEB_FTP_PORT: ${{ vars.LOCAWEB_FTP_PORT || '21' }}
+          LOCAWEB_FTP_USERNAME: ${{ secrets.LOCAWEB_FTP_USERNAME }}
+          LOCAWEB_FTP_PASSWORD: ${{ secrets.LOCAWEB_FTP_PASSWORD }}
+          LOCAWEB_FTP_DIR: ${{ secrets.LOCAWEB_FTP_DIR || vars.LOCAWEB_FTP_DIR }}
+          LOCAWEB_ALLOW_FTP_ROOT: ${{ vars.LOCAWEB_ALLOW_FTP_ROOT }}
+          LOCAWEB_SITE_URL: ${{ secrets.LOCAWEB_SITE_URL || vars.LOCAWEB_SITE_URL }}
+          LOCAWEB_SETUP_TOKEN: ${{ secrets.LOCAWEB_SETUP_TOKEN }}
+        run: php .github/scripts/deploy.php

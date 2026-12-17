@@ -1,0 +1,168 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+require_once dirname(__DIR__) . '/app/admin.php';
+
+$root = dirname(__DIR__);
+$tag = 'http-test-' . bin2hex(random_bytes(8));
+$path = $root . '/storage/' . $tag . '.sqlite';
+$log = $root . '/storage/' . $tag . '.log';
+$sessions = $root . '/storage/' . $tag . '-sessions';
+$port = 18766;
+$process = null;
+$cookie = '';
+$checks = 0;
+
+function checkHttp(bool $condition, string $description): void
+{
+    global $checks;
+    if (!$condition) {
+        throw new RuntimeException($description);
+    }
+    $checks++;
+}
+
+function requestTest(string $path, ?array $post = null, array $headers = [], ?string $json = null): array
+{
+    global $port,$cookie;
+    $headers[] = 'Connection: close';
+    if ($cookie !== '') $headers[] = 'Cookie: ' . $cookie;
+    if ($post !== null) $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+    if ($json !== null) $headers[] = 'Content-Type: application/json';
+    $opts = ['http' => ['method' => $post !== null || $json !== null ? 'POST' : 'GET',
+        'header' => implode("\r\n", $headers), 'ignore_errors' => true, 'follow_location' => 0, 'timeout' => 8]];
+    if ($post !== null || $json !== null) $opts['http']['content'] = $json ?? http_build_query($post);
+    $body = @file_get_contents('http://127.0.0.1:' . $port . '/' . ltrim($path, '/'), false, stream_context_create($opts));
+    if ($body === false) throw new RuntimeException('Servidor HTTP indisponível.');
+    $response = $http_response_header ?? [];
+    foreach ($response as $line) {
+        if (preg_match('/^Set-Cookie:\s*([^;]+)/i', $line, $m)) $cookie = $m[1];
+    }
+    preg_match('/\s(\d{3})\s/', $response[0] ?? '', $m);
+    return [(int) ($m[1] ?? 0),$body,$response];
+}
+
+function csrfFrom(string $html): string
+{
+    if (!preg_match('/name="csrf" value="([a-f0-9]{64})"/', $html, $m)) {
+        throw new RuntimeException('CSRF não encontrado.');
+    }
+    return $m[1];
+}
+
+try {
+    putenv('CASHPLUS_DB_PATH=' . $path);
+    putenv('CASHPLUS_SESSION_PATH=' . $sessions);
+    $process = proc_open([PHP_BINARY,'-S','127.0.0.1:' . $port,'-t',$root,$root . '/router.php'],
+        [0 => ['pipe','r'], 1 => ['file',$log,'a'], 2 => ['file',$log,'a']], $pipes, $root, null, ['bypass_shell' => true]);
+    if (!is_resource($process)) throw new RuntimeException('Não foi possível iniciar o servidor.');
+    fclose($pipes[0]);
+    $ready = false;
+    for ($i = 0; $i < 50; $i++) {
+        $socket = @stream_socket_client('tcp://127.0.0.1:' . $port, $errno, $errstr, 0.2);
+        if ($socket) { fclose($socket); $ready = true; break; }
+        usleep(100000);
+    }
+    checkHttp($ready, 'Servidor HTTP não iniciou.');
+    [$status,$html] = requestTest('/');
+    checkHttp($status === 200 && str_contains($html, 'Configure o administrador'), 'Tela inicial ausente.');
+    $csrf = csrfFrom($html);
+    [$status] = requestTest('/', ['action' => 'setup','csrf' => 'inválido']);
+    checkHttp($status === 403, 'CSRF não bloqueou a ação.');
+    [$status] = requestTest('/', ['action' => 'setup','csrf' => $csrf,'name' => 'Admin Teste',
+        'email' => 'admin@example.com','password' => 'senha-segura-teste-123','confirm' => 'senha-segura-teste-123']);
+    checkHttp($status === 303, 'Configuração inicial falhou: HTTP ' . $status);
+    [$status,$html] = requestTest('?page=dashboard');
+    checkHttp($status === 200 && str_contains($html, 'Dashboard'), 'Dashboard indisponível.');
+    $csrf = csrfFrom($html);
+    foreach (['customers','customer','checkout','redeem','transactions','stays','reservations','reservation','reviews','review','program','rules','rule',
+        'categories','notifications','channels','outbox','surveys','draws','draw','campaigns','campaign',
+        'rewards','reward','reward_redeem','vouchers','reports','integrations','users','account','audit'] as $page) {
+        [$status,$html] = requestTest('?page=' . $page);
+        checkHttp($status === 200 && str_contains($html, '</html>') && !str_contains($html, 'Não foi possível abrir o Cashplus'),
+            'Falha na página ' . $page);
+    }
+    [$status,$html] = requestTest('?page=notice&event=credit&channel=email');
+    checkHttp($status === 200 && str_contains($html, 'name="body"'), 'Editor de e-mail indisponível.');
+    [$status] = requestTest('/', ['action' => 'notice','csrf' => $csrf,'_return' => 'notice',
+        'event' => 'credit','channel' => 'email','subject' => 'Crédito','body' => 'Olá, {nome}.']);
+    checkHttp($status === 303, 'Edição de e-mail falhou.');
+    $db = connectDatabase($path);
+    checkHttp(queryOne($db, "SELECT body FROM notification_templates WHERE event='credit' AND channel='email'")['body'] === 'Olá, {nome}.',
+        'Mensagem de e-mail não foi gravada.');
+    [$status] = requestTest('/', ['action' => 'notice','csrf' => $csrf,'_return' => 'notice',
+        'event' => 'credit','channel' => 'whatsapp','body' => 'Olá, {nome}.','template_name' => 'credito_v1',
+        'language' => 'pt_BR','enabled' => '1']);
+    checkHttp($status === 303 && (int) queryOne($db,
+        "SELECT enabled FROM notification_templates WHERE event='credit' AND channel='whatsapp'")['enabled'] === 0,
+        'WhatsApp foi ativado sem aprovação.');
+    [$status] = requestTest('/', ['action' => 'customer','csrf' => $csrf,'_return' => 'customer',
+        'name' => 'Cliente Teste','email' => 'cliente@example.com','phone' => '35999991234']);
+    checkHttp($status === 303, 'Cadastro falhou.');
+    $db = connectDatabase($path);
+    $customer = queryOne($db, "SELECT * FROM customers WHERE name='Cliente Teste'");
+    checkHttp($customer !== null, 'Cliente não foi persistido.');
+    [$status] = requestTest('/', ['action' => 'checkout','csrf' => $csrf,'_return' => 'checkout',
+        'customer_id' => $customer['id'],'stay_id' => 'HTTP-1','stay_type' => 'Hotel','total' => '1000.00','checkout_date' => date('Y-m-d')]);
+    checkHttp($status === 303 && (new Loyalty($db))->balance((int) $customer['id']) === 5000, 'Checkout falhou.');
+    [$status,$html] = requestTest('?portal=' . $customer['portal_token']);
+    checkHttp($status === 200 && str_contains($html, 'R$ 50,00'), 'Portal indisponível.');
+    $portalCsrf = csrfFrom($html);
+    $stay = queryOne($db, "SELECT id FROM stays WHERE external_id='HTTP-1'");
+    [$status] = requestTest('/', ['action' => 'survey','csrf' => $portalCsrf,'portal_token' => $customer['portal_token'],
+        'stay_id' => $stay['id'],'score' => '10']);
+    checkHttp($status === 303 && queryOne($db, 'SELECT id FROM surveys') !== null, 'Pesquisa falhou.');
+    $key = rotateApiKey($db, 1, false);
+    [$status,$body] = requestTest('?api=reservation', null, ['Authorization: Bearer ' . $key], json_encode([
+        'external_id' => 'PMS-RES-1','customer_id' => (int) $customer['id'],
+        'arrival_date' => date('Y-m-d'),'status' => 'confirmed']));
+    checkHttp($status === 200 && json_decode($body, true)['revision'] === 1, 'Sincronização de reserva falhou.');
+    [$status] = requestTest('?api=review', null, ['Authorization: Bearer ' . $key], json_encode([
+        'source' => 'Google','external_id' => 'review-1','review_date' => date('Y-m-d'),'rating' => 5,'body' => 'Quarto limpo']));
+    checkHttp($status === 200 && queryOne($db, 'SELECT id FROM external_reviews') !== null, 'Avaliação API falhou.');
+    [$status,$html] = requestTest('?page=reviews');
+    checkHttp($status === 200 && str_contains($html, 'Quarto limpo') && str_contains($html, 'Limpeza'), 'Análise não exibida.');
+    [$status] = requestTest('?api=balance', null, ['Authorization: Bearer errado'], '{}');
+    checkHttp($status === 401, 'API não bloqueou chave inválida.');
+    [$status,$body] = requestTest('?api=balance', null, ['Authorization: Bearer ' . $key],
+        json_encode(['customer_id' => (int) $customer['id']]));
+    checkHttp($status === 200 && json_decode($body, true)['balance_cents'] === 5000, 'Consulta API falhou.');
+    $checkout = ['status' => 'checked_out','customer_id' => (int) $customer['id'],'stay_id' => 'API-1',
+        'total_cents' => 20000,'stay_type' => 'Hotel','checkout_date' => date('Y-m-d')];
+    [$status,$body] = requestTest('?api=checkout', null, ['Authorization: Bearer ' . $key], json_encode($checkout));
+    checkHttp($status === 200 && json_decode($body, true)['cashback_cents'] === 1000, 'Checkout API falhou.');
+    [$status] = requestTest('?api=checkout', null, ['Authorization: Bearer ' . $key], json_encode($checkout));
+    checkHttp($status === 200 && (new Loyalty($db))->balance((int) $customer['id']) === 6000, 'API duplicou crédito.');
+    [$status] = requestTest('?api=redeem', null, ['Authorization: Bearer ' . $key], json_encode([
+        'customer_id' => (int) $customer['id'],'cashback_cents' => 1000,'purchase_cents' => 10000,
+        'reference' => 'Compra API','request_id' => 'api-test-1']));
+    checkHttp($status === 200 && (new Loyalty($db))->balance((int) $customer['id']) === 5000, 'Resgate API falhou.');
+    echo "HTTP: $checks verificações aprovadas.\n";
+} catch (Throwable $e) {
+    fwrite(STDERR, 'HTTP falhou: ' . $e->getMessage() . PHP_EOL);
+    if (is_file($log)) {
+        $lines = file($log, FILE_IGNORE_NEW_LINES);
+        foreach ($lines as $line) {
+            if (str_contains($line, 'Cashplus')) fwrite(STDERR, $line . PHP_EOL);
+        }
+    }
+    $checks = -1;
+} finally {
+    if (is_resource($process)) {
+        proc_terminate($process);
+        proc_close($process);
+    }
+    unset($db);
+    foreach ([$path,$path . '-wal',$path . '-shm',$log] as $file) {
+        if (is_file($file)) @unlink($file);
+    }
+    if (is_dir($sessions)) {
+        foreach (glob($sessions . '/sess_*') ?: [] as $file) @unlink($file);
+        @rmdir($sessions);
+    }
+}
+exit($checks < 0 ? 1 : 0);

@@ -1,0 +1,230 @@
+<?php
+declare(strict_types=1);
+
+function renderDashboard(PDO $db, array $settings, array $user): void
+{
+    $period = isset($_GET['period']) && in_array($_GET['period'], ['7','30','90','365'], true) ? (int) $_GET['period'] : 30;
+    $from = (new DateTimeImmutable('today'))->modify('-' . ($period - 1) . ' days')->format('Y-m-d');
+    $m = hotelMetrics($db, $from);
+    titleBlock('Dashboard', 'Acompanhe o desempenho do programa ' . $settings['program_name'] . '.');
+    $admin = ($user['role'] ?? '') === 'admin';
+    echo '<section class="pillar-grid" aria-label="Áreas principais">';
+    foreach ([
+        ['Cashback', 'Regras, saldo e movimentações.', $admin ? 'program' : 'transactions'],
+        ['Comunicação', 'Mensagens e avisos pré-chegada.', $admin ? 'notifications' : 'reservations'],
+        ['Pesquisa de satisfação', 'Respostas dos hóspedes e NPS.', 'surveys'],
+        ['Análise de avaliações', 'Temas e sinais de sentimento.', 'reviews'],
+    ] as [$label,$description,$page]) {
+        echo '<a class="pillar-link" href="' . e(linkTo($page)) . '"><strong>' . e($label) .
+            '</strong><span>' . e($description) . '</span></a>';
+    }
+    echo '</section>';
+    echo '<div class="toolbar"><div class="segmented">';
+    foreach ([7,30,90,365] as $p) {
+        echo '<a' . attrs(['href' => linkTo('dashboard', null, ['period' => $p]), 'class' => $p === $period ? 'selected' : null]) . '>' . $p . ' dias</a>';
+    }
+    echo '</div><div class="actions">';
+    linkButton('checkout', 'Registrar checkout');
+    linkButton('redeem', 'Usar cashback', null, [], 'secondary');
+    echo '</div></div><div class="metrics">';
+    $cards = [
+        ['Faturamento',brMoney($m['revenue']),'Estadias no período'],
+        ['Cashback gerado',brMoney($m['generated']),'Créditos líquidos de estornos'],
+        ['Cashback utilizado',brMoney($m['used']),'Resgates líquidos de estornos'],
+        ['Clientes visitantes',$m['customers'],'Com checkout no período'],
+        ['Frequência',number_format($m['frequency'], 2, ',', '.'),'Dias de visita por cliente'],
+        ['Taxa de retorno',number_format($m['return_rate'], 1, ',', '.') . '%','Clientes com 2 ou mais dias de visita'],
+        ['NPS',$m['nps'] === null ? '—' : number_format($m['nps'], 1, ',', '.'),$m['surveys'] . ' respostas'],
+        ['Estadias',$m['stays'],'Checkouts registrados'],
+    ];
+    foreach ($cards as [$label,$value,$hint]) {
+        echo '<article class="metric"><span>' . e($label) . '</span><strong>' . e($value) . '</strong><small>' . e($hint) . '</small></article>';
+    }
+    echo '</div><div class="panel"><div class="section-title"><h2>Movimentações recentes</h2>';
+    linkButton('transactions', 'Ver extrato', null, [], 'secondary small');
+    echo '</div>';
+    $rows = queryRows($db, 'SELECT l.*,c.name FROM ledger l JOIN customers c ON c.id=l.customer_id ORDER BY l.id DESC LIMIT 8');
+    ledgerTable($rows);
+    echo '</div>';
+    $months = [];
+    for ($i = 5; $i >= 0; $i--) {
+        $month = (new DateTimeImmutable('first day of this month'))->modify("-$i months")->format('Y-m');
+        $value = (int) queryOne($db, 'SELECT COALESCE(SUM(s.total_cents),0) AS n FROM stays s
+            WHERE s.cancelled=0 AND substr(s.checkout_date,1,7)=? AND (s.ledger_id IS NULL OR NOT EXISTS
+            (SELECT 1 FROM ledger r WHERE r.reversal_of=s.ledger_id))', [$month])['n'];
+        $months[$month] = $value;
+    }
+    echo '<div class="panel"><h2>Faturamento por mês</h2><p class="muted">Últimos seis meses de checkout.</p><div class="chart">';
+    $max = max(1, ...array_values($months));
+    foreach ($months as $month => $value) {
+        echo '<div class="chart-row"><span>' . e(substr($month, 5, 2) . '/' . substr($month, 0, 4)) .
+            '</span><progress max="' . $max . '" value="' . $value . '"></progress><strong>' . e(brMoney($value)) . '</strong></div>';
+    }
+    echo '</div></div>';
+}
+
+function ledgerTable(array $rows, bool $actions = false): void
+{
+    tableOpen($actions ? ['Data','Cliente','Tipo','Valor','Descrição','Ações'] : ['Data','Cliente','Tipo','Valor','Descrição']);
+    foreach ($rows as $row) {
+        echo '<tr><td>' . e(localDate($row['created_at'])) . '</td><td>' .
+            '<a href="' . e(linkTo('customer', (int) $row['customer_id'])) . '">' . e($row['name'] ?? '#' . $row['customer_id']) .
+            '</a></td><td><span class="pill">' . e(kindLabel($row['kind'])) . '</span></td><td class="' .
+            ((int) $row['cents'] >= 0 ? 'positive' : '') . '">' . e(brMoney((int) $row['cents'])) . '</td><td>' . e($row['description']) . '</td>';
+        if ($actions) {
+            echo '<td>';
+            if (in_array($row['kind'], ['credit','redeem'], true) && empty($row['reversed'])) {
+                actionButton('reverse', 'transactions', 'Estornar', (int) $row['id'], [], true);
+            } else {
+                echo '—';
+            }
+            echo '</td>';
+        }
+        echo '</tr>';
+    }
+    if (!$rows) {
+        tableEmpty($actions ? 6 : 5);
+    }
+    tableClose();
+}
+
+function renderCustomers(PDO $db): void
+{
+    titleBlock('Clientes', 'Consulte e cadastre os dados essenciais dos clientes.');
+    echo '<div class="toolbar">';
+    linkButton('customer', 'Cadastrar cliente');
+    echo '<form method="get" class="search"><input type="hidden" name="page" value="customers"><input name="q" aria-label="Pesquisar clientes" placeholder="Nome, CPF ou e-mail" value="' .
+        e(is_string($_GET['q'] ?? null) ? $_GET['q'] : '') . '"><button class="secondary">Pesquisar</button></form></div>';
+    $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 120) : '';
+    $p = max(1, min(100000, (int) (is_scalar($_GET['p'] ?? null) ? $_GET['p'] : 1)));
+    $like = '%' . $q . '%';
+    $where = 'WHERE c.name LIKE ? OR c.cpf LIKE ? OR c.email LIKE ? OR c.external_id LIKE ?';
+    $params = [$like,$like,$like,$like];
+    $total = (int) queryOne($db, "SELECT COUNT(*) AS n FROM customers c $where", $params)['n'];
+    $offset = ($p - 1) * 25;
+    $rows = queryRows($db, "SELECT c.*,g.name AS category,COALESCE((SELECT SUM(remaining) FROM lots WHERE customer_id=c.id),0) AS balance
+        FROM customers c LEFT JOIN categories g ON g.id=c.category_id $where ORDER BY c.name,c.id LIMIT 25 OFFSET $offset", $params);
+    tableOpen(['Cliente','CPF','Categoria','Saldo','Ação']);
+    foreach ($rows as $c) {
+        echo '<tr><td><strong>' . e($c['name']) . '</strong></td><td>' .
+            ($c['cpf'] ? '••• ' . e(substr($c['cpf'], -4)) : '—') . '</td><td>' . e($c['category'] ?? '—') .
+            '</td><td>' . e(brMoney((int) $c['balance'])) . '</td><td>';
+        linkButton('customer', 'Abrir', (int) $c['id'], [], 'secondary small');
+        echo '</td></tr>';
+    }
+    if (!$rows) {
+        tableEmpty(5);
+    }
+    tableClose();
+    echo '<div class="pagination"><span>' . $total . ' clientes · Página ' . $p . '</span><div class="actions">';
+    if ($p > 1) linkButton('customers', 'Anterior', null, ['q' => $q, 'p' => $p - 1], 'secondary small');
+    if ($offset + 25 < $total) linkButton('customers', 'Próxima', null, ['q' => $q, 'p' => $p + 1], 'secondary small');
+    echo '</div></div>';
+}
+
+function renderCustomer(PDO $db, array $settings, ?int $id, array $user): void
+{
+    $c = $id ? queryOne($db, 'SELECT * FROM customers WHERE id=?', [$id]) : null;
+    if ($id && !$c) {
+        titleBlock('Cliente não encontrado', 'Volte à consulta de clientes.');
+        return;
+    }
+    $c ??= [];
+    titleBlock($id ? 'Ficha do cliente' : 'Cadastrar cliente', 'Dados essenciais e acesso ao saldo.');
+    echo '<div class="columns"><section class="panel">';
+    formStart('customer', 'customer', $id);
+    field('name', 'Nome completo', $c['name'] ?? '', 'text', ['required' => true, 'maxlength' => 120]);
+    field('cpf', 'CPF opcional', $c['cpf'] ?? '', 'text', ['maxlength' => 20, 'inputmode' => 'numeric']);
+    field('email', 'E-mail', $c['email'] ?? '', 'email', ['maxlength' => 254]);
+    field('phone', 'WhatsApp com DDD', $c['phone'] ?? '', 'tel', ['maxlength' => 30]);
+    selectField('category_id', 'Categoria', categoryOptions($db, 'Sem categoria'), $c['category_id'] ?? '');
+    field('external_id', 'Identificador no PMS opcional', $c['external_id'] ?? '', 'text', ['maxlength' => 120]);
+    checkField('email_opt_in', 'Cliente autorizou mensagens por e-mail', (bool) ($c['email_opt_in'] ?? false));
+    checkField('wa_opt_in', 'Cliente autorizou mensagens pelo WhatsApp', (bool) ($c['wa_opt_in'] ?? false));
+    if (!$id) selectField('referred_by', 'Indicado por', customerOptions($db, 'Sem indicação'));
+    button('Salvar cliente');
+    formEnd();
+    echo '</section><section class="panel">';
+    if ($id) {
+        $balance = (new Loyalty($db))->balance($id);
+        echo '<h2>Carteira</h2><div class="balance-card"><span>Saldo disponível</span><strong>' . e(brMoney($balance)) .
+            '</strong><small>' . e(pointBalance($db, $id)) . ' pontos</small></div>';
+        $url = rtrim($settings['public_url'], '/') . '/?portal=' . $c['portal_token'];
+        field('portal_link', 'Link privado do portal', $url, 'text', ['readonly' => true]);
+        echo '<div class="actions"><a class="secondary" href="' . e($url) . '" target="_blank" rel="noopener noreferrer">Abrir portal</a>';
+        if ($user['role'] === 'admin') {
+            actionButton('portal_rotate', 'customer', 'Renovar link', $id, [], true);
+        }
+        echo '</div><p class="muted">O link permite consultar o saldo. Compartilhe apenas com o cliente.</p>';
+    } else {
+        echo '<h2>Cadastro simples</h2><p class="muted">O nome é obrigatório. E-mail e telefone permitem enviar notificações.</p>';
+    }
+    echo '</section></div>';
+    if ($id) {
+        echo '<section class="panel"><h2>Extrato do cliente</h2>';
+        ledgerTable(queryRows($db, 'SELECT l.*,c.name FROM ledger l JOIN customers c ON c.id=l.customer_id
+            WHERE c.id=? ORDER BY l.id DESC LIMIT 100', [$id]));
+        echo '</section>';
+    }
+}
+
+function renderOperation(PDO $db, string $page): void
+{
+    $checkout = $page === 'checkout';
+    titleBlock($checkout ? 'Registrar checkout' : 'Usar cashback',
+        $checkout ? 'O crédito é liberado automaticamente após registrar a saída.' : 'Registre o uso do saldo em uma nova compra.');
+    echo '<section class="panel narrow">';
+    formStart($page, $page);
+    selectField('customer_id', 'Cliente', customerOptions($db), is_string($_GET['customer'] ?? null) ? $_GET['customer'] : '', ['required' => true]);
+    if ($checkout) {
+        field('stay_id', 'Identificador único da estadia', '', 'text', ['required' => true, 'maxlength' => 120]);
+        field('stay_type', 'Tipo de estadia', 'Hospedagem', 'text', ['required' => true, 'maxlength' => 80, 'list' => 'stay-types']);
+        echo '<datalist id="stay-types"><option value="Hospedagem"><option value="Day use"><option value="Pacote"></datalist>';
+        field('total', 'Valor elegível da estadia (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);
+        field('checkout_date', 'Data do checkout', date('Y-m-d'), 'date', ['required' => true, 'max' => date('Y-m-d')]);
+        $campaigns = ['' => 'Sem atribuição'];
+        foreach (queryRows($db, "SELECT id,title FROM campaigns WHERE status='queued' ORDER BY id DESC") as $row) {
+            $campaigns[$row['id']] = $row['title'];
+        }
+        selectField('campaign_id', 'Campanha de origem', $campaigns);
+    } else {
+        hiddenField('request_key', bin2hex(random_bytes(24)));
+        field('purchase', 'Valor da compra atual (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);
+        field('cashback', 'Cashback a utilizar (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);
+        field('reference', 'Referência da compra', '', 'text', ['required' => true, 'maxlength' => 120]);
+    }
+    button($checkout ? 'Registrar e creditar' : 'Confirmar uso');
+    formEnd();
+    echo '</section>';
+}
+
+function renderTransactions(PDO $db, array $user): void
+{
+    titleBlock('Extrato', 'Créditos, usos, vencimentos e estornos de cashback.');
+    $rows = queryRows($db, 'SELECT l.*,c.name,EXISTS(SELECT 1 FROM ledger r WHERE r.reversal_of=l.id) AS reversed
+        FROM ledger l JOIN customers c ON c.id=l.customer_id ORDER BY l.id DESC LIMIT 200');
+    echo '<div class="panel">';
+    ledgerTable($rows, $user['role'] === 'admin');
+    echo '<p class="muted">Exibindo até 200 movimentações recentes.</p></div>';
+}
+
+function renderStays(PDO $db, array $user): void
+{
+    titleBlock('Estadias', 'Checkouts recebidos pelo PMS ou registrados pela equipe.');
+    echo '<div class="toolbar">';
+    linkButton('checkout', 'Registrar checkout');
+    echo '</div>';
+    $rows = queryRows($db, 'SELECT s.*,c.name,EXISTS(SELECT 1 FROM ledger r WHERE r.reversal_of=s.ledger_id) AS reversed
+        FROM stays s JOIN customers c ON c.id=s.customer_id ORDER BY s.id DESC LIMIT 200');
+    tableOpen(['Referência','Cliente','Checkout','Tipo','Valor','Taxa','Cashback','Status','Ação']);
+    foreach ($rows as $s) {
+        echo '<tr><td>' . e($s['external_id']) . '</td><td><a href="' . e(linkTo('customer', (int) $s['customer_id'])) . '">' .
+            e($s['name']) . '</a></td><td>' . e(dayDisplay($s['checkout_date'])) . '</td><td>' . e($s['stay_type']) .
+            '</td><td>' . e(brMoney((int) $s['total_cents'])) . '</td><td>' . e(decimalInput((int) $s['rate_bps'])) .
+            '%</td><td>' . e(brMoney((int) $s['credit_cents'])) . '</td><td>' . ($s['cancelled'] ? 'Cancelado' : 'Registrado') . '</td><td>';
+        if ($user['role'] === 'admin' && !$s['cancelled']) actionButton('stay_cancel', 'stays', 'Cancelar', (int) $s['id'], [], true);
+        echo '</td></tr>';
+    }
+    if (!$rows) tableEmpty(9);
+    tableClose();
+}

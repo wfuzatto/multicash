@@ -1,0 +1,17 @@
+/storage/*
+!/storage/.htaccess
+/.playwright-mcp/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.secret
+.ftpconfig
+.sftp.json
+auth.json
