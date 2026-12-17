@@ -81,6 +81,20 @@ function ftpsHandle(array $config, string $url): CurlHandle
     return $handle;
 }
 
+function ftpsError(int $code): string
+{
+    return match ($code) {
+        6 => 'FTP_SERVER não foi resolvido pelo DNS. Confira o host FTP no painel da Locaweb. (cURL 6)',
+        7 => 'Não foi possível conectar ao host e porta FTP. (cURL 7)',
+        28 => 'A conexao FTPS excedeu o tempo limite. (cURL 28)',
+        35 => 'Falha na negociação TLS do FTPS. (cURL 35)',
+        60 => 'O certificado TLS não foi validado. Confira o host FTP e a cadeia do certificado. (cURL 60)',
+        67 => 'O servidor recusou a autenticação FTP. Confira os Secrets de usuário e senha. (cURL 67)',
+        78 => 'O arquivo ou diretório remoto não foi encontrado. Confira FTP_PATH. (cURL 78)',
+        default => 'Código cURL ' . $code,
+    };
+}
+
 function verifyFtpsTarget(array $config): void
 {
     $handle = ftpsHandle($config, $config['base']);
@@ -88,7 +102,7 @@ function verifyFtpsTarget(array $config): void
     $result = curl_exec($handle);
     $error = curl_errno($handle);
     curl_close($handle);
-    if ($result === false) throw new RuntimeException('Destino FTPS indisponível. Código cURL ' . $error);
+    if ($result === false) throw new RuntimeException('Destino FTPS indisponível. ' . ftpsError($error));
     $entries = array_values(array_filter(array_map(static fn($line) => basename(trim($line)),
         preg_split('/\r?\n/', $result) ?: []), static fn($name) => !in_array($name, ['', '.', '..'], true)));
     if (!$entries) return;
@@ -122,7 +136,7 @@ function uploadFtps(array $config, string $path, $stream, int $size): void
     $result = curl_exec($handle);
     $error = curl_errno($handle);
     curl_close($handle);
-    if ($result === false) throw new RuntimeException('Falha ao publicar ' . $path . '. Código cURL ' . $error);
+    if ($result === false) throw new RuntimeException('Falha ao publicar ' . $path . '. ' . ftpsError($error));
     $handle = ftpsHandle($config, $config['base'] . $path);
     $download = curl_exec($handle);
     curl_close($handle);

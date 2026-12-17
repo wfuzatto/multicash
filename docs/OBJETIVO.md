@@ -46,4 +46,8 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 - [ ] Configurar os canais, aprovar os modelos e validar entregas de teste autorizadas.
 - [ ] Validar análise de avaliações com uma fonte autorizada e registrar o resultado de aceite.
 
+## Bloqueio atual de publicação
+
+A validação do GitHub Actions passou. Nas duas tentativas de publicação do [run 50106980852](https://github.com/wfuzatto/multicash/actions/runs/50106980852), o DNS não resolveu o host configurado em `FTP_SERVER` (cURL 6). Nenhum arquivo foi enviado. É necessário atualizar esse Secret com o host exibido no painel da hospedagem Locaweb e executar novamente a publicação. O objetivo permanece em andamento.
+
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.

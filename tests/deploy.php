@@ -34,6 +34,9 @@ deployReject(fn() => deploymentConfig(array_diff_key($env, ['FTP_PASSWORD' => tr
 $handle = ftpsHandle(deploymentConfig($env), 'ftp://ftp.example.invalid:21/');
 deployCheck($handle instanceof CurlHandle, 'Falha ao preparar FTPS.');
 curl_close($handle);
+deployCheck(str_contains(ftpsError(6), 'FTP_SERVER') && str_contains(ftpsError(6), 'DNS'), 'Diagnóstico DNS ausente.');
+deployCheck(str_contains(ftpsError(67), 'autenticação') && str_contains(ftpsError(78), 'FTP_PATH'), 'Diagnóstico FTPS incorreto.');
+deployCheck(str_contains(ftpsError(999), '999'), 'Código cURL desconhecido omitido.');
 $local = ['REMOTE_ADDR' => '127.0.0.1','HTTP_HOST' => 'localhost:8080'];
 deployCheck(localSetupAllowed($local), 'Setup local recusado.');
 deployCheck(!localSetupAllowed($local + ['HTTP_X_FORWARDED_FOR' => '203.0.113.1']), 'Proxy aceito como local.');

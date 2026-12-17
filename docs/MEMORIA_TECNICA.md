@@ -56,3 +56,5 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A arquitetura atual atende uma empresa por banco SQLite. Uma implantação multiempresa ou de alta concorrência exige evolução específica.
 - A publicação na Locaweb depende dos Secrets, da pasta FTP e da URL HTTPS descritos em `docs/PUBLICACAO.md`. A integração não permite ler valores dos Secrets existentes.
 - A primeira execução do GitHub Actions aprovou a validação e interrompeu a publicação antes do FTPS por diferença nos nomes dos Secrets. O workflow foi ajustado aos nomes informados na imagem do usuário.
+- O [run 50106980852](https://github.com/wfuzatto/multicash/actions/runs/50106980852) aprovou a validação. As duas tentativas de publicação falharam antes do envio com cURL 6, pois o host de `FTP_SERVER` não foi resolvido pelo DNS do executor. Nenhum arquivo foi enviado. O host deve ser conferido no painel da Locaweb e o workflow executado novamente após a atualização do Secret.
+- O diagnóstico da publicação agora identifica falhas de DNS, conexão, TLS, autenticação e diretório sem registrar credenciais. A publicação e a verificação em produção continuam pendentes.
