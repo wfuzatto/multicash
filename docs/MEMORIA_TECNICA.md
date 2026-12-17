@@ -2,14 +2,15 @@
 
 ## Estado em 17/12/2026
 
-O projeto está implementado em PHP 8.2 com PDO SQLite e interface web em português. A pasta de trabalho é `C:\xampp\htdocs\cashplus`. A instalação local responde em [http://localhost/cashplus/](http://localhost/cashplus/). O banco local foi migrado para a versão 5.
+O projeto está implementado em PHP 8.2 com PDO SQLite e interface web em português. A pasta de trabalho é `C:\xampp\htdocs\cashplus`. A instalação local responde em [http://localhost/cashplus/](http://localhost/cashplus/). O esquema atual do banco é a versão 6, com migração automática da versão 5.
 
 A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `docs/REFERENCIA_FIDELIMAX.md`. O espelho definido é [wfuzatto/multicash](https://github.com/wfuzatto/multicash). Ele estava público e vazio na primeira verificação.
 
 ## Arquitetura
 
 - `index.php` e `app/controller.php` recebem as requisições. `app/views.php`, `app/pages.php` e `app/management.php` renderizam o painel e o portal.
-- `app/database.php` abre o SQLite, ativa chaves estrangeiras e WAL e executa migrações. `app/schema.sql` cria o banco novo. Os arquivos `app/migrate-2.sql` a `app/migrate-5.sql` atualizam bancos anteriores.
+- `app/database.php` abre o SQLite, ativa chaves estrangeiras e WAL e executa migrações. `app/schema.sql` cria o banco novo. Os arquivos `app/migrate-2.sql` a `app/migrate-6.sql` atualizam bancos anteriores.
+- `app/commercial.php` apresenta a página pública e registra pedidos de demonstração. `?page=login` abre o acesso da equipe. Administradores consultam, marcam e excluem solicitações em Solicitações comerciais.
 - `app/loyalty.php` concentra clientes, regras, checkout, resgates, vencimentos, estornos, pesquisas e indicações. Valores monetários usam centavos inteiros. Percentuais usam pontos-base.
 - O extrato é imutável. Lotes de crédito controlam validade e consumo pelo vencimento mais próximo. Operações financeiras usam transações de escrita serializadas. A mesma referência com os mesmos dados é idempotente.
 - `app/rewards.php` controla pontos, catálogo, estoque e vouchers. Pontos são separados do cashback e não expiram.
@@ -64,3 +65,5 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A pedido do usuário, a publicação foi ajustada para FTP simples, seguindo o transporte usado em `zapapi/bin/whatsapp_ftp_public_html.py`. O workflow define `FTP_PROTOCOL=ftp`. O transporte não cifra a conexão, portanto credenciais e arquivos podem ser interceptados. FTPS explícito continua disponível no script quando configurado deliberadamente.
 - O [run 50114171983](https://github.com/wfuzatto/multicash/actions/runs/50114171983) aprovou a validação e falhou no diretório FTP com cURL 9. A rotina agora preserva o caminho absoluto de `FTP_PATH` e tenta criar diretórios ausentes, conforme o padrão do ZapAPI. O teste em loopback simula uma pasta de login distinta da raiz do servidor.
 - O [run 50114936046](https://github.com/wfuzatto/multicash/actions/runs/50114936046) concluiu `verify` e `publish` com sucesso. O servidor recebeu os arquivos por FTP e a rotina os releu e conferiu por SHA-256. `LOCAWEB_SITE_URL` não estava configurada nessa execução, portanto a verificação HTTPS permanece pendente.
+- A apresentação comercial e o login foram conferidos no navegador em larguras de desktop e celular com banco isolado. Os testes cobrem consentimento, duplicidade, acesso ao painel, login e migração 5→6. Solicitações ficam no banco da instalação. A plataforma continua usando um banco por hotel, sem contratação ou cobrança automática.
+- O envio FTP prioriza arquivos SQL, recursos visuais e dependências antes dos controladores que os utilizam, reduzindo a janela de versões incompatíveis durante a atualização.

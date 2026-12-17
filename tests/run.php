@@ -8,6 +8,7 @@ if (PHP_SAPI !== 'cli') {
 require_once dirname(__DIR__) . '/app/admin.php';
 require_once dirname(__DIR__) . '/app/worker.php';
 require_once dirname(__DIR__) . '/app/reports.php';
+require_once dirname(__DIR__) . '/app/commercial.php';
 
 $passed = 0;
 $failed = 0;
@@ -322,6 +323,36 @@ testCase('migração da versão 4 preserva notas', function () {
     atomic($db, fn() => $db->exec(file_get_contents(dirname(__DIR__) . '/app/migrate-5.sql')));
     same(5, (int) $db->query('PRAGMA user_version')->fetchColumn());
     same(400, (int) queryOne($db, 'SELECT rating_hundredths FROM external_reviews')['rating_hundredths']);
+});
+testCase('solicitações comerciais validam consentimento e evitam duplicidade', function () {
+    $db = connectDatabase(':memory:');
+    $data = ['name' => 'Contato','hotel' => 'Hotel','email' => 'Contato@Example.com','phone' => '(35) 99999-1234','consent' => '1'];
+    invalid(fn() => saveCommercialRequest($db, array_diff_key($data, ['consent' => true])));
+    invalid(fn() => saveCommercialRequest($db, array_replace($data, ['email' => 'inválido'])));
+    saveCommercialRequest($db, $data);
+    saveCommercialRequest($db, $data);
+    saveCommercialRequest($db, ['website' => 'spam']);
+    $rows = queryRows($db, 'SELECT * FROM commercial_requests');
+    same(1, count($rows));
+    same('contato@example.com', $rows[0]['email']);
+    same('new', $rows[0]['status']);
+});
+testCase('migração da versão 5 preserva o programa', function () {
+    $path = tempnam(dirname(__DIR__) . '/storage', 'migration-test-');
+    if ($path === false) throw new RuntimeException('Arquivo temporário indisponível.');
+    try {
+        $db = connectDatabase($path);
+        createUser($db, ['name' => 'Admin','email' => 'admin@example.com','password' => 'senha-de-teste-123'], null, true);
+        $db->exec('DROP TABLE commercial_requests; PRAGMA user_version=5;');
+        $db = null;
+        $db = connectDatabase($path);
+        same(6, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        same('Admin', queryOne($db, 'SELECT name FROM users')['name']);
+        same(0, count(queryRows($db, 'SELECT * FROM commercial_requests')));
+    } finally {
+        $db = null;
+        foreach ([$path, $path . '-wal', $path . '-shm'] as $file) if (is_file($file)) @unlink($file);
+    }
 });
 echo "\n$passed aprovados, $failed falhas.\n";
 exit($failed ? 1 : 0);

@@ -251,4 +251,15 @@ CREATE TABLE external_reviews (
 INSERT INTO notification_templates(event,channel,subject,body)
 SELECT 'prearrival',channel,'Sua chegada ao hotel','Olá, {nome}. Esperamos você em {chegada}. Reserva {reserva}.'
 FROM (SELECT 'email' AS channel UNION ALL SELECT 'whatsapp');
-PRAGMA user_version=5;
+CREATE TABLE commercial_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    hotel TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'new' CHECK (status IN ('new','contacted')),
+    created_at TEXT NOT NULL,
+    contacted_at TEXT
+);
+CREATE INDEX commercial_requests_email ON commercial_requests(email,created_at);
+PRAGMA user_version=6;

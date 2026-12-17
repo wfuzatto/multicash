@@ -18,8 +18,19 @@ function deploymentFiles(array $tracked): array
         if (!in_array($required, $files, true)) throw new RuntimeException('Manifesto de publicação incompleto.');
     }
     usort($files, static function (string $a, string $b): int {
-        $priority = static fn(string $p): int => $p === '.htaccess' ? 0 :
-            (str_ends_with($p, '/.htaccess') ? 1 : ($p === 'index.php' ? 3 : 2));
+        $priority = static function (string $p): int {
+            if ($p === '.htaccess') return 0;
+            if (str_ends_with($p, '/.htaccess')) return 1;
+            if (str_ends_with($p, '.sql')) return 2;
+            if (str_starts_with($p, 'assets/')) return 3;
+            return match ($p) {
+                'app/views.php' => 5,
+                'app/database.php' => 6,
+                'app/controller.php' => 7,
+                'index.php' => 9,
+                default => 4,
+            };
+        };
         return $priority($a) <=> $priority($b) ?: strcmp($a, $b);
     });
     return $files;

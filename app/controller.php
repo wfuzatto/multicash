@@ -6,9 +6,9 @@ require_once __DIR__ . '/views.php';
 const PAGES = ['dashboard','customers','customer','checkout','redeem','transactions','stays','program','rules',
     'rule','categories','notifications','notice','channels','outbox','surveys','draws','draw','campaigns','campaign',
     'reports','integrations','users','audit','account','portal','rewards','reward','reward_redeem','vouchers',
-    'reservations','reservation','reviews','review'];
+    'reservations','reservation','reviews','review','commercial'];
 const ADMIN_PAGES = ['program','rules','rule','categories','notifications','notice','channels','outbox','draws','draw',
-    'campaigns','campaign','integrations','users','audit','reward','review'];
+    'campaigns','campaign','integrations','users','audit','reward','review','commercial'];
 
 function sessionStart(): void
 {
@@ -60,6 +60,27 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
 {
     csrfCheck();
     $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+    if ($action === 'demo_request') {
+        try {
+            if ((int) ($_SESSION['commercial_sent'] ?? 0) > time() - 60) {
+                throw new ValidationException('Aguarde um minuto antes de enviar outra solicitação.');
+            }
+            saveCommercialRequest($db, $_POST);
+            $_SESSION['commercial_sent'] = time();
+            unset($_SESSION['commercial_old']);
+            flash('Solicitação recebida. A equipe comercial poderá entrar em contato.');
+        } catch (ValidationException $e) {
+            foreach (['name' => 120, 'hotel' => 160, 'email' => 254, 'phone' => 30] as $key => $max) {
+                $_SESSION['commercial_old'][$key] = is_string($_POST[$key] ?? null) ? mb_substr($_POST[$key], 0, $max) : '';
+            }
+            flash($e->getMessage(), true);
+        } catch (Throwable $e) {
+            error_log('Cashplus commercial: ' . get_class($e));
+            flash('Não foi possível registrar a solicitação. Tente novamente.', true);
+        }
+        header('Location: ?page=home#contato', true, 303);
+        exit;
+    }
     $return = is_string($_POST['_return'] ?? null) ? $_POST['_return'] : 'dashboard';
     $return = in_array($return, PAGES, true) ? $return : 'dashboard';
     $id = null;
@@ -117,13 +138,28 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
         }
         $adminActions = ['settings','category','rule','toggle','channels','notice','meta_submit','meta_sync',
             'api_rotate','api_revoke','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
-            'review_save','review_import'];
+            'review_save','review_import','commercial_contacted','commercial_delete'];
         if (in_array($action, $adminActions, true) && $user['role'] !== 'admin') {
             http_response_code(403);
             exit('Acesso negado.');
         }
         $service = new Loyalty($db, $uid);
         switch ($action) {
+            case 'commercial_contacted':
+                if (!executeSql($db, "UPDATE commercial_requests SET status='contacted',contacted_at=? WHERE id=? AND status='new'",
+                    [utcNow(), inputInt($id ?? '', 1, PHP_INT_MAX)])) {
+                    throw new ValidationException('Solicitação indisponível.');
+                }
+                auditEvent($db, $uid, 'commercial.contacted', ['id' => $id]);
+                flash('Solicitação marcada como contatada.');
+                go('commercial');
+            case 'commercial_delete':
+                if (!executeSql($db, 'DELETE FROM commercial_requests WHERE id=?', [inputInt($id ?? '', 1, PHP_INT_MAX)])) {
+                    throw new ValidationException('Solicitação indisponível.');
+                }
+                auditEvent($db, $uid, 'commercial.delete', ['id' => $id]);
+                flash('Solicitação excluída.');
+                go('commercial');
             case 'reservation_save':
                 saveReservation($db, $_POST, $uid);
                 flash('Reserva sincronizada.');
@@ -332,13 +368,18 @@ function runWeb(PDO $db): void
         renderPortal($db, $settings, $customer, $notice);
         return;
     }
+    $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'home';
+    if ($page === 'home') {
+        renderLanding($notice, $user !== null);
+        return;
+    }
     if (!$user) {
+        if ($page !== 'login') go('login');
         $local = localSetupAllowed($_SERVER);
         $remoteSetup = !$local && remoteSetupAvailable($_SERVER);
         renderAuth($settings, $notice, !$initialized, $local || $remoteSetup, null, $remoteSetup);
         return;
     }
-    $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'dashboard';
     if ($page === 'login') {
         go('dashboard');
     }

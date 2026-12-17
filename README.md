@@ -7,13 +7,15 @@ Plataforma web de fidelidade para hotéis, com cashback, clientes, pesquisas, ca
 1. Coloque a pasta do projeto em `C:\xampp\htdocs\cashplus`.
 2. Use PHP 8.2 ou superior com PDO SQLite, mbstring, sodium, OpenSSL e cURL habilitados. Confira as extensões com `C:\xampp\php\php.exe -m`.
 3. Garanta permissão de gravação do Apache em `storage/`. O servidor deve aplicar os arquivos `.htaccess`. Em instalações com configuração própria, habilite `AllowOverride All` para esta pasta.
-4. Inicie o Apache e abra [http://localhost/cashplus/](http://localhost/cashplus/). Crie o administrador local com senha de pelo menos 12 caracteres.
+4. Inicie o Apache e abra [http://localhost/cashplus/](http://localhost/cashplus/). A página inicial apresenta o produto. Clique em **Entrar** ou abra [a página de acesso](http://localhost/cashplus/?page=login) para criar o administrador local com senha de pelo menos 12 caracteres.
 5. Em Regras de cashback, ajuste percentuais, limites, validade e URL pública. O padrão inicial é 5%, resgate mínimo de R$ 10, máximo de R$ 500 e validade de 12 meses.
 6. Configure os canais e a tarefa agendada antes de ativar notificações. Em produção, use HTTPS e restrinja o acesso ao painel à equipe autorizada.
 
 O MySQL do XAMPP não é necessário. O banco SQLite é criado e atualizado automaticamente em `storage/cashplus.sqlite`. Também é possível criar o primeiro administrador pelo CLI com `php bin/setup.php email "Nome"`, fornecendo a senha pela entrada padrão. Não coloque senhas em argumentos ou arquivos versionados.
 
 ## Uso diário
+
+A apresentação pública está na raiz do site. O login da equipe fica em `?page=login`. O formulário de demonstração registra nome, hotel, e-mail e telefone opcional após autorização de contato. Administradores consultam os pedidos em **Gestão → Solicitações comerciais**, onde podem marcar o contato ou excluir os dados. Os pedidos ficam no banco da instalação. A plataforma utiliza um banco por hotel e ainda não inclui contratação ou cobrança automática.
 
 - Em Clientes, pesquise por nome, CPF, e-mail ou identificador do PMS. Só o nome é obrigatório no cadastro manual. Registre a autorização de cada canal quando obtida.
 - Em Registrar checkout, informe o identificador único da estadia e o valor elegível. O crédito é liberado no registro da saída. A integração PMS pode registrar a saída pela API.

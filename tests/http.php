@@ -69,7 +69,27 @@ try {
     }
     checkHttp($ready, 'Servidor HTTP não iniciou.');
     [$status,$html] = requestTest('/');
-    checkHttp($status === 200 && str_contains($html, 'Configure o administrador'), 'Tela inicial ausente.');
+    checkHttp($status === 200 && str_contains($html, 'Transforme cada estadia') && str_contains($html, '?page=login') &&
+        str_contains($html, 'Solicitar demonstração'), 'Apresentação comercial ausente.');
+    $csrf = csrfFrom($html);
+    [$status] = requestTest('/assets/marketing.css');
+    checkHttp($status === 200, 'Estilos comerciais indisponíveis.');
+    [$status] = requestTest('/assets/cashplus.svg');
+    checkHttp($status === 200, 'Ícone comercial indisponível.');
+    [$status] = requestTest('?page=dashboard');
+    checkHttp($status === 303, 'Painel público não redirecionou para login.');
+    [$status] = requestTest('/', ['action' => 'demo_request','csrf' => 'inválido']);
+    checkHttp($status === 403, 'Solicitação comercial sem CSRF foi aceita.');
+    [$status] = requestTest('?page=home', ['action' => 'demo_request','csrf' => $csrf, 'name' => 'Contato',
+        'hotel' => 'Hotel','email' => 'contato@example.com']);
+    checkHttp($status === 303, 'Validação de consentimento não redirecionou.');
+    $commercialDb = connectDatabase($path);
+    checkHttp(queryOne($commercialDb, 'SELECT id FROM commercial_requests') === null, 'Contato sem consentimento foi gravado.');
+    [$status] = requestTest('?page=home', ['action' => 'demo_request','csrf' => $csrf, 'name' => 'Contato Teste',
+        'hotel' => 'Hotel Teste','email' => 'contato@example.com','phone' => '(35) 99999-1234','consent' => '1']);
+    checkHttp($status === 303, 'Solicitação comercial falhou.');
+    [$status,$html] = requestTest('?page=login');
+    checkHttp($status === 200 && str_contains($html, 'Configure o administrador'), 'Tela de acesso inicial ausente.');
     $csrf = csrfFrom($html);
     [$status] = requestTest('/', ['action' => 'setup','csrf' => 'inválido']);
     checkHttp($status === 403, 'CSRF não bloqueou a ação.');
@@ -79,6 +99,15 @@ try {
     [$status,$html] = requestTest('?page=dashboard');
     checkHttp($status === 200 && str_contains($html, 'Dashboard'), 'Dashboard indisponível.');
     $csrf = csrfFrom($html);
+    [$status,$html] = requestTest('?page=commercial');
+    checkHttp($status === 200 && str_contains($html, 'Contato Teste') && str_contains($html, 'Hotel Teste'), 'Lista comercial indisponível.');
+    $requestId = (int) queryOne($commercialDb, 'SELECT id FROM commercial_requests')['id'];
+    [$status] = requestTest('/', ['action' => 'commercial_contacted','csrf' => $csrf,'id' => $requestId]);
+    checkHttp($status === 303 && queryOne($commercialDb, 'SELECT status FROM commercial_requests WHERE id=?', [$requestId])['status'] === 'contacted',
+        'Status comercial não atualizado.');
+    [$status] = requestTest('/', ['action' => 'commercial_delete','csrf' => $csrf,'id' => $requestId]);
+    checkHttp($status === 303 && queryOne($commercialDb, 'SELECT id FROM commercial_requests WHERE id=?', [$requestId]) === null,
+        'Exclusão comercial falhou.');
     foreach (['customers','customer','checkout','redeem','transactions','stays','reservations','reservation','reviews','review','program','rules','rule',
         'categories','notifications','channels','outbox','surveys','draws','draw','campaigns','campaign',
         'rewards','reward','reward_redeem','vouchers','reports','integrations','users','account','audit'] as $page) {
@@ -141,6 +170,20 @@ try {
         'customer_id' => (int) $customer['id'],'cashback_cents' => 1000,'purchase_cents' => 10000,
         'reference' => 'Compra API','request_id' => 'api-test-1']));
     checkHttp($status === 200 && (new Loyalty($db))->balance((int) $customer['id']) === 5000, 'Resgate API falhou.');
+    [$status,$html] = requestTest('/');
+    checkHttp($status === 200 && str_contains($html, 'Abrir painel'), 'Apresentação autenticada não oferece acesso ao painel.');
+    [$status] = requestTest('?page=login');
+    checkHttp($status === 303, 'Sessão autenticada não redirecionou ao painel.');
+    $csrf = csrfFrom($html);
+    [$status] = requestTest('/', ['action' => 'logout','csrf' => $csrf]);
+    checkHttp($status === 303, 'Saída falhou.');
+    [$status,$html] = requestTest('?page=login');
+    checkHttp($status === 200 && str_contains($html, 'Entrar no painel') && !str_contains($html, 'Configure o administrador'),
+        'Tela de login indisponível após saída.');
+    $csrf = csrfFrom($html);
+    [$status] = requestTest('?page=login', ['action' => 'login','csrf' => $csrf,'email' => 'admin@example.com',
+        'password' => 'senha-segura-teste-123']);
+    checkHttp($status === 303, 'Login pela página pública falhou.');
     echo "HTTP: $checks verificações aprovadas.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, 'HTTP falhou: ' . $e->getMessage() . PHP_EOL);
@@ -156,7 +199,7 @@ try {
         proc_terminate($process);
         proc_close($process);
     }
-    unset($db);
+    unset($db, $commercialDb);
     foreach ([$path,$path . '-wal',$path . '-shm',$log] as $file) {
         if (is_file($file)) @unlink($file);
     }

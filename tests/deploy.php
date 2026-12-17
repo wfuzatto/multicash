@@ -18,6 +18,12 @@ $manifest = deploymentFiles(['index.php','.htaccess','app/.htaccess','app/schema
     'bin/.htaccess','storage/.htaccess','storage/cashplus.sqlite','storage/secret.key',
     '.env','.github/workflows/publish.yml','docs/MEMORIA_TECNICA.md','assets/app.js','app/../secret.php']);
 deployCheck($manifest[0] === '.htaccess' && in_array('app/loyalty.php', $manifest, true), 'Manifesto inválido.');
+$ordered = deploymentFiles(['index.php','.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','app/schema.sql',
+    'app/migrate-6.sql','app/database.php','app/controller.php','app/views.php','app/commercial.php','assets/marketing.css']);
+$position = static fn(string $path): int => (int) array_search($path, $ordered, true);
+deployCheck($position('app/migrate-6.sql') < $position('app/database.php') &&
+    $position('app/commercial.php') < $position('app/views.php') && $position('app/views.php') < $position('app/controller.php'),
+    'Ordem de publicação das dependências inválida.');
 deployCheck(!in_array('storage/cashplus.sqlite', $manifest, true) && !in_array('.env', $manifest, true) &&
     !in_array('app/../secret.php', $manifest, true) && !in_array('storage/secret.key', $manifest, true), 'Arquivo privado incluído.');
 $env = ['FTP_SERVER' => 'ftp.example.invalid','FTP_USERNAME' => 'test',

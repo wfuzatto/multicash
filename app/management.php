@@ -357,6 +357,23 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             echo '</div></section><section class="panel"><h2>Endpoints</h2><p>Envie JSON por POST com o cabeçalho <code>Authorization: Bearer CHAVE</code>.</p>' .
                 '<pre>?api=checkout\n?api=balance\n?api=redeem\n?api=reservation\n?api=review</pre><p class="muted">Consulte README.md para os contratos e exemplos.</p></section>';
             break;
+        case 'commercial':
+            titleBlock('Solicitações comerciais', 'Contatos enviados pela página pública do Cashplus.');
+            $rows = queryRows($db, 'SELECT * FROM commercial_requests ORDER BY id DESC LIMIT 500');
+            tableOpen(['Data','Nome','Hotel ou empresa','Contato','Status','Ações']);
+            foreach ($rows as $r) {
+                echo '<tr><td>' . e(localDate($r['created_at'])) . '</td><td>' . e($r['name']) . '</td><td>' . e($r['hotel']) .
+                    '</td><td><a href="mailto:' . e(str_replace('%40', '@', rawurlencode($r['email']))) . '">' . e($r['email']) . '</a>' .
+                    ($r['phone'] !== '' ? '<br>' . e($r['phone']) : '') . '</td><td>' .
+                    ($r['status'] === 'new' ? '<span class="pill on">Nova</span>' : '<span class="pill off">Contatada</span>') .
+                    '</td><td><div class="actions">';
+                if ($r['status'] === 'new') actionButton('commercial_contacted', 'commercial', 'Marcar como contatada', (int) $r['id']);
+                actionButton('commercial_delete', 'commercial', 'Excluir', (int) $r['id'], [], true);
+                echo '</div></td></tr>';
+            }
+            if (!$rows) tableEmpty(6);
+            tableClose();
+            break;
         case 'users':
             titleBlock('Usuários', 'Gerencie os acessos ao painel.');
             echo '<section class="panel narrow">';

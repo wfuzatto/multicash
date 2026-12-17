@@ -27,6 +27,7 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Consulta de saldo | Portal privado do cliente com saldo e extrato e painel da equipe para pesquisar e cadastrar clientes. |
 | Métricas | Visitas por pessoa, frequência, valor gasto, cashback gerado e utilizado, retorno e ROI estimado de campanhas. |
 | Organização | Navegação por operação, programa, relacionamento e gestão, com formulários claros e cadastro de dados essenciais. |
+| Apresentação comercial | Página pública responsiva para apresentar o produto, com solicitação de demonstração e acesso a uma página de login separada. A equipe consulta e gerencia os contatos comerciais no painel. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |
 | Espelho e publicação | Manter o código e a documentação sincronizados em [wfuzatto/multicash](https://github.com/wfuzatto/multicash) e publicar alterações validadas na Locaweb por FTP, com credenciais armazenadas nos Secrets do GitHub. |
 
@@ -38,6 +39,7 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 
 - [x] Implementar os quatro pilares, os fluxos operacionais e a interface web.
 - [x] Validar regras, API, páginas e migrações com testes automatizados.
+- [x] Disponibilizar a apresentação comercial, o login separado e a gestão de solicitações de demonstração.
 - [x] Manter código e documentação no espelho GitHub com publicação automatizada.
 - [x] Publicar na pasta FTP autorizada e conferir os arquivos enviados.
 - [ ] Verificar a URL HTTPS, o PHP, as extensões, as permissões e a proteção de `storage/` na hospedagem.

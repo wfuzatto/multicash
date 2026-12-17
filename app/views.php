@@ -5,6 +5,7 @@ require_once __DIR__ . '/reports.php';
 require_once __DIR__ . '/pages.php';
 require_once __DIR__ . '/management.php';
 require_once __DIR__ . '/engagement_pages.php';
+require_once __DIR__ . '/commercial.php';
 
 function e(mixed $value): string
 {
@@ -138,9 +139,13 @@ function brand(string $name): void
 
 function renderAuth(array $settings, ?array $notice, bool $setup, bool $local, ?string $message = null, bool $needsToken = false): void
 {
-    headHtml($setup ? 'Configuração inicial' : 'Acesso');
-    echo '<body class="auth"><main class="auth-card">';
-    brand($settings['program_name']);
+    publicHead($setup ? 'Configuração inicial' : 'Entrar');
+    echo '<body class="public-site">';
+    publicHeader();
+    echo '<main class="m-auth"><div class="m-container m-auth-grid"><section class="m-auth-intro">' .
+        '<p class="m-eyebrow">Acesso da equipe</p><h2>Gestão de fidelidade para hotelaria.</h2>' .
+        '<p>Entre para acompanhar clientes, cashback, comunicações e avaliações do seu programa.</p>' .
+        '<a href="?page=home">← Voltar à apresentação</a></section><section class="m-auth-card">';
     flashView($notice);
     if ($message) {
         echo '<p class="alert error">' . e($message) . '</p>';
@@ -164,7 +169,9 @@ function renderAuth(array $settings, ?array $notice, bool $setup, bool $local, ?
         button($setup ? 'Criar administrador' : 'Entrar');
         formEnd();
     }
-    echo '</main></body></html>';
+    echo '</section></div></main>';
+    publicFooter();
+    echo '</body></html>';
 }
 
 function renderPage(PDO $db, array $settings, array $user, string $page, ?array $notice): void
@@ -175,7 +182,8 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
             'redeem' => 'Usar cashback', 'rewards' => 'Catálogo de prêmios', 'vouchers' => 'Vouchers'],
         'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisas', 'reviews' => 'Análise de avaliações', 'draws' => 'Sorteios'],
         'Relacionamento' => ['notifications' => 'Notificações', 'campaigns' => 'Campanhas', 'outbox' => 'Fila de envios'],
-        'Gestão' => ['reports' => 'Relatórios', 'integrations' => 'Integrações PMS', 'channels' => 'Canais de envio', 'users' => 'Usuários', 'audit' => 'Auditoria'],
+        'Gestão' => ['reports' => 'Relatórios', 'integrations' => 'Integrações PMS', 'channels' => 'Canais de envio', 'users' => 'Usuários',
+            'commercial' => 'Solicitações comerciais', 'audit' => 'Auditoria'],
     ];
     $parent = ['customer' => 'customers','rule' => 'rules','notice' => 'notifications','draw' => 'draws',
         'campaign' => 'campaigns','reward' => 'rewards','reward_redeem' => 'rewards','reservation' => 'reservations','review' => 'reviews'];
