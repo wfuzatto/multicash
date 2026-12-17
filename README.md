@@ -156,3 +156,7 @@ A instalação usa um banco SQLite por hotel e um registro central no mesmo serv
 ## Acesso master em produção
 
 O acesso da plataforma fica em `?page=platform_login` e utiliza e-mail e senha. Use uma conexão HTTPS com certificado válido para entrar em produção. O endereço temporário informado ainda apresenta problema de certificado, que deve ser corrigido antes de transmitir credenciais.
+
+## Persistência em produção
+
+A versão atual utiliza SQLite para a plataforma e para cada empresa. Informar credenciais MySQL não ativa esse banco. A migração exige adaptação do esquema e da persistência, validação de TLS e conferência dos dados existentes. O acesso à plataforma usa `?page=platform_login`.

@@ -83,3 +83,8 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 
 - [x] Atualizar o acesso do administrador master da plataforma em produção por manutenção autenticada, sem versionar credenciais.
 - [ ] Disponibilizar HTTPS com certificado válido antes do uso do login em produção.
+
+## Banco MySQL online
+
+- [x] Diagnosticar o acesso ao MySQL informado e conferir a autenticação na base central atualmente utilizada.
+- [ ] Migrar a persistência para MySQL se esse for o banco de produção escolhido, após validar TLS, nome da base, isolamento multitenant e preservação dos dados existentes.

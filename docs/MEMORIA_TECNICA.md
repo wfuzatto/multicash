@@ -112,3 +112,11 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A conta master da plataforma foi cadastrada ou atualizada na base central por manutenção autenticada. A senha foi transmitida cifrada e não foi incluída no código ou na documentação.
 - O servidor marcou a operação como processada. O acesso temporário foi removido e a rota passou a responder HTTP 404. A limpeza concluiu no [run 50161787858](https://github.com/wfuzatto/multicash/actions/runs/50161787858).
 - Os testes locais passaram com 24 testes de aplicação e 74 verificações HTTP. O login com a senha não foi enviado pelo endereço HTTP. O certificado HTTPS do domínio temporário ainda precisa ser corrigido.
+
+## Diagnóstico de banco e login em 17/12/2026
+
+- A aplicação publicada usa SQLite para a plataforma e bancos SQLite por empresa. Não há conexão MySQL configurada na aplicação.
+- Uma verificação autenticada e somente de leitura na hospedagem confirmou a existência da conta master e a correspondência da senha informada com o hash da plataforma. O formulário completo de login não foi submetido por HTTP.
+- A tentativa de conexão PDO ao servidor MySQL falhou durante TLS, com código 2002. O nome e a visibilidade da base não foram confirmados. Nenhuma configuração ou tabela MySQL foi alterada.
+- A rotina temporária de diagnóstico foi removida e sua rota respondeu 404 após a [limpeza](https://github.com/wfuzatto/multicash/actions/runs/50167435459). Os testes locais aprovaram 24 testes e 74 verificações HTTP.
+- Para uma migração, confirmar o nome da base e a cadeia de certificados aceita pelo provedor. Preservar os bancos atuais até validar a transferência e o isolamento dos tenants.
