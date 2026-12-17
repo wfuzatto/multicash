@@ -24,7 +24,7 @@ function publicHead(string $title, bool $indexable = false): void
         '<title>' . e($title) . ' · Cashplus</title><meta name="description" content="Cashplus, plataforma de fidelidade e relacionamento para hotéis.">' .
         ($indexable ? '' : '<meta name="robots" content="noindex,nofollow">') .
         '<link rel="icon" type="image/svg+xml" href="assets/cashplus.svg"><link rel="stylesheet" href="assets/app.css">' .
-        '<link rel="stylesheet" href="assets/marketing.css"></head>';
+        '<link rel="stylesheet" href="assets/marketing.css"><script src="assets/app.js" defer></script></head>';
 }
 
 function publicHeader(bool $loggedIn = false, ?string $slug = null, bool $pending = false): void

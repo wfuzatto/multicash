@@ -50,7 +50,8 @@ A entrega usa PHP e SQLite com registro central e banco separado por hotel. Inte
 - [x] Validar acesso cruzado, API, portal, migração legada e worker com hotéis independentes em testes automatizados.
 - [x] Manter código e documentação no espelho GitHub com publicação automatizada.
 - [x] Publicar na pasta FTP autorizada e conferir os arquivos enviados.
-- [ ] Confirmar a publicação da versão com aprovação de planos e conector Desbravador.
+- [x] Confirmar a publicação da versão com aprovação de planos e conector Desbravador.
+- [ ] Confirmar a publicação da melhoria visual do painel central.
 - [ ] Verificar a URL HTTPS, o PHP, as extensões, as permissões e a proteção de `storage/` na hospedagem.
 - [ ] Configurar o administrador inicial e o agendamento do worker no servidor.
 - [ ] Conectar o PMS real e validar um fluxo de reserva, checkout e saldo com dados de teste autorizados.
@@ -58,6 +59,8 @@ A entrega usa PHP e SQLite com registro central e banco separado por hotel. Inte
 - [ ] Validar análise de avaliações com uma fonte autorizada e registrar o resultado de aceite.
 
 ## Estado da publicação
+
+O [run 50137763783](https://github.com/wfuzatto/multicash/actions/runs/50137763783) validou e publicou por FTP a aprovação de planos e o conector Desbravador. A leitura por SHA-256 passou. O painel recebeu uma melhoria visual posterior, com indicadores e ações de aprovação. A publicação dessa melhoria será conferida no Actions. A verificação HTTPS depende de `LOCAWEB_SITE_URL`.
 
 O [run 50130519325](https://github.com/wfuzatto/multicash/actions/runs/50130519325) aprovou a validação e publicou a versão multitenant por FTP. A leitura dos arquivos por SHA-256 passou. A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
 

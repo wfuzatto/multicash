@@ -141,27 +141,27 @@ function renderPlatformPanel(PDO $db, array $user, ?array $notice): void
     publicHead('Administração da plataforma');
     echo '<body class="public-site">';
     publicHeader();
-    echo '<main class="m-section"><div class="m-container"><div class="m-section-heading"><p class="m-eyebrow">Plataforma</p>' .
+    $subscriptions = queryRows($db, 'SELECT t.id,t.name,s.status,s.price_cents_snapshot,p.title,a.email FROM tenants t
+        JOIN platform_subscriptions s ON s.tenant_id=t.id JOIN platform_plans p ON p.slug=s.plan_slug
+        LEFT JOIN platform_accounts a ON a.tenant_id=t.id AND a.user_id=(SELECT MIN(user_id) FROM platform_accounts WHERE tenant_id=t.id)
+        ORDER BY (s.status=\'pending_activation\') DESC,t.created_at DESC');
+    $counts = array_count_values(array_column($subscriptions, 'status'));
+    echo '<main class="m-section m-platform"><div class="m-container"><div class="m-section-heading"><p class="m-eyebrow">Plataforma</p>' .
         '<h1>Administração</h1><p>Olá, ' . e($user['name']) . '.</p></div>';
     flashView($notice);
     actionButton('platform_logout', 'platform', 'Sair da plataforma');
-    echo '<section class="m-auth-card"><h2>Endereço da plataforma</h2>';
-    formStart('platform_settings', 'platform');
-    field('public_url', 'URL pública para novos hotéis', queryOne($db, 'SELECT public_url FROM platform_settings WHERE id=1')['public_url'],
-        'url', ['placeholder'=>'https://exemplo.com/cashplus/']);
-    button('Salvar endereço');
-    formEnd();
-    echo '</section>';
+    echo '<div class="m-platform-stats">';
+    foreach (['pending_activation'=>'Aguardando aprovação','active'=>'Ativos','suspended'=>'Suspensos','rejected'=>'Não aprovados'] as $status => $label) {
+        echo '<div><span>' . e($label) . '</span><strong>' . (int) ($counts[$status] ?? 0) . '</strong></div>';
+    }
+    echo '</div>';
     echo '<section class="m-auth-card"><h2>Cadastros e assinaturas</h2><div class="table-wrap"><table><thead><tr>' .
         '<th>Empresa</th><th>E-mail</th><th>Plano solicitado</th><th>Status</th><th>Ações</th></tr></thead><tbody>';
     $labels = ['pending_activation'=>'Aguardando aprovação','active'=>'Ativo','suspended'=>'Suspenso','rejected'=>'Não aprovado'];
-    foreach (queryRows($db, 'SELECT t.id,t.name,s.status,s.price_cents_snapshot,p.title,a.email FROM tenants t
-        JOIN platform_subscriptions s ON s.tenant_id=t.id JOIN platform_plans p ON p.slug=s.plan_slug
-        LEFT JOIN platform_accounts a ON a.tenant_id=t.id AND a.user_id=(SELECT MIN(user_id) FROM platform_accounts WHERE tenant_id=t.id)
-        ORDER BY (s.status=\'pending_activation\') DESC,t.created_at DESC') as $tenant) {
+    foreach ($subscriptions as $tenant) {
         echo '<tr><td>' . e($tenant['name']) . '</td><td>' . e($tenant['email'] ?? '—') . '</td><td>' . e($tenant['title']) .
             '<br><small>' . ($tenant['price_cents_snapshot'] === null ? 'Sob consulta' : e(brMoney((int) $tenant['price_cents_snapshot'])) . '/mês') .
-            '</small></td><td>' . e($labels[$tenant['status']] ?? '') . '</td><td>';
+            '</small></td><td><span class="m-status m-status-' . e($tenant['status']) . '">' . e($labels[$tenant['status']] ?? '') . '</span></td><td><div class="m-platform-actions">';
         $actions = match ($tenant['status']) {
             'pending_activation' => ['approve'=>'Aprovar plano','reject'=>'Recusar'],
             'active' => ['suspend'=>'Suspender'], 'suspended' => ['reactivate'=>'Reativar'],
@@ -171,13 +171,23 @@ function renderPlatformPanel(PDO $db, array $user, ?array $notice): void
             formStart('subscription_change', 'platform');
             hiddenField('tenant_id', $tenant['id']);
             hiddenField('decision', $action);
-            button($label, 'secondary small', ['data-confirm'=>'Confirma esta alteração?']);
+            button($label, $action === 'approve' ? 'primary small' : 'secondary small', ['data-confirm'=>'Confirma esta alteração?']);
             formEnd();
         }
-        echo '</td></tr>';
+        echo '</div></td></tr>';
     }
-    echo '</tbody></table></div></section><section class="m-auth-card"><h2>Planos disponíveis</h2>';
+    if (!$subscriptions) echo '<tr><td colspan="5">Nenhum cadastro recebido.</td></tr>';
+    echo '</tbody></table></div></section>';
+    echo '<section class="m-auth-card"><h2>Endereço da plataforma</h2>';
+    formStart('platform_settings', 'platform');
+    field('public_url', 'URL pública para novos hotéis', queryOne($db, 'SELECT public_url FROM platform_settings WHERE id=1')['public_url'],
+        'url', ['placeholder'=>'https://exemplo.com/cashplus/']);
+    button('Salvar endereço');
+    formEnd();
+    echo '</section>';
+    echo '<section class="m-auth-card"><h2>Planos disponíveis</h2><div class="m-platform-plans">';
     foreach (queryRows($db, 'SELECT * FROM platform_plans WHERE is_public=1 ORDER BY sort_order') as $plan) {
+        echo '<div class="m-platform-plan">';
         formStart('platform_plan_save', 'platform');
         hiddenField('plan_slug', $plan['slug']);
         field('title', 'Nome do plano', $plan['title'], 'text', ['required'=>true,'maxlength'=>80]);
@@ -187,8 +197,9 @@ function renderPlatformPanel(PDO $db, array $user, ?array $notice): void
         checkField('active', 'Disponível para novos cadastros', (bool) $plan['active']);
         button('Salvar plano', 'secondary');
         formEnd();
+        echo '</div>';
     }
-    echo '</section><section class="m-auth-card"><h2>Solicitações comerciais</h2>';
+    echo '</div></section><section class="m-auth-card"><h2>Solicitações comerciais</h2>';
     foreach (queryRows($db, 'SELECT * FROM commercial_requests ORDER BY created_at DESC') as $request) {
         echo '<p><strong>' . e($request['hotel']) . '</strong> · ' . e($request['name']) . ' · ' . e($request['email']) .
             ' · ' . e($request['phone']) . ' · ' . ($request['status'] === 'new' ? 'Novo' : 'Contatado') . '</p>';
