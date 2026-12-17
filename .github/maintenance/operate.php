@@ -27,7 +27,7 @@ try {
         $h = ftpHandle($config, $config['base'] . 'storage/.maint-' . OP . '.pub');
         $public = curl_exec($h); curl_close($h);
         if (!is_string($public) || !openssl_pkey_get_public($public)) throw new RuntimeException('Chave pública indisponível.');
-        echo 'PUBLIC_KEY=' . base64_encode($public) . PHP_EOL;
+        echo 'PUBLIC_KEY_HEX=' . bin2hex($public) . PHP_EOL;
     } elseif ($mode === 'cleanup') {
         foreach ([$name, 'storage/.maint-' . OP . '.key', 'storage/.maint-' . OP . '.pub', 'storage/.maint-' . OP . '.done'] as $path) {
             $parts = explode('/', $path); $leaf = array_pop($parts);
