@@ -80,3 +80,4 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - Passaram 22 testes de domínio, 70 verificações HTTP e 30 verificações multitenant. A sintaxe PHP, o teste de publicação e o transporte FTP em loopback também passaram.
 - O Apache local respondeu com HTTP 200 para a apresentação, o cadastro, o login e o acesso da administração central.
 - O cadastro cria ambientes independentes. A configuração inicial do administrador central e a URL pública devem ser realizadas pelo operador da plataforma. Cadastro público ainda não exige confirmação de e-mail ou pagamento.
+- O [run 50130519325](https://github.com/wfuzatto/multicash/actions/runs/50130519325) concluiu a validação e a publicação FTP da versão multitenant, com leitura por SHA-256. A verificação HTTPS permanece pendente de `LOCAWEB_SITE_URL`.

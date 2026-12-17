@@ -54,6 +54,6 @@ A entrega usa PHP e SQLite com registro central e banco separado por hotel. Inte
 
 ## Estado da publicação
 
-O [run 50123960526](https://github.com/wfuzatto/multicash/actions/runs/50123960526) publicou a apresentação comercial e o login por FTP simples. A atualização multitenant passou pelos testes locais de domínio, HTTP, isolamento, migração e transporte FTP. O resultado da nova publicação deve ser conferido no [GitHub Actions](https://github.com/wfuzatto/multicash/actions). A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
+O [run 50130519325](https://github.com/wfuzatto/multicash/actions/runs/50130519325) aprovou a validação e publicou a versão multitenant por FTP. A leitura dos arquivos por SHA-256 passou. A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.
