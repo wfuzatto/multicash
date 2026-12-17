@@ -70,5 +70,7 @@ O trabalho executável deve prosseguir. Quando um item depender de acesso ou dad
 
 - [x] Investigar o destino FTP e a resposta da URL temporária.
 - [x] Corrigir o destino padrão para `public_html` e validar a correspondência com a URL antes do envio.
-- [ ] Confirmar a publicação e a resposta da aplicação na URL temporária.
+- [x] Confirmar a publicação e a resposta da aplicação na URL temporária.
 - [ ] Configurar e validar HTTPS com certificado válido.
+
+O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/50144719941) confirmou a correspondência entre FTP e URL antes do envio e validou a aplicação após a publicação. A página inicial e o login foram conferidos no navegador.
