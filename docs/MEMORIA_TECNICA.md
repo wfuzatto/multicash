@@ -105,3 +105,4 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 
 - A tela `?page=platform_login` não exibe o link de configuração inicial. O endereço direto de instalação permanece protegido e indisponível após a criação do administrador.
 - O teste HTTP verifica a ausência do link mesmo em uma instalação vazia.
+- O [run 50156720975](https://github.com/wfuzatto/multicash/actions/runs/50156720975) validou e publicou a alteração. O navegador confirmou a ausência do link na tela de acesso à plataforma.
