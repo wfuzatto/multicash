@@ -57,6 +57,9 @@ try {
     if ($home === false) throw new RuntimeException('Não foi possível identificar a pasta do login.');
     $local = dirname(__DIR__, 2) . '/index.php';
     echo 'Destino configurado ' . diagnosticPathDescription($target) . PHP_EOL;
+    $normalized = rtrim($target, '/');
+    echo 'Destino corresponde à pasta pessoal do login ' .
+        (str_starts_with($normalized, '/') && $normalized === '/home/' . $user ? 'sim' : 'não confirmado') . PHP_EOL;
     $targetPwd = null;
     if (@ftp_chdir($ftp, $target)) {
         $targetPwd = @ftp_pwd($ftp);
@@ -67,6 +70,15 @@ try {
         echo 'index.php idêntico ao GitHub ' . (diagnosticIndexMatches($ftp, $local) ? 'sim' : 'não') . PHP_EOL;
     } else {
         echo "Destino configurado inacessível.\n";
+    }
+    foreach (['public_html','www','htdocs','multicash1','cashplus'] as $child) {
+        if (!@ftp_chdir($ftp, $home) || !@ftp_chdir($ftp, $target) || !@ftp_chdir($ftp, $child)) continue;
+        $entries = @ftp_nlist($ftp, '.');
+        $names = is_array($entries) ? array_map('basename', $entries) : [];
+        echo 'Subpasta ' . $child . ' no destino | index.php ' .
+            (in_array('index.php', $names, true) ? 'presente' : 'não encontrado') .
+            ' | index.html ' . (in_array('index.html', $names, true) ? 'presente' : 'não encontrado') .
+            ' | index.php idêntico ' . (diagnosticIndexMatches($ftp, $local) ? 'sim' : 'não') . PHP_EOL;
     }
     $candidates = ['.'=>'pasta do login','/'=>'raiz FTP',
         'public_html'=>'pasta pública do login','/public_html'=>'pasta pública da raiz FTP',

@@ -14,7 +14,7 @@ def main():
     with FtpServer(("127.0.0.1", 0), FtpHandler) as server:
         server.home = "/home/test"
         server.dirs = {"/", "/home", "/home/test", "/home/test/public_html",
-                       "/home/test/public_html/cashplus", "/public_html"}
+                       "/home/test/public_html/cashplus", "/public_html", "/home/test/cashplus"}
         server.files = {"/home/test/public_html/cashplus/index.php": (root / "index.php").read_bytes()}
         server.commands = []
         thread = threading.Thread(target=server.serve_forever, daemon=True)
