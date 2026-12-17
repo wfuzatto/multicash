@@ -83,6 +83,59 @@ function deploymentConfig(array $env): array
         'site' => $siteUrl === '' ? '' : rtrim($siteUrl, '/') . '/', 'setup_token' => $token];
 }
 
+function deploymentRouteUrl(string $url): string
+{
+    $parts = parse_url($url);
+    if (!filter_var($url, FILTER_VALIDATE_URL) || !$parts || !in_array($parts['scheme'] ?? '', ['http','https'], true) ||
+        empty($parts['host']) || isset($parts['user']) || isset($parts['pass']) ||
+        isset($parts['query']) || isset($parts['fragment'])) {
+        throw new RuntimeException('LOCAWEB_ROUTE_URL deve conter a URL pública, sem credenciais ou parâmetros.');
+    }
+    return rtrim($url, '/') . '/';
+}
+
+function verifyFtpWebRoute(array $config, string $url): void
+{
+    $url = deploymentRouteUrl($url);
+    $name = 'cashplus-route-' . bin2hex(random_bytes(18)) . '.txt';
+    $payload = bin2hex(random_bytes(32));
+    $stream = fopen('php://temp', 'w+b');
+    if (!$stream) throw new RuntimeException('Não foi possível preparar a verificação da rota.');
+    fwrite($stream, $payload);
+    rewind($stream);
+    $attempted = false;
+    try {
+        $handle = ftpHandle($config, $config['base'] . $name);
+        curl_setopt_array($handle, [CURLOPT_UPLOAD=>true, CURLOPT_INFILE=>$stream, CURLOPT_INFILESIZE=>strlen($payload)]);
+        $attempted = true;
+        $result = curl_exec($handle);
+        curl_close($handle);
+        if ($result === false) {
+            throw new RuntimeException('Não foi possível gravar o arquivo temporário de verificação.');
+        }
+        $handle = curl_init($url . $name);
+        curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_FOLLOWLOCATION=>false,
+            CURLOPT_CONNECTTIMEOUT=>15, CURLOPT_TIMEOUT=>30, CURLOPT_SSL_VERIFYPEER=>true, CURLOPT_SSL_VERIFYHOST=>2,
+            CURLOPT_HTTPHEADER=>['Cache-Control: no-cache']]);
+        $body = curl_exec($handle);
+        $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
+        curl_close($handle);
+        if ($status !== 200 || !is_string($body) || !hash_equals($payload, $body)) {
+            throw new RuntimeException('A URL pública não corresponde à pasta FTP. Nenhum arquivo da aplicação foi enviado.');
+        }
+    } finally {
+        fclose($stream);
+        $removed = true;
+        if ($attempted) {
+            $handle = ftpHandle($config, $config['base'] . $name);
+            curl_setopt_array($handle, [CURLOPT_NOBODY=>true, CURLOPT_POSTQUOTE=>['DELE ' . $name]]);
+            $removed = curl_exec($handle) !== false;
+            curl_close($handle);
+        }
+        if (!$removed) throw new RuntimeException('Falha ao remover o arquivo temporário ' . $name . '. Remova-o antes de publicar.');
+    }
+}
+
 function ftpHandle(array $config, string $url): CurlHandle
 {
     $handle = curl_init($url);
@@ -115,7 +168,7 @@ function ftpError(int $code): string
 function verifyFtpTarget(array $config): void
 {
     $handle = ftpHandle($config, $config['base']);
-    curl_setopt_array($handle, [CURLOPT_DIRLISTONLY => true, CURLOPT_FTP_CREATE_MISSING_DIRS => CURLFTP_CREATE_DIR_RETRY]);
+    curl_setopt_array($handle, [CURLOPT_DIRLISTONLY => true]);
     $result = curl_exec($handle);
     $error = curl_errno($handle);
     curl_close($handle);
@@ -175,7 +228,7 @@ function verifySite(string $base): void
         if ($body === false || !in_array($status, $allowed, true) ||
             ($path === '' && (!str_contains($body, 'Cashplus') || !str_contains(strtolower($body), '<!doctype html>') ||
                 str_contains($body, '<?php')))) {
-            throw new RuntimeException('Verificação HTTPS falhou em ' . ($path ?: 'página inicial') . ' com HTTP ' . $status);
+            throw new RuntimeException('Verificação web falhou em ' . ($path ?: 'página inicial') . ' com HTTP ' . $status);
         }
     }
 }
@@ -203,12 +256,15 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
         }
         $env = [];
         foreach (['FTP_SERVER','FTP_PORT','FTP_USERNAME','FTP_PASSWORD','FTP_PATH','FTP_PROTOCOL',
-            'LOCAWEB_SITE_URL','LOCAWEB_SETUP_TOKEN'] as $key) {
+            'LOCAWEB_SITE_URL','LOCAWEB_ROUTE_URL','LOCAWEB_SETUP_TOKEN'] as $key) {
             $value = getenv($key);
             if ($value !== false && $value !== '') $env[$key] = $value;
         }
         $config = deploymentConfig($env);
+        $route = deploymentRouteUrl($env['LOCAWEB_ROUTE_URL'] ?? '');
         verifyFtpTarget($config);
+        verifyFtpWebRoute($config, $route);
+        echo "Correspondência entre pasta FTP e URL pública confirmada.\n";
         foreach ($files as $path) {
             $local = $root . '/' . $path;
             if (!is_file($local) || is_link($local)) throw new RuntimeException('Arquivo inválido ' . $path);
@@ -231,11 +287,12 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                 fclose($stream);
             }
         }
+        verifySite($route);
         if ($config['site'] !== '') {
             verifySite($config['site']);
             echo "Publicação e verificação HTTPS concluídas.\n";
         } else {
-            echo "Publicação FTP conferida por SHA-256. Configure LOCAWEB_SITE_URL para verificar HTTPS.\n";
+            echo "Publicação FTP e URL de roteamento conferidas. Configure LOCAWEB_SITE_URL para verificar HTTPS.\n";
         }
     } catch (Throwable $e) {
         fwrite(STDERR, 'Publicação interrompida. ' . $e->getMessage() . PHP_EOL);

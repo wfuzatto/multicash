@@ -92,3 +92,10 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - O [run 50137763783](https://github.com/wfuzatto/multicash/actions/runs/50137763783) concluiu a validação e a publicação FTP com conferência SHA-256. A URL HTTPS não estava configurada. O painel central ganhou indicadores de status, ações destacadas e cartões de planos responsivos em atualização posterior.
 
 - O [run 50138845974](https://github.com/wfuzatto/multicash/actions/runs/50138845974) validou e publicou o painel atualizado por FTP, com leitura SHA-256. A verificação HTTPS permanece pendente de URL pública.
+
+## Roteamento FTP
+
+- A URL temporária informada respondeu HTTP 403 na raiz e 404 em `index.php` e no SVG. HTTPS apresentou erro de nome do certificado.
+- O [diagnóstico FTP](https://github.com/wfuzatto/multicash/actions/runs/50143516727) confirmou que `FTP_PATH` apontava para `/home/<login FTP>`, com `index.php` idêntico ao GitHub. `public_html` estava acessível na raiz FTP e sem índice PHP ou HTML.
+- O workflow passou a usar `CASHPLUS_FTP_PATH`, com padrão `public_html`. Antes de enviar a aplicação, confere um arquivo temporário pela URL pública e o remove. Após o envio, verifica a página e arquivos privados. O HTTPS depende de certificado válido.
+- Os testes locais de transporte, rota e limpeza, diagnóstico e configuração passaram em loopback. Os arquivos antigos da pasta pessoal foram preservados para revisão.

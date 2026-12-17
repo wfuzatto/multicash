@@ -4,14 +4,16 @@ O repositório [wfuzatto/multicash](https://github.com/wfuzatto/multicash) cont�
 
 ## Secrets existentes
 
-O workflow usa os Secrets cadastrados em Settings → Secrets and variables → Actions.
+O workflow usa Secrets e variáveis cadastrados em Settings → Secrets and variables → Actions.
 
-| Secret | Uso |
+| Configuração | Uso |
 | --- | --- |
 | `FTP_SERVER` | Host da hospedagem, sem protocolo. |
 | `FTP_USERNAME` | Usuário FTP. |
 | `FTP_PASSWORD` | Senha FTP. |
-| `FTP_PATH` | Pasta exclusiva do Cashplus. Com `/` inicial, o caminho parte da raiz do servidor. Sem `/`, parte da pasta de login. |
+| `CASHPLUS_FTP_PATH` | Variável do GitHub Actions com a pasta de publicação. O padrão é `public_html`, relativa ao login FTP. Com `/` inicial, o caminho parte da raiz FTP. |
+| `LOCAWEB_ROUTE_URL` | Variável com a URL pública que deve corresponder à pasta FTP. O padrão é o endereço temporário do Cashplus. |
+| `FTP_PATH` | Secret usado nas versões anteriores. O workflow atual usa `CASHPLUS_FTP_PATH`. |
 | `FTP_PORT` | Porta, com padrão 21. |
 | `FTP_PROTOCOL` | O workflow define `ftp` para seguir o modo usado no ZapAPI. O script também aceita `ftps` explícito. |
 
@@ -43,5 +45,9 @@ O cURL 9 indica recusa do diretório. A rotina preserva a raiz absoluta indicada
 O workflow envia somente arquivos versionados permitidos. Banco, sessões e segredos de `storage/` permanecem no servidor. A única exceção versionada é `storage/.htaccess`.
 
 Cada arquivo é enviado com nome temporário, renomeado e conferido por SHA-256. Uma falha intermediária pode deixar uma versão parcialmente publicada. Faça backup antes de mudanças importantes. Arquivos removidos do Git não são apagados automaticamente do servidor. Revise arquivos obsoletos após o backup.
+
+Antes de enviar a aplicação, o workflow grava um pequeno arquivo aleatório na pasta escolhida, confere seu conteúdo pela URL pública e o remove. Se a correspondência falhar, o envio da aplicação é interrompido. Depois do envio, o site e a proteção de arquivos privados são verificados pela URL de roteamento. A URL HTTP serve apenas para verificar o mapeamento. Configure `LOCAWEB_SITE_URL` com HTTPS válido para verificar também a conexão segura.
+
+O workflow **Diagnosticar destino FTP Cashplus** inspeciona a pasta e os índices sem alterar arquivos. Ele pode ser executado em Actions. O envio anterior foi para `/home/<login FTP>`, conforme a comparação feita na inspeção. A pasta `public_html` estava acessível na raiz FTP. A URL temporária respondeu 403 na raiz e 404 em `index.php` antes da correção. Arquivos enviados à pasta pessoal permanecem lá até revisão e limpeza manual após backup.
 
 A validação evita publicar uma execução antiga depois de uma atualização mais recente da `main`. O token de configuração só funciona em HTTPS e antes de existir o primeiro administrador.

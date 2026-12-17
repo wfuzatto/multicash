@@ -65,3 +65,10 @@ O [run 50137763783](https://github.com/wfuzatto/multicash/actions/runs/501377637
 O [run 50130519325](https://github.com/wfuzatto/multicash/actions/runs/50130519325) aprovou a validação e publicou a versão multitenant por FTP. A leitura dos arquivos por SHA-256 passou. A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.
+
+## Roteamento da publicação
+
+- [x] Investigar o destino FTP e a resposta da URL temporária.
+- [x] Corrigir o destino padrão para `public_html` e validar a correspondência com a URL antes do envio.
+- [ ] Confirmar a publicação e a resposta da aplicação na URL temporária.
+- [ ] Configurar e validar HTTPS com certificado válido.

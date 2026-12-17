@@ -36,6 +36,7 @@ jobs:
           php tests/desbravador.php
           php tests/deploy.php
           python3 tests/ftp_transport.py
+          python3 tests/ftp_route.py
           php .github/scripts/deploy.php --check
 
   publish:
@@ -67,8 +68,9 @@ jobs:
           FTP_PORT: ${{ secrets.FTP_PORT || '21' }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          FTP_PATH: ${{ secrets.FTP_PATH }}
+          FTP_PATH: ${{ vars.CASHPLUS_FTP_PATH || 'public_html' }}
           FTP_PROTOCOL: ftp
+          LOCAWEB_ROUTE_URL: ${{ vars.LOCAWEB_ROUTE_URL || 'http://multicash1.hospedagemdesites.ws/' }}
           LOCAWEB_SITE_URL: ${{ secrets.LOCAWEB_SITE_URL || vars.LOCAWEB_SITE_URL }}
           LOCAWEB_SETUP_TOKEN: ${{ secrets.LOCAWEB_SETUP_TOKEN }}
         run: php .github/scripts/deploy.php

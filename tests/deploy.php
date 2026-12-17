@@ -41,6 +41,10 @@ deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_PATH' => '/../pu
 deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_PROTOCOL' => 'sftp'])));
 deployReject(fn() => deploymentConfig(array_replace($env, ['LOCAWEB_SITE_URL' => 'http://example.invalid/'])));
 deployReject(fn() => deploymentConfig(array_replace($env, ['FTP_SERVER' => 'ftp://example.invalid'])));
+deployCheck(deploymentRouteUrl('http://multicash1.hospedagemdesites.ws/') === 'http://multicash1.hospedagemdesites.ws/', 'Rota HTTP inválida.');
+deployReject(fn() => deploymentRouteUrl('https://user:secret@example.invalid/'));
+deployReject(fn() => deploymentRouteUrl('https://example.invalid/?token=x'));
+deployReject(fn() => deploymentRouteUrl(''));
 deployReject(fn() => deploymentConfig(array_diff_key($env, ['FTP_PASSWORD' => true])));
 deployCheck(!deploymentConfig($env)['tls'], 'FTP simples deve usar transporte sem TLS.');
 deployCheck(!deploymentConfig(array_diff_key($env, ['FTP_PROTOCOL' => true]))['tls'], 'FTP padrão incorreto.');

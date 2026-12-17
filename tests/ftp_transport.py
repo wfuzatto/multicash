@@ -81,6 +81,12 @@ class FtpHandler(socketserver.StreamRequestHandler):
                 elif command == "RNTO":
                     self.server.files[path] = self.server.files.pop(self.rename_from)
                     self.reply("250 Renamed")
+                elif command == "DELE":
+                    if path in self.server.files:
+                        del self.server.files[path]
+                        self.reply("250 Deleted")
+                    else:
+                        self.reply("550 Missing")
                 elif command == "SIZE":
                     self.reply(f"213 {len(self.server.files[path])}" if path in self.server.files else "550 Missing")
                 elif command == "QUIT":
@@ -104,7 +110,7 @@ def main():
     root = Path(__file__).resolve().parent.parent
     with FtpServer(("127.0.0.1", 0), FtpHandler) as server:
         server.home = "/home/test"
-        server.files, server.dirs, server.commands = {}, {"/", "/home", "/home/test", "/public_html"}, []
+        server.files, server.dirs, server.commands = {}, {"/", "/home", "/home/test", "/public_html", "/public_html/cashplus"}, []
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         php = r'''
