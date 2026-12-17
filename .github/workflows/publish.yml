@@ -9,6 +9,8 @@ on:
       - '.github/workflows/publish.yml'
       - '.github/scripts/diagnose-ftp.php'
       - 'tests/ftp_diagnostic.py'
+      - '.github/maintenance/**'
+      - '.github/workflows/master-maintenance.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -1,0 +1,29 @@
+name: Manutenção pontual Cashplus
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/maintenance/phase'
+permissions:
+  contents: read
+jobs:
+  maintenance:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Preparar PHP
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-curl
+      - name: Executar fase temporária
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_PORT: ${{ secrets.FTP_PORT || '21' }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ vars.CASHPLUS_FTP_PATH || 'public_html' }}
+          FTP_PROTOCOL: ftp
+          LOCAWEB_ROUTE_URL: ${{ vars.LOCAWEB_ROUTE_URL || 'http://multicash1.hospedagemdesites.ws/' }}
+        run: php .github/maintenance/operate.php
