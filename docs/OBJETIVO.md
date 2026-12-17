@@ -50,6 +50,6 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 
 ## Estado da publicação
 
-O [run 50114936046](https://github.com/wfuzatto/multicash/actions/runs/50114936046) concluiu a validação e a publicação por FTP simples. Os arquivos foram relidos e conferidos por SHA-256. A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
+O [run 50123960526](https://github.com/wfuzatto/multicash/actions/runs/50123960526) publicou a apresentação comercial e o login por FTP simples. Os arquivos foram relidos e conferidos por SHA-256. A URL HTTPS pública ainda precisa ser configurada em `LOCAWEB_SITE_URL` para verificar a aplicação na hospedagem. Os demais critérios de aceite permanecem pendentes.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.
