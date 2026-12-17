@@ -1,0 +1,124 @@
+# Cashplus
+
+Plataforma web de fidelidade para hotéis, com cashback, clientes, pesquisas, campanhas, pontos e comunicação por e-mail e WhatsApp.
+
+## Instalação no XAMPP
+
+1. Coloque a pasta do projeto em `C:\xampp\htdocs\cashplus`.
+2. Use PHP 8.2 ou superior com PDO SQLite, mbstring, sodium, OpenSSL e cURL habilitados. Confira as extensões com `C:\xampp\php\php.exe -m`.
+3. Garanta permissão de gravação do Apache em `storage/`. O servidor deve aplicar os arquivos `.htaccess`. Em instalações com configuração própria, habilite `AllowOverride All` para esta pasta.
+4. Inicie o Apache e abra [http://localhost/cashplus/](http://localhost/cashplus/). Crie o administrador local com senha de pelo menos 12 caracteres.
+5. Em Regras de cashback, ajuste percentuais, limites, validade e URL pública. O padrão inicial é 5%, resgate mínimo de R$ 10, máximo de R$ 500 e validade de 12 meses.
+6. Configure os canais e a tarefa agendada antes de ativar notificações. Em produção, use HTTPS e restrinja o acesso ao painel à equipe autorizada.
+
+O MySQL do XAMPP não é necessário. O banco SQLite é criado e atualizado automaticamente em `storage/cashplus.sqlite`. Também é possível criar o primeiro administrador pelo CLI com `php bin/setup.php email "Nome"`, fornecendo a senha pela entrada padrão. Não coloque senhas em argumentos ou arquivos versionados.
+
+## Uso diário
+
+- Em Clientes, pesquise por nome, CPF, e-mail ou identificador do PMS. Só o nome é obrigatório no cadastro manual. Registre a autorização de cada canal quando obtida.
+- Em Registrar checkout, informe o identificador único da estadia e o valor elegível. O crédito é liberado no registro da saída. A integração PMS pode registrar a saída pela API.
+- Em Usar cashback, registre a compra e o valor a utilizar. O extrato mostra créditos, usos, vencimentos e estornos. Administradores podem cancelar uma estadia ou estornar uma movimentação elegível.
+- Na ficha do cliente, o link privado abre o portal com saldo, extrato e pesquisa de satisfação. Renove o link se ele for exposto.
+- Em Regras por perfil, configure percentuais por categoria, tipo de estadia ou ambos. A regra mais específica prevalece. Pontos e bônus por indicação são opcionais e ficam desativados inicialmente.
+- Em Catálogo de prêmios, cadastre itens em pontos e emita vouchers. Valide ou cancele vouchers na tela correspondente. Pontos são separados do cashback e não expiram.
+- Em Sorteios, selecione o período e a categoria. A execução escolhe os contemplados entre os clientes elegíveis e enfileira as mensagens habilitadas.
+- Em Campanhas, agende mensagens e atribua a campanha à estadia. O painel e os relatórios exibem indicadores e permitem exportar CSV.
+- Em Reservas, registre a chegada e o status ou sincronize pelo PMS. O aviso pré-chegada usa a antecedência definida em Regras de cashback.
+- Em Análise de avaliações, consulte temas e sinais de sentimento das pesquisas e das avaliações externas importadas. Administradores podem cadastrar avaliações ou importar CSV.
+
+## Notificações e tarefa agendada
+
+Em Canais de envio, configure o servidor SMTP com TLS e o remetente. Para WhatsApp, informe o ID do número, o ID da conta WhatsApp Business, a versão da Graph API utilizada e um token com as permissões necessárias. Os segredos são cifrados localmente.
+
+Em Notificações, escolha e-mail e WhatsApp separadamente para cada evento. Edite a mensagem e o assunto do e-mail. Use as variáveis mostradas na tela. Para WhatsApp, salve o nome e o idioma do modelo, envie-o à Meta ou sincronize um modelo existente. Ative o canal após a aprovação. Uma alteração no texto exige nova aprovação do modelo correspondente.
+
+No Agendador de Tarefas do Windows, configure uma tarefa recorrente a cada minuto.
+
+O script abaixo registra a tarefa para a conta Windows atual. Ela funciona enquanto essa conta estiver com sessão iniciada. Para execução sem sessão aberta, configure no Agendador uma conta de serviço com acesso à pasta e à rede.
+
+```powershell
+& .\bin\worker-task.ps1
+```
+
+Para remover a tarefa criada por este script, execute `& .\bin\worker-task.ps1 -Remove`. Se a política do Windows impedir scripts ou o registro da tarefa, use o Agendador com os parâmetros abaixo.
+
+- Programa `C:\xampp\php\php.exe`
+- Argumentos `C:\xampp\htdocs\cashplus\bin\worker.php`
+- Iniciar em `C:\xampp\htdocs\cashplus`
+
+O worker expira créditos, agenda avisos pré-chegada, reativações e campanhas e processa a fila. Há até cinco tentativas com espera crescente. A fila verifica a autorização novamente antes de enviar. Consulte Fila de envios para acompanhar falhas e reprocessar itens esgotados. Para executar manualmente, use `C:\xampp\php\php.exe bin/worker.php` na pasta do projeto. A opção `--queue-only` agenda sem enviar.
+
+O aviso pré-chegada é enviado apenas para reservas confirmadas, da data configurada até o dia da chegada. Cancelamentos, check-in e alterações invalidam avisos ainda pendentes. Uma mudança de data pode gerar novo aviso. O mesmo cliente não recebe novamente o aviso já enviado para a mesma reserva e data.
+
+Configure a URL pública em Regras de cashback para que os links enviados funcionem fora do servidor. O envio real depende de credenciais válidas, conectividade, aprovação dos modelos e autorizações dos clientes. A fila pode repetir um envio se o processo cair após a aceitação pelo provedor.
+
+## Integração PMS
+
+Em Integrações PMS, gere uma chave de API. Guarde-a em local seguro, pois ela é exibida uma única vez. A rotação invalida a chave anterior. Configure o Apache para encaminhar o cabeçalho Authorization. Use HTTPS fora do ambiente local.
+
+Todos os endpoints recebem POST com `Content-Type: application/json` e `Authorization: Bearer CHAVE`. A URL base abaixo corresponde à instalação local.
+
+| Endpoint | Corpo JSON | Resultado |
+| --- | --- | --- |
+| `http://localhost/cashplus/?api=checkout` | `status` com valor `checked_out`, `stay_id`, `customer_id`, `total_cents`, `stay_type`, `checkout_date` e `campaign_id` opcional | ID da estadia, cliente, crédito em centavos e taxa em pontos-base |
+| `http://localhost/cashplus/?api=balance` | `customer_id` | Saldo em centavos e pontos |
+| `http://localhost/cashplus/?api=redeem` | `customer_id`, `cashback_cents`, `purchase_cents`, `reference` e `request_id` | ID da movimentação |
+| `http://localhost/cashplus/?api=reservation` | `external_id`, `customer_id`, `arrival_date` e `status` | ID e revisão da reserva |
+| `http://localhost/cashplus/?api=review` | `source`, `external_id`, `review_date`, `rating`, `rating_scale` opcional e `body` opcional | Confirmação da gravação |
+
+No checkout, também é possível enviar `customer` no lugar de `customer_id`. O objeto deve conter `external_id` e `name`. Pode incluir `cpf`, `email`, `phone`, `email_opt_in` e `wa_opt_in`. O identificador externo vincula o cadastro. Cadastros existentes não são sobrescritos pela API. Se o CPF já existir sem esse vínculo, vincule o ID no painel.
+
+O endpoint de reserva também aceita `customer` no lugar de `customer_id`. Envie o identificador estável da reserva e o status `confirmed`, `cancelled`, `checked_in` ou `checked_out`. Sincronize alterações e cancelamentos para interromper avisos pendentes. As datas usam `AAAA-MM-DD`.
+
+Exemplo de checkout com cliente já cadastrado.
+
+```json
+{
+  "status": "checked_out",
+  "stay_id": "PMS-2505371",
+  "customer_id": 1,
+  "total_cents": 100000,
+  "stay_type": "Hospedagem",
+  "checkout_date": "2026-12-17"
+}
+```
+
+Use uma referência única e estável para cada estadia. Repetir o mesmo checkout ou o mesmo `request_id` de resgate com os mesmos dados retorna a operação existente. Dados divergentes são rejeitados. Datas usam `AAAA-MM-DD`. Uma taxa de 5% corresponde a 500 pontos-base. Erros de autenticação retornam 401 e dados inválidos retornam 422. O contrato é genérico e precisa ser conectado ao PMS do hotel.
+
+## Análise de avaliações
+
+As respostas do portal são analisadas junto com as avaliações externas recebidas pela API, pelo cadastro manual ou pelo CSV. A origem e o identificador formam uma chave única. Reenviar a mesma chave atualiza a avaliação.
+
+Use nota maior que zero até 5 ou 10, com até duas casas decimais. `rating_scale` assume 5 quando omitido. Para importar, use CSV UTF-8 separado por ponto e vírgula, com até 1 MB e 1.000 linhas. Exemplo
+
+~~~csv
+source;external_id;review_date;rating;rating_scale;body
+Booking;B123;2026-12-16;8.7;10;Quarto limpo e café ótimo
+Google;G456;2026-12-16;2;5;Atendimento demorado
+~~~
+
+O painel identifica temas e sinais positivos, negativos, mistos ou indefinidos por palavras e negações em português. A classificação é uma ajuda para revisão humana e pode errar. A plataforma não busca avaliações diretamente no Google ou Booking. Configure um conector autorizado para enviá-las à API ou importe um arquivo.
+
+## Testes
+
+Na pasta do projeto, execute no PowerShell.
+
+```powershell
+& C:\xampp\php\php.exe tests/run.php
+& C:\xampp\php\php.exe tests/http.php
+& C:\xampp\php\php.exe tests/deploy.php
+```
+
+Os testes usam bancos temporários e não enviam mensagens externas. O teste HTTP inicia um servidor local na porta 18766.
+
+## Espelho e publicação
+
+O código é mantido em [wfuzatto/multicash](https://github.com/wfuzatto/multicash). Cada atualização da branch `main` executa os testes no GitHub Actions e publica os arquivos da aplicação por FTPS na Locaweb. A publicação exige os Secrets e a URL descritos em [docs/PUBLICACAO.md](docs/PUBLICACAO.md).
+
+O banco, as sessões e as credenciais locais permanecem fora do Git e nunca são enviados pelo workflow. A publicação preserva arquivos remotos que não pertencem ao manifesto da aplicação.
+
+## Operação e backup
+
+Faça backup de `storage/` com acesso restrito. Pare o Apache e o worker antes de copiar o banco SQLite e seus arquivos WAL/SHM, se presentes. Preserve também a chave local de cifragem e teste a restauração. O diretório contém dados pessoais e credenciais cifradas. Defina políticas de retenção e acesso conforme a operação do hotel.
+
+A instalação atende uma empresa por banco. Antes de publicar, valide HTTPS, acesso aos arquivos privados, backups, credenciais, consentimentos e regras comerciais e legais dos sorteios. Não exponha o banco ou a chave de cifragem pela web.
