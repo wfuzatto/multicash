@@ -9,9 +9,9 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 ## Arquitetura
 
 - A plataforma é multitenant. `app/tenancy.php` mantém o registro central em `storage/platform.sqlite` e provisiona um SQLite e uma chave próprios em `storage/tenants/` para cada novo hotel.
-- O código público identifica o hotel em `?tenant=CODIGO`. A sessão da equipe fica vinculada ao identificador interno. A seleção de banco ocorre antes de atender páginas, API e portal. Hotéis suspensos ficam indisponíveis também para o worker.
-- `app/platform_web.php` oferece cadastro, login por código e administração central independente. O primeiro administrador da plataforma é criado por CLI ou por configuração inicial protegida. Contatos comerciais pertencem à plataforma.
-- O banco antigo continua em `storage/cashplus.sqlite` como hotel `principal`. A chave antiga permanece em `storage/secret.key` ou na configuração anterior. Links e APIs sem código continuam apontando exclusivamente para esse hotel.
+- O identificador interno vincula a sessão ao banco. O login usa e-mail e senha. A chave Bearer identifica a empresa na API. Links privados e URLs antigas continuam compatíveis.
+- `app/platform_web.php` oferece cadastro, login e administração central independente. Cada cadastro seleciona um plano e aguarda aprovação. O primeiro administrador da plataforma é criado por CLI ou por configuração inicial protegida. Contatos comerciais pertencem à plataforma.
+- O banco antigo continua em `storage/cashplus.sqlite` como ambiente legado. A chave antiga permanece em `storage/secret.key` ou na configuração anterior. Os links antigos do portal permanecem disponíveis.
 - O worker percorre os hotéis ativos e mantém fila, credenciais e regras isoladas. Os testes em `tests/multitenant.php` cobrem criação, sessões cruzadas, API, portais, suspensão, chaves distintas, legado e worker.
 
 - `index.php` e `app/controller.php` recebem as requisições. `app/views.php`, `app/pages.php` e `app/management.php` renderizam o painel e o portal.
@@ -81,3 +81,11 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - O Apache local respondeu com HTTP 200 para a apresentação, o cadastro, o login e o acesso da administração central.
 - O cadastro cria ambientes independentes. A configuração inicial do administrador central e a URL pública devem ser realizadas pelo operador da plataforma. Cadastro público ainda não exige confirmação de e-mail ou pagamento.
 - O [run 50130519325](https://github.com/wfuzatto/multicash/actions/runs/50130519325) concluiu a validação e a publicação FTP da versão multitenant, com leitura por SHA-256. A verificação HTTPS permanece pendente de `LOCAWEB_SITE_URL`.
+
+## Cadastro e aprovação de planos
+
+- A migração do registro central para a versão 3 cria planos, assinaturas, diretório de e-mails e diretório de chaves de API. Os ambientes existentes recebem acesso integral legado e mantêm seus bancos.
+- O cadastro público solicita o plano e cria um ambiente pendente. O administrador central aprova, recusa, suspende e reativa em `?page=platform`. O acesso aos módulos é validado também no servidor e no worker.
+- Os planos iniciais são Essencial, Gestão e Completo. Preços ficam sob consulta até edição pelo administrador. Cobrança e verificação de e-mail não são automáticas.
+- A análise do arquivo DesbravadorBI e das três tarefas está em `docs/DESBRAVADOR.md`. O conector independente valida dados em modo de simulação e permite envio explícito. A consulta definitiva e o agendamento dependem da base real.
+- A validação local de 17/12/2026 aprovou 22 testes de domínio, 70 verificações HTTP, 33 verificações multitenant, os testes do conector e da publicação, a sintaxe PHP e o transporte FTP em loopback. Nenhum envio externo ou lançamento no PMS foi feito.

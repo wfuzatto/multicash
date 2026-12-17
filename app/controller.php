@@ -12,6 +12,7 @@ const ADMIN_PAGES = ['program','rules','rule','categories','notifications','noti
 
 function sessionStart(): void
 {
+    if (session_status() === PHP_SESSION_ACTIVE) return;
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     $sessionPath = getenv('CASHPLUS_SESSION_PATH') ?: dirname(__DIR__) . '/storage/sessions';
@@ -94,7 +95,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             if (($_POST['password'] ?? '') !== ($_POST['confirm'] ?? '')) {
                 throw new ValidationException('As senhas não coincidem.');
             }
-            $uid = createUser($db, $_POST, null, true);
+            $uid = createManagedUser(platformDatabase(), $db, TenantContext::get(), $_POST, null, true);
             if (isset($_POST['setup_token'])) @unlink(dirname(__DIR__) . '/storage/setup-token.sha256');
             session_regenerate_id(true);
             unset($_SESSION['new_api_key']);
@@ -136,9 +137,11 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
         }
         $uid = (int) $user['id'];
         if ($action === 'logout') {
-            $_SESSION = [];
+            unset($_SESSION['uid'], $_SESSION['tenant_id'], $_SESSION['activity'], $_SESSION['new_api_key']);
             session_regenerate_id(true);
-            go('login');
+            $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            header('Location: ?page=login', true, 303);
+            exit;
         }
         $adminActions = ['settings','category','rule','toggle','channels','notice','meta_submit','meta_sync',
             'api_rotate','api_revoke','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
@@ -266,14 +269,14 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go('campaigns');
             case 'api_rotate':
             case 'api_revoke':
-                $key = rotateApiKey($db, $uid, $action === 'api_revoke');
+                $key = rotateManagedApiKey(platformDatabase(), $db, TenantContext::get(), $uid, $action === 'api_revoke');
                 if ($key !== null) {
                     $_SESSION['new_api_key'] = $key;
                 }
                 flash($key === null ? 'Chave revogada.' : 'Nova chave criada. Copie agora.');
                 go('integrations');
             case 'user':
-                createUser($db, $_POST, $uid);
+                createManagedUser(platformDatabase(), $db, TenantContext::get(), $_POST, $uid);
                 flash('Usuário criado.');
                 go('users');
             case 'password':
@@ -342,6 +345,15 @@ function runWeb(PDO $db): void
             http_response_code(400);
             exit('Use a página pública para solicitar uma demonstração.');
         }
+        $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+        $feature = tenantFeatureFor($action);
+        if ($feature && !tenantAllows($feature)) { http_response_code(403); exit('Recurso indisponível no plano.'); }
+        if (!tenantAllows('advanced') && (($action === 'settings' &&
+            ((float) ($_POST['points_per_real'] ?? 0) > 0 || (float) ($_POST['referral'] ?? 0) > 0)) ||
+            ($action === 'checkout' && !empty($_POST['campaign_id'])) ||
+            ($action === 'customer' && !empty($_POST['referred_by'])))) {
+            http_response_code(403); exit('Recurso indisponível no plano.');
+        }
         handlePost($db, $user, $initialized);
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
@@ -363,6 +375,8 @@ function runWeb(PDO $db): void
         return;
     }
     $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'home';
+    $feature = tenantFeatureFor($page);
+    if ($feature && !tenantAllows($feature)) { http_response_code(403); exit('Recurso indisponível no plano.'); }
     if ($page === 'home') {
         renderLanding($notice, $user !== null, TenantContext::get()['slug'] ?? null);
         return;

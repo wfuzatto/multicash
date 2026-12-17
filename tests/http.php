@@ -194,11 +194,12 @@ try {
     $csrf = csrfFrom($html);
     [$status] = requestTest('/', ['action' => 'logout','csrf' => $csrf]);
     checkHttp($status === 303, 'Saída falhou.');
+    $legacyRequests = false;
     [$status,$html] = requestTest('?page=login');
     checkHttp($status === 200 && str_contains($html, 'Entrar no painel') && !str_contains($html, 'Configure o administrador'),
         'Tela de login indisponível após saída.');
     $csrf = csrfFrom($html);
-    [$status] = requestTest('?page=login', ['action' => 'login','csrf' => $csrf,'email' => 'admin@example.com',
+    [$status] = requestTest('?page=login', ['action' => 'tenant_login','csrf' => $csrf,'email' => 'admin@example.com',
         'password' => 'senha-segura-teste-123']);
     checkHttp($status === 303, 'Login pela página pública falhou.');
     echo "HTTP: $checks verificações aprovadas.\n";

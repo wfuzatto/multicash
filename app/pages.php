@@ -141,7 +141,7 @@ function renderCustomer(PDO $db, array $settings, ?int $id, array $user): void
     field('external_id', 'Identificador no PMS opcional', $c['external_id'] ?? '', 'text', ['maxlength' => 120]);
     checkField('email_opt_in', 'Cliente autorizou mensagens por e-mail', (bool) ($c['email_opt_in'] ?? false));
     checkField('wa_opt_in', 'Cliente autorizou mensagens pelo WhatsApp', (bool) ($c['wa_opt_in'] ?? false));
-    if (!$id) selectField('referred_by', 'Indicado por', customerOptions($db, 'Sem indicação'));
+    if (!$id && tenantAllows('advanced')) selectField('referred_by', 'Indicado por', customerOptions($db, 'Sem indicação'));
     button('Salvar cliente');
     formEnd();
     echo '</section><section class="panel">';
@@ -182,11 +182,13 @@ function renderOperation(PDO $db, string $page): void
         echo '<datalist id="stay-types"><option value="Hospedagem"><option value="Day use"><option value="Pacote"></datalist>';
         field('total', 'Valor elegível da estadia (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);
         field('checkout_date', 'Data do checkout', date('Y-m-d'), 'date', ['required' => true, 'max' => date('Y-m-d')]);
-        $campaigns = ['' => 'Sem atribuição'];
-        foreach (queryRows($db, "SELECT id,title FROM campaigns WHERE status='queued' ORDER BY id DESC") as $row) {
-            $campaigns[$row['id']] = $row['title'];
+        if (tenantAllows('advanced')) {
+            $campaigns = ['' => 'Sem atribuição'];
+            foreach (queryRows($db, "SELECT id,title FROM campaigns WHERE status='queued' ORDER BY id DESC") as $row) {
+                $campaigns[$row['id']] = $row['title'];
+            }
+            selectField('campaign_id', 'Campanha de origem', $campaigns);
         }
-        selectField('campaign_id', 'Campanha de origem', $campaigns);
     } else {
         hiddenField('request_key', bin2hex(random_bytes(24)));
         field('purchase', 'Valor da compra atual (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);

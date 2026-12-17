@@ -59,6 +59,7 @@ function whatsappFormat(string $body, array $vars = []): array
 
 function queueNotification(PDO $db, string $event, string $key, array $customer, array $vars, ?string $available = null): void
 {
+    if (!tenantNoticeAllowed($event)) return;
     foreach (queryRows($db, 'SELECT * FROM notification_templates WHERE event=? AND enabled=1', [$event]) as $template) {
         $channel = $template['channel'];
         if ($event === 'prearrival' && queryOne($db, "SELECT id FROM outbox WHERE event_key LIKE ? AND channel=? AND status='sent'",

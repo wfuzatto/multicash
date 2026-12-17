@@ -27,6 +27,7 @@ jobs:
           php tests/run.php
           php tests/http.php
           php tests/multitenant.php
+          php tests/desbravador.php
           php tests/deploy.php
           python3 tests/ftp_transport.py
           php .github/scripts/deploy.php --check

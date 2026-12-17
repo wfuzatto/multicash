@@ -22,18 +22,42 @@ try {
             http_response_code(404);
             exit('Hotel indisponível.');
         }
-    } elseif (isset($_GET['api']) || isset($_GET['portal'])) {
-        // Existing PMS integrations and private links remain valid for the original hotel.
+    } elseif (isset($_GET['api'])) {
+        $tenant = apiTenant($platform);
+        if (!$tenant) apiResponse(401, ['error'=>'Não autorizado.']);
+    } elseif (isset($_GET['portal'])) {
+        // Existing private links remain valid for the original hotel.
         $tenant = queryOne($platform, "SELECT * FROM tenants WHERE id='legacy' AND status='active'");
         if (!$tenant || !is_file(tenantDatabasePath($tenant))) {
             if (isset($_GET['api'])) apiResponse(404, ['error' => 'Informe o código do hotel.']);
             http_response_code(404);
             exit('Portal indisponível.');
         }
+    } elseif (is_string($_GET['page'] ?? null) && in_array($_GET['page'], PAGES, true)) {
+        sessionStart();
+        $tenant = sessionTenant($platform);
+        if ($tenant && !tenantOperational($platform, $tenant)) {
+            header('Location: ?page=account_status', true, 303);
+            exit;
+        }
     }
     if ($tenant) {
-        $db = activateTenant($tenant);
-        if (isset($_GET['api'])) handleApi($db, is_string($_GET['api']) ? $_GET['api'] : '');
+        if (!tenantOperational($platform, $tenant)) {
+            if (isset($_GET['api'])) apiResponse(403, ['error' => 'Assinatura não ativa.']);
+            if (isset($_GET['portal'])) { http_response_code(404); exit('Portal indisponível.'); }
+            header('Location: ?page=account_status', true, 303);
+            exit;
+        }
+        $db = activateTenant($tenant, $platform);
+        if (isset($_GET['api'])) {
+            if (!tenantAllows('pms')) apiResponse(403, ['error'=>'Recurso indisponível no plano.']);
+            handleApi($db, is_string($_GET['api']) ? $_GET['api'] : '');
+        }
+        $initialized = (bool) queryOne($db, 'SELECT id FROM users LIMIT 1');
+        if ($initialized && (($_GET['page'] ?? '') === 'login' || ($_POST['action'] ?? '') === 'login')) {
+            header('Location: ?page=login', true, 303);
+            exit;
+        }
         runWeb($db);
     } else {
         runPlatform($platform);

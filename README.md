@@ -7,11 +7,11 @@ Plataforma web multitenant de fidelidade para hotéis, com cashback, clientes, p
 1. Coloque a pasta do projeto em `C:\xampp\htdocs\cashplus`.
 2. Use PHP 8.2 ou superior com PDO SQLite, mbstring, sodium, OpenSSL e cURL habilitados. Confira as extensões com `C:\xampp\php\php.exe -m`.
 3. Garanta permissão de gravação do Apache em `storage/`. O servidor deve aplicar os arquivos `.htaccess`. Em instalações com configuração própria, habilite `AllowOverride All` para esta pasta.
-4. Inicie o Apache e abra [http://localhost/cashplus/](http://localhost/cashplus/). Clique em **Cadastrar hotel** para criar um ambiente com seu administrador. A senha deve ter de 12 a 72 bytes.
-5. Em **Entrar**, informe o código do hotel, e-mail e senha. O código aparece após o cadastro e em Regras de cashback. Ajuste percentuais, limites, validade e URL pública nessa tela. O padrão inicial é 5%, resgate mínimo de R$ 10, máximo de R$ 500 e validade de 12 meses.
+4. Inicie o Apache e abra [http://localhost/cashplus/](http://localhost/cashplus/). Em **Cadastrar hotel**, informe os dados essenciais e escolha o plano. A senha deve ter de 12 a 72 bytes.
+5. O administrador central aprova o plano em **Administração da plataforma**. Depois da aprovação, a equipe entra com e-mail e senha. Ajuste percentuais, limites, validade e URL pública em Regras de cashback. O padrão inicial é 5%, resgate mínimo de R$ 10, máximo de R$ 500 e validade de 12 meses.
 6. Configure os canais e a tarefa agendada antes de ativar notificações. Em produção, use HTTPS e restrinja o acesso ao painel à equipe autorizada.
 
-O MySQL do XAMPP não é necessário. O registro central é criado em `storage/platform.sqlite`. Cada novo hotel recebe um banco e uma chave em `storage/tenants/`. O banco antigo `storage/cashplus.sqlite`, quando existente, é reconhecido como hotel `principal` e permanece no lugar. Os usuários antigos podem entrar com esse código. Não coloque senhas em argumentos ou arquivos versionados.
+O MySQL do XAMPP não é necessário. O registro central é criado em `storage/platform.sqlite`. Cada cadastro recebe um banco e uma chave em `storage/tenants/`. O banco antigo `storage/cashplus.sqlite`, quando existente, é reconhecido como ambiente legado e permanece no lugar. Os usuários antigos entram com e-mail e senha. Não coloque senhas em argumentos ou arquivos versionados.
 
 ## Administração da plataforma
 
@@ -25,11 +25,19 @@ Crie o primeiro administrador local em `?page=platform_setup` ou pelo CLI, com a
 
 O operador de produção pode usar o token HTTPS descrito em [docs/PUBLICACAO.md](docs/PUBLICACAO.md). Após o cadastro, remova o Secret do token. Configure a URL pública na administração central antes de cadastrar hotéis. A variável `CASHPLUS_PUBLIC_URL` tem prioridade e pode ser usada no servidor. A URL salva vale para novos hotéis. Hotéis existentes ajustam a própria URL em Regras de cashback.
 
-Cada hotel tem usuários, clientes, saldos, regras, credenciais, chaves de API, mensagens e filas independentes. O código do hotel aparece nos links do painel, portal e API. A suspensão bloqueia acesso e processamento automático. O cadastro público é imediato e ainda não inclui verificação de e-mail ou cobrança de assinatura.
+Cada cadastro tem usuários, clientes, saldos, regras, credenciais, chaves de API, mensagens e filas independentes. O painel central mostra os cadastros e o plano escolhido. A aprovação libera os recursos do plano, e a suspensão bloqueia acesso, API, portal e processamento automático. O administrador central pode editar nome, descrição, preço e disponibilidade dos planos. Os preços iniciais são sob consulta. Cobrança e verificação de e-mail ainda não são automáticas.
+
+| Plano inicial | Recursos |
+| --- | --- |
+| Essencial | Clientes, cashback, extratos e relatórios. |
+| Gestão | Essencial, comunicação, pesquisas, avaliações e integração PMS. |
+| Completo | Gestão, campanhas, sorteios, pontos e vouchers. |
+
+Ambientes anteriores mantêm acesso integral como plano legado. E-mails novos são únicos na plataforma. Se um e-mail antigo estiver associado a vários ambientes com a mesma senha, a seleção de empresa ocorre após a autenticação.
 
 ## Uso diário
 
-A apresentação pública está na raiz do site. O login da equipe fica em `?page=login`. O formulário de demonstração registra nome, hotel, e-mail e telefone opcional após autorização de contato. O administrador da plataforma consulta, marca ou exclui esses pedidos. O login direto de um hotel usa `?tenant=CODIGO&page=login`.
+A apresentação pública está na raiz do site. O login da equipe fica em `?page=login`. O formulário de demonstração registra nome, hotel, e-mail e telefone opcional após autorização de contato. O administrador da plataforma consulta, marca ou exclui esses pedidos.
 
 - Em Clientes, pesquise por nome, CPF, e-mail ou identificador do PMS. Só o nome é obrigatório no cadastro manual. Registre a autorização de cada canal quando obtida.
 - Em Registrar checkout, informe o identificador único da estadia e o valor elegível. O crédito é liberado no registro da saída. A integração PMS pode registrar a saída pela API.
@@ -72,15 +80,15 @@ Configure a URL pública em Regras de cashback para que os links enviados funcio
 
 Em Integrações PMS, gere uma chave de API. Guarde-a em local seguro, pois ela é exibida uma única vez. A rotação invalida a chave anterior. Configure o Apache para encaminhar o cabeçalho Authorization. Use HTTPS fora do ambiente local.
 
-Todos os endpoints recebem POST com `Content-Type: application/json` e `Authorization: Bearer CHAVE`. Inclua o código do hotel na URL. O painel mostra os endpoints completos. Os endpoints antigos sem código continuam associados exclusivamente ao hotel `principal`.
+Todos os endpoints recebem POST com `Content-Type: application/json` e `Authorization: Bearer CHAVE`. A chave identifica o ambiente. O painel mostra os endpoints. URLs antigas com o parâmetro `tenant` continuam aceitas para integrações existentes.
 
 | Endpoint | Corpo JSON | Resultado |
 | --- | --- | --- |
-| `?tenant=CODIGO&api=checkout` | `status` com valor `checked_out`, `stay_id`, `customer_id`, `total_cents`, `stay_type`, `checkout_date` e `campaign_id` opcional | ID da estadia, cliente, crédito em centavos e taxa em pontos-base |
-| `?tenant=CODIGO&api=balance` | `customer_id` | Saldo em centavos e pontos |
-| `?tenant=CODIGO&api=redeem` | `customer_id`, `cashback_cents`, `purchase_cents`, `reference` e `request_id` | ID da movimentação |
-| `?tenant=CODIGO&api=reservation` | `external_id`, `customer_id`, `arrival_date` e `status` | ID e revisão da reserva |
-| `?tenant=CODIGO&api=review` | `source`, `external_id`, `review_date`, `rating`, `rating_scale` opcional e `body` opcional | Confirmação da gravação |
+| `?api=checkout` | `status` com valor `checked_out`, `stay_id`, `customer_id`, `total_cents`, `stay_type`, `checkout_date` e `campaign_id` opcional | ID da estadia, cliente, crédito em centavos e taxa em pontos-base |
+| `?api=balance` | `customer_id` | Saldo em centavos e pontos |
+| `?api=redeem` | `customer_id`, `cashback_cents`, `purchase_cents`, `reference` e `request_id` | ID da movimentação |
+| `?api=reservation` | `external_id`, `customer_id`, `arrival_date` e `status` | ID e revisão da reserva |
+| `?api=review` | `source`, `external_id`, `review_date`, `rating`, `rating_scale` opcional e `body` opcional | Confirmação da gravação |
 
 No checkout, também é possível enviar `customer` no lugar de `customer_id`. O objeto deve conter `external_id` e `name`. Pode incluir `cpf`, `email`, `phone`, `email_opt_in` e `wa_opt_in`. O identificador externo vincula o cadastro. Cadastros existentes não são sobrescritos pela API. Se o CPF já existir sem esse vínculo, vincule o ID no painel.
 
@@ -100,6 +108,8 @@ Exemplo de checkout com cliente já cadastrado.
 ```
 
 Use uma referência única e estável para cada estadia. Repetir o mesmo checkout ou o mesmo `request_id` de resgate com os mesmos dados retorna a operação existente. Dados divergentes são rejeitados. Datas usam `AAAA-MM-DD`. Uma taxa de 5% corresponde a 500 pontos-base. Erros de autenticação retornam 401 e dados inválidos retornam 422. O contrato é genérico e precisa ser conectado ao PMS do hotel.
+
+O conector agendável para Desbravador e os passos de validação estão em [docs/DESBRAVADOR.md](docs/DESBRAVADOR.md).
 
 ## Análise de avaliações
 
@@ -123,6 +133,7 @@ Na pasta do projeto, execute no PowerShell.
 & C:\xampp\php\php.exe tests/run.php
 & C:\xampp\php\php.exe tests/http.php
 & C:\xampp\php\php.exe tests/multitenant.php
+& C:\xampp\php\php.exe tests/desbravador.php
 & C:\xampp\php\php.exe tests/deploy.php
 ```
 

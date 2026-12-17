@@ -42,10 +42,41 @@ function tenantKeyPath(): ?string
 function tenantQuery(array $params): string
 {
     $tenant = TenantContext::get();
+    if (isset($params['page'])) return '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     return '?' . http_build_query(($tenant ? ['tenant' => $tenant['slug']] : []) + $params, '', '&', PHP_QUERY_RFC3986);
 }
 
 function tenantPortalUrl(string $base, string $token): string
 {
-    return rtrim($base, '/') . '/' . tenantQuery(['portal' => $token]);
+    $tenant = TenantContext::get();
+    $params = ($tenant ? ['tenant'=>$tenant['slug']] : []) + ['portal'=>$token];
+    return rtrim($base, '/') . '/?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+}
+
+function tenantAllows(string $feature): bool
+{
+    $tenant = TenantContext::get();
+    if (!$tenant) return true;
+    return in_array($feature, json_decode($tenant['features'] ?? '[]', true) ?: [], true);
+}
+
+function tenantFeatureFor(string $name): ?string
+{
+    if (in_array($name, ['notifications','notice','channels','outbox','meta_submit','meta_sync','retry'], true)) return 'relationship';
+    if (in_array($name, ['surveys','reviews','review','review_save','review_import','survey'], true)) return 'engagement';
+    if (in_array($name, ['reservations','reservation','reservation_save','integrations','api_rotate','api_revoke','api'], true)) return 'pms';
+    if (in_array($name, ['draws','draw','campaigns','campaign','rewards','reward','reward_redeem','vouchers',
+        'reward_save','voucher_use','voucher_cancel'], true)) return 'advanced';
+    return null;
+}
+
+function tenantNoticeAllowed(string $event): bool
+{
+    if (!tenantAllows('relationship')) return false;
+    return match ($event) {
+        'survey' => tenantAllows('engagement'),
+        'prearrival' => tenantAllows('pms'),
+        'draw', 'campaign', 'referral' => tenantAllows('advanced'),
+        default => true
+    };
 }

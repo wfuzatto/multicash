@@ -15,10 +15,14 @@ function deployReject(callable $callback): void
     throw new RuntimeException('Configuração inválida aceita.');
 }
 $manifest = deploymentFiles(['index.php','.htaccess','app/.htaccess','app/schema.sql','app/loyalty.php',
+    'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
+    'app/desbravador.php','bin/desbravador-cashplus.php',
     'bin/.htaccess','storage/.htaccess','storage/cashplus.sqlite','storage/secret.key',
     '.env','.github/workflows/publish.yml','docs/MEMORIA_TECNICA.md','assets/app.js','app/../secret.php']);
 deployCheck($manifest[0] === '.htaccess' && in_array('app/loyalty.php', $manifest, true), 'Manifesto inválido.');
 $ordered = deploymentFiles(['index.php','.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','app/schema.sql',
+    'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
+    'app/desbravador.php','bin/desbravador-cashplus.php',
     'app/migrate-6.sql','app/database.php','app/controller.php','app/views.php','app/commercial.php','assets/marketing.css']);
 $position = static fn(string $path): int => (int) array_search($path, $ordered, true);
 deployCheck($position('app/migrate-6.sql') < $position('app/database.php') &&

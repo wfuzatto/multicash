@@ -6,10 +6,6 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
     switch ($page) {
         case 'program':
             titleBlock('Regras de cashback', 'Defina o saldo gerado e os limites de utilização.');
-            if (TenantContext::get()) {
-                echo '<p class="muted">Código do hotel <strong>' . e(TenantContext::get()['slug']) . '</strong> · <a href="' .
-                    e(tenantQuery(['page'=>'login'])) . '">Acesso direto da equipe</a></p>';
-            }
             echo '<section class="panel narrow">';
             formStart('settings', 'program');
             field('program_name', 'Nome do programa', $settings['program_name'], 'text', ['required' => true]);
@@ -21,8 +17,10 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             field('delay', 'Enviar pesquisa após quantas horas', $settings['survey_delay_hours'], 'number', ['required' => true, 'min' => 0, 'max' => 720]);
             field('inactive', 'Dias sem visita para reativação', $settings['inactive_days'], 'number', ['required' => true, 'min' => 1, 'max' => 3650]);
             field('prearrival_days', 'Dias de antecedência para pré-chegada', $settings['prearrival_days'], 'number', ['required' => true, 'min' => 0, 'max' => 30]);
-            field('points_per_real', 'Pontos por R$ 1 de estadia (zero desativa)', $settings['points_per_real'], 'number', ['required' => true, 'min' => 0, 'max' => 1000]);
-            field('referral', 'Bônus por indicação (R$, zero desativa)', decimalInput((int) $settings['referral_cents']), 'number', ['required' => true, 'min' => 0, 'step' => '0.01']);
+            if (tenantAllows('advanced')) {
+                field('points_per_real', 'Pontos por R$ 1 de estadia (zero desativa)', $settings['points_per_real'], 'number', ['required' => true, 'min' => 0, 'max' => 1000]);
+                field('referral', 'Bônus por indicação (R$, zero desativa)', decimalInput((int) $settings['referral_cents']), 'number', ['required' => true, 'min' => 0, 'step' => '0.01']);
+            }
             field('public_url', 'URL pública do Cashplus', $settings['public_url'], 'url', ['required' => true]);
             button('Salvar regras');
             formEnd();
@@ -359,7 +357,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             actionButton('api_rotate', 'integrations', 'Gerar nova chave', null, [], true);
             if ($settings['api_key_hash']) actionButton('api_revoke', 'integrations', 'Revogar', null, [], true);
             echo '</div></section><section class="panel"><h2>Endpoints</h2><p>Envie JSON por POST com o cabeçalho <code>Authorization: Bearer CHAVE</code>.</p><pre>' .
-                e(implode("\n", array_map(static fn($endpoint) => tenantQuery(['api'=>$endpoint]),
+                e(implode("\n", array_map(static fn($endpoint) => '?api=' . $endpoint,
                     ['checkout','balance','redeem','reservation','review']))) .
                 '</pre><p class="muted">Consulte README.md para os contratos e exemplos.</p></section>';
             break;

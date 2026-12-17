@@ -13,14 +13,15 @@ try {
     foreach (array_slice($argv, 1) as $arg) {
         if (str_starts_with($arg, '--tenant=')) $filter = substr($arg, 9);
     }
-    $tenants = $filter === null ? queryRows($platform, "SELECT * FROM tenants WHERE status='active' ORDER BY slug") :
-        array_filter([platformTenant($platform, $filter)], static fn($t) => $t && $t['status'] === 'active');
+    $tenants = $filter === null ? queryRows($platform, "SELECT t.* FROM tenants t JOIN platform_subscriptions s ON s.tenant_id=t.id
+        WHERE t.status='active' AND s.status='active' ORDER BY t.slug") :
+        array_filter([platformTenant($platform, $filter)], static fn($t) => $t && tenantOperational($platform, $t));
     if ($filter !== null && !$tenants) throw new RuntimeException('Hotel indisponível.');
     $results = [];
     $failed = false;
     foreach ($tenants as $tenant) {
         try {
-            $db = activateTenant($tenant);
+            $db = activateTenant($tenant, $platform);
             queueScheduled($db);
             $results[$tenant['slug']] = in_array('--queue-only', $argv, true) ? ['queue_only' => true] : processOutbox($db);
             $db = null;

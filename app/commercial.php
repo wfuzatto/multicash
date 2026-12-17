@@ -27,15 +27,15 @@ function publicHead(string $title, bool $indexable = false): void
         '<link rel="stylesheet" href="assets/marketing.css"></head>';
 }
 
-function publicHeader(bool $loggedIn = false, ?string $slug = null): void
+function publicHeader(bool $loggedIn = false, ?string $slug = null, bool $pending = false): void
 {
-    $access = $loggedIn && $slug ? '?' . http_build_query(['tenant'=>$slug,'page'=>'dashboard']) : '?page=login';
+    $access = $pending ? '?page=account_status' : ($loggedIn ? '?page=dashboard' : '?page=login');
     echo '<header class="m-header"><div class="m-container m-nav"><a class="m-brand" href="?page=home" aria-label="Cashplus, página inicial">' .
         '<span class="m-mark" aria-hidden="true">C<span>+</span></span><strong>Cashplus</strong></a>' .
         '<nav class="m-nav-links" aria-label="Navegação pública"><a href="?page=home#recursos">Recursos</a>' .
-        '<a href="?page=home#como-funciona">Como funciona</a><a href="?page=home#contato">Contato</a></nav>' .
+        '<a href="?page=home#como-funciona">Como funciona</a><a href="?page=home#planos">Planos</a><a href="?page=home#contato">Contato</a></nav>' .
         '<a class="m-button m-button-nav" href="' . e($access) . '">' .
-        ($loggedIn ? 'Abrir painel' : 'Entrar') . '<span aria-hidden="true"> →</span></a></div></header>';
+        ($pending ? 'Status do cadastro' : ($loggedIn ? 'Abrir painel' : 'Entrar')) . '<span aria-hidden="true"> →</span></a></div></header>';
 }
 
 function publicFooter(): void
@@ -57,11 +57,11 @@ function publicIcon(string $name): string
         ($paths[$name] ?? '') . '</svg>';
 }
 
-function renderLanding(?array $notice, bool $loggedIn, ?string $slug = null): void
+function renderLanding(?array $notice, bool $loggedIn, ?string $slug = null, array $plans = [], bool $pending = false): void
 {
     publicHead('Fidelidade para hotéis', true);
     echo '<body class="public-site">';
-    publicHeader($loggedIn, $slug);
+    publicHeader($loggedIn, $slug, $pending);
     echo '<main><section class="m-hero"><div class="m-container m-hero-grid"><div class="m-hero-copy">' .
         '<p class="m-kicker"><span></span> Plataforma de fidelidade para hotéis</p>' .
         '<h1>Transforme cada estadia em uma <em>nova visita.</em></h1>' .
@@ -85,7 +85,19 @@ function renderLanding(?array $notice, bool $loggedIn, ?string $slug = null): vo
         ['reviews','Análise de avaliações','Organize comentários por temas e sinais de sentimento para orientar a equipe.']] as [$icon,$title,$copy]) {
         echo '<article class="m-feature"><span class="m-feature-icon">' . publicIcon($icon) . '</span><h3>' . e($title) . '</h3><p>' . e($copy) . '</p></article>';
     }
-    echo '</div></div></section><section id="como-funciona" class="m-section m-steps-section"><div class="m-container">' .
+    echo '</div></div></section>';
+    if ($plans) {
+        echo '<section id="planos" class="m-section m-steps-section"><div class="m-container"><div class="m-section-heading">' .
+            '<p class="m-eyebrow">Planos</p><h2>Escolha seu plano</h2><p>O acesso é liberado após a aprovação do cadastro.</p></div><div class="m-steps">';
+        foreach ($plans as $plan) {
+            echo '<article><h3>' . e($plan['title']) . '</h3><p>' . e($plan['description']) . '</p><p><strong>' .
+                ($plan['price_cents'] === null ? 'Sob consulta' : e(brMoney((int) $plan['price_cents'])) . ' / mês') .
+                '</strong></p><a class="m-button m-button-outline" href="' .
+                e('?page=register&plan=' . rawurlencode($plan['slug'])) . '">Escolher plano</a></article>';
+        }
+        echo '</div></div></section>';
+    }
+    echo '<section id="como-funciona" class="m-section m-steps-section"><div class="m-container">' .
         '<div class="m-section-heading"><p class="m-eyebrow">Como funciona</p><h2>Da estadia ao relacionamento</h2></div><div class="m-steps">' .
         '<article><span>01</span><h3>Registre a estadia</h3><p>Cadastre clientes e checkouts no painel ou integre o PMS pela API.</p></article>' .
         '<article><span>02</span><h3>Gere o cashback</h3><p>O crédito é calculado pelas regras do programa após o checkout.</p></article>' .

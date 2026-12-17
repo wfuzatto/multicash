@@ -7,9 +7,10 @@ require_once __DIR__ . '/engagement.php';
 function queueScheduled(PDO $db): void
 {
     (new Loyalty($db))->expire();
+    if (!tenantAllows('relationship')) return;
     atomic($db, function () use ($db): void {
         $settings = queryOne($db, 'SELECT * FROM settings WHERE id=1');
-        queuePrearrivals($db, $settings);
+        if (tenantAllows('pms')) queuePrearrivals($db, $settings);
         $cutoff = (new DateTimeImmutable('today'))->modify('-' . (int) $settings['inactive_days'] . ' days')->format('Y-m-d');
         if (queryOne($db, "SELECT event FROM notification_templates WHERE event='reactivation' AND enabled=1")) {
             $people = queryRows($db, 'SELECT c.*,MAX(s.id) AS last_id,MAX(s.checkout_date) AS last_day
@@ -22,7 +23,8 @@ function queueScheduled(PDO $db): void
                     $person, notificationVars($settings, $person, $balance));
             }
         }
-        $campaigns = queryRows($db, "SELECT * FROM campaigns WHERE status='scheduled' AND scheduled_at<=? ORDER BY id", [utcNow()]);
+        $campaigns = tenantAllows('advanced') ?
+            queryRows($db, "SELECT * FROM campaigns WHERE status='scheduled' AND scheduled_at<=? ORDER BY id", [utcNow()]) : [];
         foreach ($campaigns as $campaign) {
             $sql = 'SELECT c.*,COALESCE((SELECT SUM(remaining) FROM lots WHERE customer_id=c.id),0) AS balance FROM customers c';
             $params = [];
@@ -64,6 +66,10 @@ function processOutbox(PDO $db, int $limit = 50, ?callable $sender = null): arra
         }
         try {
             $payload = json_decode($job['payload'], true, 512, JSON_THROW_ON_ERROR);
+            if (!tenantNoticeAllowed((string) ($payload['event'] ?? ''))) {
+                executeSql($db, "UPDATE outbox SET status='skipped',lease_until=NULL,last_error='Recurso indisponível no plano.' WHERE id=?", [$job['id']]);
+                continue;
+            }
             $settings = queryOne($db, 'SELECT * FROM settings WHERE id=1');
             if (($payload['event'] ?? '') === 'prearrival') {
                 $reservation = queryOne($db, 'SELECT * FROM reservations WHERE id=?', [$payload['reservation_id'] ?? 0]);

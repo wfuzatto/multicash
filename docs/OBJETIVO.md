@@ -28,7 +28,9 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Métricas | Visitas por pessoa, frequência, valor gasto, cashback gerado e utilizado, retorno e ROI estimado de campanhas. |
 | Organização | Navegação por operação, programa, relacionamento e gestão, com formulários claros e cadastro de dados essenciais. |
 | Apresentação comercial | Página pública responsiva para apresentar o produto, com solicitação de demonstração e acesso a uma página de login separada. A equipe consulta e gerencia os contatos comerciais no painel. |
-| Múltiplos hotéis | Cadastro autônomo de hotéis, código de acesso, administrador por hotel e administração central de empresas. Cada hotel possui banco, chave de cifragem, usuários, integrações, portal e fila próprios. Suspensão bloqueia acesso, API, portal e worker. |
+| Múltiplos hotéis | Cada cadastro cria um ambiente com banco, chave, usuários, integrações, portal e fila próprios. O login usa e-mail e senha, sem código de hotel. A administração central aprova o plano escolhido, recusa, suspende ou reativa o acesso. Os recursos respeitam o plano aprovado. |
+| Planos | O administrador central edita nome, descrição, preço e disponibilidade dos planos. O cadastro seleciona um plano e permanece pendente até a aprovação. Cobrança automática e verificação de e-mail dependem de evolução posterior. |
+| Desbravador | Disponibilizar conector agendável para checkouts por consulta PostgreSQL somente leitura, com simulação, envio autenticado e referências idempotentes. Validar o mapeamento com a base real antes de habilitar o envio. |
 | Continuidade | O banco existente é incorporado como hotel `principal` sem mover dados ou invalidar os links e integrações legados. Solicitações comerciais existentes são copiadas para a administração central. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |
 | Espelho e publicação | Manter o código e a documentação sincronizados em [wfuzatto/multicash](https://github.com/wfuzatto/multicash) e publicar alterações validadas na Locaweb por FTP, com credenciais armazenadas nos Secrets do GitHub. |
@@ -42,10 +44,13 @@ A entrega usa PHP e SQLite com registro central e banco separado por hotel. Inte
 - [x] Implementar os quatro pilares, os fluxos operacionais e a interface web.
 - [x] Validar regras, API, páginas e migrações com testes automatizados.
 - [x] Disponibilizar a apresentação comercial, o login separado e a gestão de solicitações de demonstração.
-- [x] Implementar cadastro multitenant, isolamento por banco e chave, acesso por código e administração central.
+- [x] Implementar cadastro multitenant, isolamento por banco e chave, acesso por e-mail e aprovação central do plano.
+- [x] Implementar conector agendável do Desbravador e testes locais de mapeamento e validação.
+- [ ] Validar a consulta de checkout com a base real do Desbravador e habilitar a tarefa após aprovação operacional.
 - [x] Validar acesso cruzado, API, portal, migração legada e worker com hotéis independentes em testes automatizados.
 - [x] Manter código e documentação no espelho GitHub com publicação automatizada.
 - [x] Publicar na pasta FTP autorizada e conferir os arquivos enviados.
+- [ ] Confirmar a publicação da versão com aprovação de planos e conector Desbravador.
 - [ ] Verificar a URL HTTPS, o PHP, as extensões, as permissões e a proteção de `storage/` na hospedagem.
 - [ ] Configurar o administrador inicial e o agendamento do worker no servidor.
 - [ ] Conectar o PMS real e validar um fluxo de reserva, checkout e saldo com dados de teste autorizados.

@@ -14,7 +14,9 @@ function deploymentFiles(array $tracked): array
             $files[] = $path;
         }
     }
-    foreach (['.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','index.php','app/schema.sql'] as $required) {
+    foreach (['.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','index.php','app/schema.sql',
+        'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
+        'app/desbravador.php','bin/desbravador-cashplus.php'] as $required) {
         if (!in_array($required, $files, true)) throw new RuntimeException('Manifesto de publicação incompleto.');
     }
     usort($files, static function (string $a, string $b): int {

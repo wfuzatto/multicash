@@ -196,6 +196,8 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
     foreach ($groups as $label => $items) {
         $links = '';
         foreach ($items as $key => $name) {
+            $feature = tenantFeatureFor($key);
+            if ($feature && !tenantAllows($feature)) continue;
             if ($user['role'] !== 'admin' && in_array($key, ADMIN_PAGES, true)) {
                 continue;
             }
@@ -207,7 +209,7 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
         }
     }
     echo '</nav></aside><div class="workspace"><header class="topbar"><button class="menu-toggle secondary" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>' .
-        '<span class="top-context">Painel do hotel · ' . e(TenantContext::get()['slug'] ?? '') . '</span><div class="user-menu"><a href="' . e(linkTo('account')) . '">' . e($user['name']) .
+        '<span class="top-context">Painel do hotel</span><div class="user-menu"><a href="' . e(linkTo('account')) . '">' . e($user['name']) .
         '</a><span class="badge">' . ($user['role'] === 'admin' ? 'Administrador' : 'Operador') . '</span>';
     formStart('logout', 'dashboard');
     button('Sair', 'secondary small');
@@ -246,6 +248,7 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
         }
         echo '</tbody></table></div>';
     }
+    if (tenantAllows('engagement')) {
     echo '<h2>Avalie sua estadia</h2>';
     $pending = array_filter($stays, fn($stay) => $stay['survey_id'] === null);
     if (!$pending) {
@@ -262,6 +265,8 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
         formEnd();
         echo '</section>';
     }
+    }
+    if (tenantAllows('advanced')) {
     echo '<h2>Pontos e prêmios</h2><p>Saldo de pontos <strong>' . e(pointBalance($db, $id)) . '</strong></p>';
     foreach (queryRows($db, "SELECT reward_name,code FROM vouchers WHERE customer_id=? AND status='issued' ORDER BY id DESC", [$id]) as $voucher) {
         echo '<p>' . e($voucher['reward_name']) . ' · <code>' . e($voucher['code']) . '</code></p>';
@@ -272,6 +277,7 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
         foreach ($points as $p) echo '<tr><td>' . e(localDate($p['created_at'])) . '</td><td>' . e($p['description']) .
             '</td><td>' . e($p['points']) . '</td></tr>';
         tableClose();
+    }
     }
     echo '</main></body></html>';
 }
