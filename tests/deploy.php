@@ -36,6 +36,7 @@ deployCheck($handle instanceof CurlHandle, 'Falha ao preparar FTPS.');
 curl_close($handle);
 deployCheck(str_contains(ftpsError(6), 'FTP_SERVER') && str_contains(ftpsError(6), 'DNS'), 'Diagnóstico DNS ausente.');
 deployCheck(str_contains(ftpsError(67), 'autenticação') && str_contains(ftpsError(78), 'FTP_PATH'), 'Diagnóstico FTPS incorreto.');
+deployCheck(str_contains(ftpsError(64), 'FTPS explícito'), 'Diagnóstico de TLS ausente.');
 deployCheck(str_contains(ftpsError(999), '999'), 'Código cURL desconhecido omitido.');
 $local = ['REMOTE_ADDR' => '127.0.0.1','HTTP_HOST' => 'localhost:8080'];
 deployCheck(localSetupAllowed($local), 'Setup local recusado.');

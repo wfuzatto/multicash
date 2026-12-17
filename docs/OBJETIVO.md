@@ -48,6 +48,6 @@ A entrega local usa PHP e SQLite para uma empresa por banco. Integrações exter
 
 ## Bloqueio atual de publicação
 
-A validação do GitHub Actions passou. As tentativas de publicação dos [runs 50106980852](https://github.com/wfuzatto/multicash/actions/runs/50106980852) e [50108065847](https://github.com/wfuzatto/multicash/actions/runs/50108065847) falharam antes do envio com cURL 6. Mesmo após a nova tentativa solicitada com URL temporária, o DNS não resolveu `FTP_SERVER`. É necessário conferir o host FTP no painel da hospedagem Locaweb e executar novamente a publicação. O objetivo permanece em andamento.
+A validação do GitHub Actions passou. Os [runs anteriores](https://github.com/wfuzatto/multicash/actions/runs/50108065847) falharam antes do envio com cURL 6. No [run 50111747031](https://github.com/wfuzatto/multicash/actions/runs/50111747031), após a tentativa com URL temporária, o erro mudou para cURL 64, relativo ao nível de TLS solicitado. O envio não começou. É necessário conferir o host, a porta e o suporte a FTPS explícito no painel da hospedagem Locaweb. O objetivo permanece em andamento.
 
 O trabalho executável deve prosseguir. Quando um item depender de acesso ou dados indisponíveis, registre a dependência específica e avance os demais itens. A publicação sozinha não encerra o objetivo.

@@ -23,6 +23,8 @@ O código cURL 6 indica que o executor não resolveu `FTP_SERVER`. Na Central do
 
 A URL temporária do site, quando disponível em HTTPS, pode ser usada em `LOCAWEB_SITE_URL`. O Secret `FTP_SERVER` deve conter o host FTP fornecido pela hospedagem, sem `https://` e sem caminho.
 
+O cURL 64 indica falha no nível de TLS solicitado. Confira com a hospedagem se o host e a porta aceitam **FTP sobre TLS explícito**. A rotina exige criptografia e valida o certificado antes de enviar arquivos.
+
 ## Verificação e configuração inicial
 
 - `LOCAWEB_SITE_URL` pode ser configurada como Secret ou variável com a URL HTTPS pública. Com ela, o workflow verifica a página e a proteção de arquivos privados. Sem ela, os arquivos são conferidos por SHA-256 via FTPS e a verificação HTTPS fica pendente.

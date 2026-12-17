@@ -89,6 +89,7 @@ function ftpsError(int $code): string
         28 => 'A conexao FTPS excedeu o tempo limite. (cURL 28)',
         35 => 'Falha na negociação TLS do FTPS. (cURL 35)',
         60 => 'O certificado TLS não foi validado. Confira o host FTP e a cadeia do certificado. (cURL 60)',
+        64 => 'O servidor não aceitou o nível de TLS exigido para FTPS. Confira o host, a porta e o suporte a FTPS explícito na hospedagem. (cURL 64)',
         67 => 'O servidor recusou a autenticação FTP. Confira os Secrets de usuário e senha. (cURL 67)',
         78 => 'O arquivo ou diretório remoto não foi encontrado. Confira FTP_PATH. (cURL 78)',
         default => 'Código cURL ' . $code,
