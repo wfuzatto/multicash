@@ -96,6 +96,10 @@ try {
     [$status] = requestTest('?page=home', ['action' => 'demo_request','csrf' => $csrf, 'name' => 'Contato Teste',
         'hotel' => 'Hotel Teste','email' => 'contato@example.com','phone' => '(35) 99999-1234','consent' => '1']);
     checkHttp($status === 303, 'Solicitação comercial falhou.');
+    [$status,$html] = requestTest('?page=platform_login');
+    checkHttp($status === 200 && str_contains($html, 'Entrar na plataforma') &&
+        !str_contains($html, 'Configuração inicial da plataforma') && !str_contains($html, '?page=platform_setup'),
+        'Configuração inicial foi exposta no login da plataforma.');
     createPlatformUser($commercialDb, ['name'=>'Plataforma','email'=>'platform@example.com','password'=>'senha-plataforma-123']);
     [$status,$html] = requestTest('?page=platform_login');
     [$status] = requestTest('?page=platform_login', ['action'=>'platform_login','csrf'=>csrfFrom($html),

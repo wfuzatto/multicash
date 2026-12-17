@@ -74,3 +74,7 @@ O trabalho executável deve prosseguir. Quando um item depender de acesso ou dad
 - [ ] Configurar e validar HTTPS com certificado válido.
 
 O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/50144719941) confirmou a correspondência entre FTP e URL antes do envio e validou a aplicação após a publicação. A página inicial e o login foram conferidos no navegador.
+
+## Acesso à administração
+
+- [x] Remover a chamada de configuração inicial da tela de login da plataforma.

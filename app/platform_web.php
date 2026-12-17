@@ -32,7 +32,7 @@ function sessionTenant(PDO $db): ?array
 }
 
 function renderPlatformAuth(string $page, ?array $notice, bool $setupAvailable = false, bool $needsToken = false,
-    bool $offerSetup = false, array $plans = []): void
+    array $plans = []): void
 {
     $register = $page === 'register';
     $platform = in_array($page, ['platform_login','platform_setup'], true);
@@ -72,7 +72,6 @@ function renderPlatformAuth(string $page, ?array $notice, bool $setupAvailable =
         formEnd();
         if ($register) echo '<p>Já tem acesso? <a href="?page=login">Entrar</a></p>';
         elseif (!$platform) echo '<p>Seu hotel ainda não tem acesso? <a href="?page=register">Cadastrar hotel</a></p>';
-        elseif ($offerSetup) echo '<p><a href="?page=platform_setup">Configuração inicial da plataforma</a></p>';
     }
     echo '</section></div></main>';
     publicFooter();
@@ -386,8 +385,7 @@ function runPlatform(PDO $db): void
         return;
     }
     if (in_array($page, ['register','login','platform_login'], true)) {
-        $offerSetup = $page === 'platform_login' && !queryOne($db, 'SELECT id FROM platform_users LIMIT 1');
-        renderPlatformAuth($page, $notice, false, false, $offerSetup, $page === 'register' ? publicPlans($db) : []);
+        renderPlatformAuth($page, $notice, false, false, $page === 'register' ? publicPlans($db) : []);
         return;
     }
     $tenant = sessionTenant($db);

@@ -17,6 +17,8 @@ O MySQL do XAMPP não é necessário. O registro central é criado em `storage/p
 
 O administrador da plataforma gerencia hotéis, suspensões e solicitações comerciais em `?page=platform`. O acesso fica em **Administração da plataforma** no rodapé público. Esse perfil é separado dos administradores dos hotéis.
 
+A tela de entrada da plataforma exibe apenas o acesso por e-mail e senha. A configuração de uma instalação nova permanece disponível pelo endereço direto protegido.
+
 Crie o primeiro administrador local em `?page=platform_setup` ou pelo CLI, com a senha fornecida pela entrada padrão.
 
 ```powershell

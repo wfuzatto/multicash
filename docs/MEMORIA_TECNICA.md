@@ -100,3 +100,8 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - O workflow passou a usar `CASHPLUS_FTP_PATH`, com padrão `public_html`. Antes de enviar a aplicação, confere um arquivo temporário pela URL pública e o remove. Após o envio, verifica a página e arquivos privados. O HTTPS depende de certificado válido.
 - Os testes locais de transporte, rota e limpeza, diagnóstico e configuração passaram em loopback. Os arquivos antigos da pasta pessoal foram preservados para revisão.
 - O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/50144719941) concluiu a publicação em `public_html` após confirmar a rota por arquivo temporário. A página inicial e o login responderam no navegador pelo endereço HTTP informado. O certificado HTTPS ainda apresentou nome incompatível.
+
+## Login da administração
+
+- A tela `?page=platform_login` não exibe o link de configuração inicial. O endereço direto de instalação permanece protegido e indisponível após a criação do administrador.
+- O teste HTTP verifica a ausência do link mesmo em uma instalação vazia.
