@@ -80,6 +80,19 @@ try {
             ' | index.html ' . (in_array('index.html', $names, true) ? 'presente' : 'não encontrado') .
             ' | index.php idêntico ' . (diagnosticIndexMatches($ftp, $local) ? 'sim' : 'não') . PHP_EOL;
     }
+    if (str_starts_with($target, '/')) {
+        $public = rtrim($target, '/') . '/public_html';
+        if (@ftp_chdir($ftp, $public)) {
+            $entries = @ftp_nlist($ftp, '.');
+            $names = is_array($entries) ? array_map('basename', $entries) : [];
+            echo 'Pasta public_html dentro do destino acessível | index.php ' .
+                (in_array('index.php', $names, true) ? 'presente' : 'não encontrado') .
+                ' | index.html ' . (in_array('index.html', $names, true) ? 'presente' : 'não encontrado') .
+                ' | index.php idêntico ' . (diagnosticIndexMatches($ftp, $local) ? 'sim' : 'não') . PHP_EOL;
+        } else {
+            echo "Pasta public_html dentro do destino inacessível ou inexistente.\n";
+        }
+    }
     $candidates = ['.'=>'pasta do login','/'=>'raiz FTP',
         'public_html'=>'pasta pública do login','/public_html'=>'pasta pública da raiz FTP',
         'multicash1'=>'multicash1 no login','/multicash1'=>'multicash1 na raiz FTP',
