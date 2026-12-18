@@ -71,6 +71,10 @@ function mysqlCopyScope(PDO $source, CashplusMysql $target, array $schema): arra
 
 function migrateCashplusToMysql(bool $activate = false): array
 {
+    if (PHP_SAPI !== 'cli') {
+        if (function_exists('set_time_limit')) @set_time_limit(0);
+        ignore_user_abort(true);
+    }
     $config = mysqlConfig();
     $target = new CashplusMysql('platform', $config);
     // Never overwrite an existing Cashplus schema or another application's tables.
@@ -82,7 +86,16 @@ function migrateCashplusToMysql(bool $activate = false): array
     $flag = getenv('CASHPLUS_MAINTENANCE_PATH') ?: dirname(__DIR__) . '/storage/maintenance.flag';
     $handle = @fopen($flag, 'x');
     if (!$handle) throw new RuntimeException('Não foi possível iniciar a manutenção.');
+    $flagToken = bin2hex(random_bytes(16));
+    if (fwrite($handle, $flagToken) !== strlen($flagToken)) {
+        fclose($handle); @unlink($flag);
+        throw new RuntimeException('Não foi possível registrar a manutenção.');
+    }
     fclose($handle);
+    $clearFlag = static function () use ($flag, $flagToken): void {
+        if (is_file($flag) && hash_equals($flagToken, (string) @file_get_contents($flag))) @unlink($flag);
+    };
+    register_shutdown_function($clearFlag);
     $locked = []; $created = []; $oldDriver = getenv('CASHPLUS_DB_DRIVER');
     $migrationLock = false;
     try {
@@ -140,6 +153,6 @@ function migrateCashplusToMysql(bool $activate = false): array
             try { $q = $target->prepare('SELECT RELEASE_LOCK(?)'); $q->execute([$lockName]); } catch (Throwable $e) {}
         }
         if ($oldDriver === false) putenv('CASHPLUS_DB_DRIVER'); else putenv('CASHPLUS_DB_DRIVER=' . $oldDriver);
-        @unlink($flag);
+        $clearFlag();
     }
 }
