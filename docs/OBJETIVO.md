@@ -37,7 +37,7 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 
 ## Limites de implantação
 
-A entrega usa PHP e SQLite com registro central e banco separado por hotel. Integrações externas dependem de credenciais, aprovação de modelos, tarefa agendada e conexão com o PMS do hotel. A validação em produção inclui as condições específicas de infraestrutura e operação. O procedimento está em `README.md`.
+A entrega usa PHP e MySQL com registro central e tabelas isoladas por hotel. O XAMPP é usado para desenvolvimento e testes. O GitHub Actions publica por FTP na Locaweb. SQLite permanece disponível para migração de instalações legadas. Integrações externas dependem de credenciais, aprovação de modelos, tarefa agendada e conexão com o PMS do hotel. O procedimento está em `README.md`.
 
 ## Plano de conclusão
 
@@ -87,4 +87,5 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 ## Banco MySQL online
 
 - [x] Diagnosticar o acesso ao MySQL informado e conferir a autenticação na base central atualmente utilizada.
-- [ ] Migrar a persistência para MySQL se esse for o banco de produção escolhido, após validar TLS, nome da base, isolamento multitenant e preservação dos dados existentes.
+- [x] Implementar e testar persistência MySQL, isolamento multitenant e migração dos dados SQLite.
+- [ ] Validar a conexão TLS com o MySQL da Locaweb e ativar a migração em produção após conferir o nome da base.

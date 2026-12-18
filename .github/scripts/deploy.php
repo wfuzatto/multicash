@@ -16,7 +16,8 @@ function deploymentFiles(array $tracked): array
     }
     foreach (['.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','index.php','app/schema.sql',
         'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
-        'app/desbravador.php','bin/desbravador-cashplus.php'] as $required) {
+        'app/desbravador.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
+        'app/mysql-migration.php','bin/mysql-configure.php','bin/mysql-migrate.php'] as $required) {
         if (!in_array($required, $files, true)) throw new RuntimeException('Manifesto de publicação incompleto.');
     }
     usort($files, static function (string $a, string $b): int {
@@ -24,6 +25,7 @@ function deploymentFiles(array $tracked): array
             if ($p === '.htaccess') return 0;
             if (str_ends_with($p, '/.htaccess')) return 1;
             if (str_ends_with($p, '.sql')) return 2;
+            if (in_array($p, ['app/mysql-schema.php','app/mysql.php'], true)) return 2;
             if (str_starts_with($p, 'assets/')) return 3;
             return match ($p) {
                 'app/views.php' => 5,
@@ -217,7 +219,7 @@ function uploadFtp(array $config, string $path, $stream, int $size): void
 
 function verifySite(string $base): void
 {
-    foreach (['' => [200], 'storage/cashplus.sqlite' => [403,404], 'app/schema.sql' => [403,404],
+    foreach (['' => [200], 'storage/cashplus.sqlite' => [403,404], 'storage/mysql-config.php' => [403,404], 'app/schema.sql' => [403,404],
         'storage/setup-token.sha256' => [403,404]] as $path => $allowed) {
         $handle = curl_init($base . $path);
         curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => false,

@@ -5,6 +5,10 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+if (is_file(getenv('CASHPLUS_MAINTENANCE_PATH') ?: dirname(__DIR__) . '/storage/maintenance.flag')) {
+    fwrite(STDERR, "Cashplus em manutenção.\n");
+    exit(1);
+}
 require_once dirname(__DIR__) . '/app/worker.php';
 require_once dirname(__DIR__) . '/app/tenancy.php';
 try {

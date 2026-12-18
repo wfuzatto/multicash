@@ -5,13 +5,23 @@ Plataforma web multitenant de fidelidade para hotéis, com cashback, clientes, p
 ## Instalação no XAMPP
 
 1. Coloque a pasta do projeto em `C:\xampp\htdocs\cashplus`.
-2. Use PHP 8.2 ou superior com PDO SQLite, mbstring, sodium, OpenSSL e cURL habilitados. Confira as extensões com `C:\xampp\php\php.exe -m`.
+2. Use PHP 8.2 ou superior com PDO MySQL, PDO SQLite, mbstring, sodium, OpenSSL e cURL habilitados. Confira as extensões com `C:\xampp\php\php.exe -m`.
 3. Garanta permissão de gravação do Apache em `storage/`. O servidor deve aplicar os arquivos `.htaccess`. Em instalações com configuração própria, habilite `AllowOverride All` para esta pasta.
 4. Inicie o Apache e abra [http://localhost/cashplus/](http://localhost/cashplus/). Em **Cadastrar hotel**, informe os dados essenciais e escolha o plano. A senha deve ter de 12 a 72 bytes.
 5. O administrador central aprova o plano em **Administração da plataforma**. Depois da aprovação, a equipe entra com e-mail e senha. Ajuste percentuais, limites, validade e URL pública em Regras de cashback. O padrão inicial é 5%, resgate mínimo de R$ 10, máximo de R$ 500 e validade de 12 meses.
 6. Configure os canais e a tarefa agendada antes de ativar notificações. Em produção, use HTTPS e restrinja o acesso ao painel à equipe autorizada.
 
-O MySQL do XAMPP não é necessário. O registro central é criado em `storage/platform.sqlite`. Cada cadastro recebe um banco e uma chave em `storage/tenants/`. O banco antigo `storage/cashplus.sqlite`, quando existente, é reconhecido como ambiente legado e permanece no lugar. Os usuários antigos entram com e-mail e senha. Não coloque senhas em argumentos ou arquivos versionados.
+O XAMPP é o ambiente local de desenvolvimento e testes. Use o MySQL local para testes e uma base separada na Locaweb para produção. O registro central e as tabelas de cada empresa ficam no MySQL configurado, com prefixos independentes. As chaves de proteção permanecem em `storage/tenants/`.
+
+## Configurar MySQL
+
+Crie a base no MySQL do XAMPP ou no painel da hospedagem. O usuário precisa de permissões para criar e alterar tabelas e índices, criar referências e executar operações de dados nessa base. O servidor remoto exige TLS com certificado validável. Se necessário, informe o caminho local da CA em `ca`.
+
+O comando `bin/mysql-configure.php --stage` recebe um objeto JSON pela entrada padrão com os campos `host`, `port`, `database`, `user`, `password`, `tls` e, opcionalmente, `ca`. Use `--check` para testar sem gravar. Para MySQL local em `127.0.0.1` ou `localhost`, `tls` pode ser falso. Envie a senha por entrada padrão segura. O arquivo protegido `storage/mysql-config.php` não é enviado ao GitHub nem pelo FTP.
+
+Após preparar a configuração, execute `C:\xampp\php\php.exe bin/mysql-migrate.php --apply --activate` no ambiente local. A migração copia os bancos SQLite existentes, verifica registros e referências, preserva os arquivos de origem e ativa o MySQL. Faça backup antes de migrar. Na hospedagem, execute o procedimento pelo acesso administrativo seguro disponível. A publicação por GitHub Actions e FTP não substitui a configuração privada do banco.
+
+Sem configuração ativa, instalações antigas continuam em SQLite até a migração explícita. Não reutilize a base de produção nos testes locais.
 
 ## Administração da plataforma
 
@@ -149,14 +159,10 @@ O banco, as sessões e as credenciais locais permanecem fora do Git e nunca são
 
 ## Operação e backup
 
-Faça backup de `storage/` com acesso restrito. Pare o Apache e o worker antes de copiar os bancos SQLite e seus arquivos WAL/SHM, se presentes. Preserve o registro central, os bancos de todos os hotéis e todas as chaves correspondentes. Teste a restauração conjunta. O diretório contém dados pessoais e credenciais cifradas. Defina políticas de retenção e acesso conforme a operação do hotel.
+Faça backup da base MySQL e de `storage/` com acesso restrito. Preserve as chaves dos hotéis e a configuração privada. Para instalações SQLite legadas, pare o Apache e o worker antes de copiar os bancos e arquivos WAL/SHM. Teste a restauração conjunta.
 
-A instalação usa um banco SQLite por hotel e um registro central no mesmo servidor. Para múltiplos servidores ou alta concorrência, planeje uma arquitetura de banco e armazenamento compatível. Antes de publicar, valide HTTPS, acesso aos arquivos privados, backups, credenciais, consentimentos e regras comerciais e legais dos sorteios. Não exponha os bancos ou as chaves pela web.
+A instalação MySQL usa tabelas com prefixos independentes por hotel e um registro central. Para múltiplos servidores, compartilhe as chaves por meio de armazenamento protegido. Antes de publicar, valide HTTPS, acesso aos arquivos privados, backups, credenciais, consentimentos e regras comerciais e legais dos sorteios. Não exponha os bancos ou as chaves pela web.
 
 ## Acesso master em produção
 
 O acesso da plataforma fica em `?page=platform_login` e utiliza e-mail e senha. Use uma conexão HTTPS com certificado válido para entrar em produção. O endereço temporário informado ainda apresenta problema de certificado, que deve ser corrigido antes de transmitir credenciais.
-
-## Persistência em produção
-
-A versão atual utiliza SQLite para a plataforma e para cada empresa. Informar credenciais MySQL não ativa esse banco. A migração exige adaptação do esquema e da persistência, validação de TLS e conferência dos dados existentes. O acesso à plataforma usa `?page=platform_login`.

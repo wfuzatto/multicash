@@ -31,6 +31,27 @@ function tenantDatabasePath(array $tenant): string
     return tenantStoragePath() . '/' . $tenant['id'] . '.sqlite';
 }
 
+function tenantDatabaseExists(array $tenant, ?PDO $platform = null): bool
+{
+    if (!mysqlConfigured()) return is_file(tenantDatabasePath($tenant));
+    $id = mysqlTenantId($tenant['id']);
+    if ($platform instanceof CashplusMysql) {
+        $q = $platform->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
+        $q->execute(['tenant:' . $id]);
+        return (int) $q->fetchColumn() === 1;
+    }
+    return mysqlSchemaReady(mysqlOpen('tenant:' . $id));
+}
+
+function tenantDatabase(array $tenant, bool $create = false): PDO
+{
+    if (!mysqlConfigured()) return connectDatabase(tenantDatabasePath($tenant));
+    $db = mysqlOpen('tenant:' . mysqlTenantId($tenant['id']));
+    if ($create) mysqlInstallSchema($db);
+    elseif (!mysqlSchemaReady($db)) throw new RuntimeException('Banco da empresa indisponível.');
+    return $db;
+}
+
 function tenantKeyPath(): ?string
 {
     $tenant = TenantContext::get();

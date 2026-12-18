@@ -120,3 +120,10 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A tentativa de conexão PDO ao servidor MySQL falhou durante TLS, com código 2002. O nome e a visibilidade da base não foram confirmados. Nenhuma configuração ou tabela MySQL foi alterada.
 - A rotina temporária de diagnóstico foi removida e sua rota respondeu 404 após a [limpeza](https://github.com/wfuzatto/multicash/actions/runs/50167435459). Os testes locais aprovaram 24 testes e 74 verificações HTTP.
 - Para uma migração, confirmar o nome da base e a cadeia de certificados aceita pelo provedor. Preservar os bancos atuais até validar a transferência e o isolamento dos tenants.
+
+## Persistência MySQL e publicação
+
+- Implementado MySQL para plataforma e empresas, com tabelas por escopo, transações serializadas e chaves estrangeiras. SQLite permanece como origem de migração.
+- A configuração privada fica em `storage/mysql-config.php`. O FTP preserva `storage/` e o Git ignora seus dados. A migração verifica contagens, resumos dos registros e referências, mantendo os arquivos SQLite de origem.
+- Testes em MariaDB 10.4 no XAMPP validaram login HTTP, aprovação, isolamento, cashback, avaliações, métricas e migração com legado. O workflow passou a testar também em MariaDB 10.11.
+- O XAMPP é o ambiente de desenvolvimento e testes. A publicação segue pelo GitHub Actions e FTP. A conexão de produção depende de validar o TLS e o nome da base na hospedagem.

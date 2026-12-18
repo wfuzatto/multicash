@@ -1,0 +1,145 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/tenancy.php';
+
+function mysqlMigrationDigest(array $row, array $columns): string
+{
+    $values = [];
+    foreach ($columns as $c) {
+        $value = $row[$c['name']];
+        $values[] = $value === null ? null : (strtoupper($c['type']) === 'INTEGER' ? (int) $value : (string) $value);
+    }
+    return hash('sha256', json_encode($values, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), true);
+}
+
+function mysqlCopyScope(PDO $source, CashplusMysql $target, array $schema): array
+{
+    mysqlInstallSchema($target);
+    $counts = [];
+    $target->nativeExec('SET FOREIGN_KEY_CHECKS=0');
+    try {
+        $target->beginTransaction();
+        try {
+            foreach (array_keys($schema['tables']) as $table) {
+                $target->nativeExec('DELETE FROM ' . mysqlIdentifier($target->prefix() . $table));
+            }
+            foreach ($schema['tables'] as $table => $definition) {
+                $columns = $definition['columns'];
+                $names = array_column($columns, 'name');
+                $select = implode(',', array_map('mysqlIdentifier', $names));
+                $insert = $target->prepare('INSERT INTO ' . $table . ' (' . $select . ') VALUES (' .
+                    implode(',', array_fill(0, count($names), '?')) . ')');
+                $digest = str_repeat("\0", 32);
+                $count = 0;
+                $rows = $source->query('SELECT * FROM "' . $table . '"');
+                while ($row = $rows->fetch(PDO::FETCH_ASSOC)) {
+                    $values = [];
+                    foreach ($names as $name) $values[] = $row[$name];
+                    $insert->execute($values);
+                    $digest = $digest ^ mysqlMigrationDigest($row, $columns);
+                    $count++;
+                }
+                $actual = str_repeat("\0", 32);
+                $actualCount = 0;
+                foreach ($target->query('SELECT ' . $select . ' FROM ' . $table) as $row) {
+                    $actual = $actual ^ mysqlMigrationDigest($row, $columns);
+                    $actualCount++;
+                }
+                if ($actualCount !== $count || !hash_equals($digest, $actual)) {
+                    throw new RuntimeException('Verificação de cópia falhou em ' . $table . '.');
+                }
+                $counts[$table] = $count;
+            }
+            $target->commit();
+        } catch (Throwable $e) {
+            if ($target->inTransaction()) $target->rollBack();
+            throw $e;
+        }
+        foreach ($schema['tables'] as $table => $definition) foreach ($definition['foreign'] as $fk) {
+            $child = mysqlIdentifier($target->prefix() . $table);
+            $parent = mysqlIdentifier($target->prefix() . $fk['table']);
+            $column = mysqlIdentifier($fk['column']);
+            $key = mysqlIdentifier($fk['target']);
+            $n = $target->nativeQuery("SELECT COUNT(*) FROM $child c LEFT JOIN $parent p ON c.$column=p.$key
+                WHERE c.$column IS NOT NULL AND p.$key IS NULL")->fetchColumn();
+            if ((int) $n !== 0) throw new RuntimeException('Referência inválida em ' . $table . '.');
+        }
+    } finally { $target->nativeExec('SET FOREIGN_KEY_CHECKS=1'); }
+    return $counts;
+}
+
+function migrateCashplusToMysql(bool $activate = false): array
+{
+    $config = mysqlConfig();
+    $target = new CashplusMysql('platform', $config);
+    // Never overwrite an existing Cashplus schema or another application's tables.
+    foreach ($target->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+        if (str_starts_with(strtolower($table), 'cp_')) {
+            throw new RuntimeException('O destino já contém tabelas Cashplus. Migração interrompida.');
+        }
+    }
+    $flag = getenv('CASHPLUS_MAINTENANCE_PATH') ?: dirname(__DIR__) . '/storage/maintenance.flag';
+    $handle = @fopen($flag, 'x');
+    if (!$handle) throw new RuntimeException('Não foi possível iniciar a manutenção.');
+    fclose($handle);
+    $locked = []; $created = []; $oldDriver = getenv('CASHPLUS_DB_DRIVER');
+    $migrationLock = false;
+    try {
+        // Block web requests and workers, then lock each SQLite source for a consistent copy.
+        putenv('CASHPLUS_DB_DRIVER=sqlite');
+        $platform = platformDatabase();
+        $sources = ['platform'=>$platform];
+        foreach (queryRows($platform, 'SELECT * FROM tenants') as $tenant) {
+            $path = tenantDatabasePath($tenant);
+            if (!is_file($path)) throw new RuntimeException('Banco SQLite de empresa ausente.');
+            $sources['tenant:' . mysqlTenantId($tenant['id'])] = connectDatabase($path);
+        }
+        foreach ($sources as $source) { $source->exec('BEGIN IMMEDIATE'); $locked[] = $source; }
+        $lock = $target->prepare('SELECT GET_LOCK(?, 0)');
+        $lockName = 'cashplus:migrate:' . substr(hash('sha256', (string) ($config['database'] ?? '')), 0, 40);
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) throw new RuntimeException('Outra migração está em andamento.');
+        $migrationLock = true;
+        // Recheck after obtaining the lock.
+        foreach ($target->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            if (str_starts_with(strtolower($table), 'cp_')) throw new RuntimeException('Destino deixou de estar vazio.');
+        }
+        $schemas = require __DIR__ . '/mysql-schema.php';
+        $counts = [];
+        foreach ($sources as $scope => $source) {
+            $destination = new CashplusMysql($scope, $config);
+            $created[] = $scope;
+            $counts[$scope] = mysqlCopyScope($source, $destination, $schemas[$scope === 'platform' ? 'platform' : 'tenant']);
+        }
+        if ($activate) {
+            $config['enabled'] = true;
+            mysqlWriteConfig($config);
+        }
+        return $counts;
+    } catch (Throwable $e) {
+        foreach (array_reverse($created) as $scope) {
+            try { mysqlRemoveNewScope($scope); } catch (Throwable $cleanup) {
+                error_log('Cashplus: limpeza de migração incompleta falhou.');
+            }
+        }
+        if ($created) {
+            try {
+                $remaining = $target->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+                if (in_array('cp_schema_versions', $remaining, true) &&
+                    (int) $target->nativeQuery('SELECT COUNT(*) FROM cp_schema_versions')->fetchColumn() === 0 &&
+                    count(array_filter($remaining, static fn($t) => str_starts_with(strtolower($t), 'cp_'))) === 1) {
+                    $target->nativeExec('DROP TABLE cp_schema_versions');
+                }
+            } catch (Throwable $cleanup) { error_log('Cashplus: limpeza de versão incompleta falhou.'); }
+        }
+        throw $e;
+    } finally {
+        foreach (array_reverse($locked) as $source) { try { $source->exec('ROLLBACK'); } catch (Throwable $e) {} }
+        if ($migrationLock) {
+            try { $q = $target->prepare('SELECT RELEASE_LOCK(?)'); $q->execute([$lockName]); } catch (Throwable $e) {}
+        }
+        if ($oldDriver === false) putenv('CASHPLUS_DB_DRIVER'); else putenv('CASHPLUS_DB_DRIVER=' . $oldDriver);
+        @unlink($flag);
+    }
+}

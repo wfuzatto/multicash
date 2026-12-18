@@ -19,6 +19,17 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: cashplus_test_only
+          MARIADB_DATABASE: cashplus_test_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -pcashplus_test_only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -26,7 +37,7 @@ jobs:
       - name: Preparar PHP
         run: |
           sudo apt-get update
-          sudo apt-get install -y php-cli php-sqlite3 php-mbstring php-curl
+          sudo apt-get install -y php-cli php-sqlite3 php-mysql php-mbstring php-curl
       - name: Validar código e testes
         run: |
           git ls-files -z '*.php' | xargs -0 -n1 php -l > /dev/null
@@ -38,6 +49,18 @@ jobs:
           python3 tests/ftp_transport.py
           python3 tests/ftp_route.py
           php .github/scripts/deploy.php --check
+      - name: Validar MySQL e migração
+        env:
+          CASHPLUS_TEST_MYSQL: '1'
+          CASHPLUS_MYSQL_HOST: 127.0.0.1
+          CASHPLUS_MYSQL_PORT: '3306'
+          CASHPLUS_MYSQL_DATABASE: cashplus_test_ci
+          CASHPLUS_MYSQL_USER: root
+          CASHPLUS_MYSQL_PASSWORD: cashplus_test_only
+          CASHPLUS_MYSQL_TLS: '0'
+        run: |
+          php tests/mysql.php
+          php tests/mysql-migration.php
 
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

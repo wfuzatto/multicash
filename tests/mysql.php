@@ -1,0 +1,127 @@
+<?php
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
+require_once dirname(__DIR__) . '/app/tenancy.php';
+require_once dirname(__DIR__) . '/app/worker.php';
+require_once dirname(__DIR__) . '/app/reports.php';
+
+if (getenv('CASHPLUS_TEST_MYSQL') !== '1' ||
+    !preg_match('/^cashplus_test_[a-z0-9_]+$/D', (string) (mysqlConfig()['database'] ?? '')) ||
+    !in_array(strtolower((string) (mysqlConfig()['host'] ?? '')), ['127.0.0.1','localhost'], true)) {
+    fwrite(STDERR, "Use uma base local vazia com nome cashplus_test_ e habilite CASHPLUS_TEST_MYSQL.\n");
+    exit(1);
+}
+putenv('CASHPLUS_DB_DRIVER=mysql');
+$testDir = dirname(__DIR__) . '/storage/mysql-case-' . bin2hex(random_bytes(8));
+if (!mkdir($testDir, 0700)) throw new RuntimeException('Diretório de teste indisponível.');
+putenv('CASHPLUS_PLATFORM_DB_PATH=' . $testDir . '/platform.sqlite');
+putenv('CASHPLUS_DB_PATH=' . $testDir . '/legacy.sqlite');
+$raw = mysqlOpen('platform');
+if ($raw->nativeQuery('SHOW TABLES')->fetchColumn() !== false) {
+    fwrite(STDERR, "A base de teste precisa estar vazia.\n"); exit(1);
+}
+$checks = 0;
+$ok = static function (bool $condition, string $message) use (&$checks): void {
+    if (!$condition) throw new RuntimeException($message);
+    $checks++;
+};
+$exit = 0;
+$server = null;
+try {
+    $platform = platformDatabase();
+    $admin = createPlatformUser($platform, ['name'=>'Master','email'=>'master@example.com','password'=>'senha-master-teste']);
+    $data = ['hotel'=>'Hotel A','name'=>'Administrador','email'=>'a@example.com','password'=>'senha-hotel-teste',
+        'confirm'=>'senha-hotel-teste','plan'=>'completo'];
+    $a = provisionTenant($platform, $data);
+    $b = provisionTenant($platform, array_merge($data, ['hotel'=>'Hotel B','email'=>'b@example.com']));
+    changeSubscription($platform, $a['id'], 'approve', $admin);
+    changeSubscription($platform, $b['id'], 'approve', $admin);
+    $da = activateTenant($a, $platform);
+    $service = new Loyalty($da, 1);
+    $customer = $service->saveCustomer(['name'=>'Cliente A','email'=>'cliente@example.com']);
+    $stay = $service->checkout($customer, 'RES-1', 100000, 'Hospedagem', date('Y-m-d'));
+    $ok((int) $stay['credit_cents'] === 5000 && $service->balance($customer) === 5000, 'Crédito incorreto.');
+    $ok((int) $service->checkout($customer, 'RES-1', 100000, 'hospedagem', date('Y-m-d'))['id'] === (int) $stay['id'], 'Checkout duplicado.');
+    $service->redeem($customer, 1000, 100000, 'Teste', 'mysql:test');
+    $ok($service->balance($customer) === 4000, 'Resgate incorreto.');
+    saveReview($da, ['source'=>'Google','external_id'=>'rev-1','review_date'=>date('Y-m-d'),'rating'=>'4','body'=>'Quarto limpo']);
+    saveReview($da, ['source'=>'Google','external_id'=>'rev-1','review_date'=>date('Y-m-d'),'rating'=>'5','body'=>'Muito bom']);
+    $ok((int) queryOne($da, 'SELECT COUNT(*) AS n FROM external_reviews')['n'] === 1, 'Revisão duplicada.');
+    $ok(hotelMetrics($da, date('Y-m-d'))['generated'] === 5000, 'Métricas incorretas.');
+    $ok(count(reviewInsights($da, date('Y-m-d'))['recent']) === 1, 'Análise incorreta.');
+    $db = activateTenant($b, $platform);
+    $ok((int) queryOne($db, 'SELECT COUNT(*) AS n FROM customers')['n'] === 0, 'Dados cruzados.');
+    $ok(count(matchingTenantAccounts($platform, 'a@example.com', 'senha-hotel-teste', '127.0.0.1')) === 1, 'Login falhou.');
+    $ok(password_verify('senha-master-teste', queryOne($platform, 'SELECT password_hash FROM platform_users WHERE id=?', [$admin])['password_hash']), 'Master inválido.');
+    changeSubscription($platform, $b['id'], 'suspend', $admin);
+    $ok(!tenantOperational($platform, $b), 'Suspensão falhou.');
+    mkdir($testDir . '/sessions', 0700);
+    putenv('CASHPLUS_SESSION_PATH=' . $testDir . '/sessions');
+    $socket = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+    if (!$socket) throw new RuntimeException('Porta de teste indisponível.');
+    $port = (int) substr(strrchr(stream_socket_get_name($socket, false), ':'), 1);
+    fclose($socket);
+    $root = dirname(__DIR__);
+    $server = proc_open([PHP_BINARY,'-S','127.0.0.1:' . $port,'-t',$root,$root . '/router.php'],
+        [0=>['pipe','r'],1=>['file',$testDir . '/server.log','a'],2=>['file',$testDir . '/server.log','a']],
+        $pipes, $root, null, ['bypass_shell'=>true]);
+    if (!is_resource($server)) throw new RuntimeException('Servidor HTTP de teste indisponível.');
+    fclose($pipes[0]);
+    for ($i=0; $i<50; $i++) {
+        $socket = @stream_socket_client('tcp://127.0.0.1:' . $port, $errno, $errstr, 0.2);
+        if ($socket) { fclose($socket); break; }
+        usleep(100000);
+    }
+    $request = static function (string $path, string &$cookie, ?array $post = null) use ($port): array {
+        $headers = ['Connection: close'];
+        if ($cookie !== '') $headers[] = 'Cookie: ' . $cookie;
+        if ($post !== null) $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+        $options = ['method'=>$post === null ? 'GET' : 'POST', 'header'=>implode("\r\n", $headers),
+            'ignore_errors'=>true,'follow_location'=>0,'timeout'=>10];
+        if ($post !== null) $options['content'] = http_build_query($post);
+        $body = file_get_contents('http://127.0.0.1:' . $port . '/' . $path, false, stream_context_create(['http'=>$options]));
+        $response = $http_response_header ?? [];
+        foreach ($response as $line) if (preg_match('/^Set-Cookie:\s*([^;]+)/i', $line, $m)) $cookie = $m[1];
+        preg_match('/\s(\d{3})\s/', $response[0] ?? '', $m);
+        return [(int) ($m[1] ?? 0), $body, implode("\n", $response)];
+    };
+    $cookie = '';
+    [$status,$html] = $request('?page=platform_login', $cookie);
+    if (!preg_match('/name="csrf" value="([a-f0-9]{64})"/', $html, $m)) throw new RuntimeException('CSRF ausente.');
+    [$status] = $request('?page=platform_login', $cookie, ['action'=>'platform_login','csrf'=>$m[1],
+        'email'=>'master@example.com','password'=>'senha-master-teste']);
+    $ok($status === 303, 'Login HTTP master falhou.');
+    [$status,$html] = $request('?page=platform', $cookie);
+    $ok($status === 200 && str_contains($html, 'Hotel A'), 'Painel HTTP master falhou.');
+    $cookie = '';
+    [$status,$html] = $request('?page=login', $cookie);
+    if (!preg_match('/name="csrf" value="([a-f0-9]{64})"/', $html, $m)) throw new RuntimeException('CSRF ausente.');
+    [$status] = $request('?page=login', $cookie, ['action'=>'tenant_login','csrf'=>$m[1],
+        'email'=>'a@example.com','password'=>'senha-hotel-teste']);
+    $ok($status === 303, 'Login HTTP de empresa falhou.');
+    [$status,$html] = $request('?tenant=' . $a['slug'] . '&page=customers', $cookie);
+    $ok($status === 200 && str_contains($html, 'Cliente A'), 'Consulta HTTP de clientes falhou.');
+    echo "MySQL, $checks verificações aprovadas.\n";
+} catch (Throwable $e) {
+    fwrite(STDERR, 'MySQL falhou: ' . $e->getMessage() . PHP_EOL);
+    $exit = 1;
+} finally {
+    if (is_resource($server)) { proc_terminate($server); proc_close($server); }
+    // The database was confirmed empty before the test. Remove only Cashplus tables.
+    $raw->nativeExec('SET FOREIGN_KEY_CHECKS=0');
+    try {
+        foreach ($raw->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            if (preg_match('/^cp_(?:p_|t_(?:[a-f0-9]{32}|legacy)_|schema_versions$)/D', $table)) {
+                $raw->nativeExec('DROP TABLE ' . mysqlIdentifier($table));
+            }
+        }
+    } finally { $raw->nativeExec('SET FOREIGN_KEY_CHECKS=1'); }
+    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($testDir, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($files as $file) {
+        if ($file->isDir()) @rmdir($file->getPathname()); else @unlink($file->getPathname());
+    }
+    @rmdir($testDir);
+}
+exit($exit);

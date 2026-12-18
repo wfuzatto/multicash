@@ -5,6 +5,11 @@ require_once __DIR__ . '/admin.php';
 
 function platformDatabase(): PDO
 {
+    if (mysqlConfigured()) {
+        $db = mysqlOpen('platform');
+        mysqlInstallSchema($db);
+        return $db;
+    }
     $path = platformPath();
     if (!is_dir(dirname($path))) throw new RuntimeException('Diretório da plataforma indisponível.');
     $db = new PDO('sqlite:' . $path, null, null, [
@@ -143,8 +148,8 @@ function matchingTenantAccounts(PDO $platform, string $email, string $password, 
     $rows = queryRows($platform, 'SELECT t.*,a.user_id FROM platform_accounts a JOIN tenants t ON t.id=a.tenant_id
         WHERE a.email=? LIMIT 50', [strtolower(trim($email))]);
     foreach ($rows as $tenant) {
-        if (!is_file(tenantDatabasePath($tenant))) continue;
-        $hotel = connectDatabase(tenantDatabasePath($tenant));
+        if (!tenantDatabaseExists($tenant, $platform)) continue;
+        $hotel = tenantDatabase($tenant);
         $user = queryOne($hotel, 'SELECT * FROM users WHERE id=? AND email=? AND active=1', [$tenant['user_id'], strtolower(trim($email))]);
         if (!$user || !password_verify($password, $user['password_hash'])) continue;
         $verified = authenticate($hotel, $email, $password, $remote);
@@ -203,12 +208,12 @@ function activateTenant(array $tenant, ?PDO $platform = null): PDO
 {
     $platform ??= platformDatabase();
     $subscription = tenantSubscription($platform, $tenant['id']);
-    if ($tenant['status'] !== 'active' || ($subscription['status'] ?? '') !== 'active' || !is_file(tenantDatabasePath($tenant))) {
+    if ($tenant['status'] !== 'active' || ($subscription['status'] ?? '') !== 'active' || !tenantDatabaseExists($tenant, $platform)) {
         throw new RuntimeException('Empresa indisponível.');
     }
     $tenant['features'] = $subscription['features'];
     TenantContext::set($tenant);
-    return connectDatabase(tenantDatabasePath($tenant));
+    return tenantDatabase($tenant);
 }
 
 function platformAudit(PDO $db, ?int $actor, string $action, string $target): void
@@ -279,8 +284,9 @@ function provisionTenant(PDO $platform, array $data): array
     $id = bin2hex(random_bytes(16));
     $tenant = null;
     $db = null;
+    $newMysqlTenant = false;
     try {
-        return atomic($platform, function () use ($platform,$data,$name,$id,&$db,&$tenant): array {
+        return atomic($platform, function () use ($platform,$data,$name,$id,&$db,&$tenant,&$newMysqlTenant): array {
             $plan = queryOne($platform, 'SELECT * FROM platform_plans WHERE slug=? AND is_public=1 AND active=1',
                 [is_string($data['plan'] ?? null) ? $data['plan'] : '']);
             if (!$plan) throw new ValidationException('Selecione um plano disponível.');
@@ -294,8 +300,12 @@ function provisionTenant(PDO $platform, array $data): array
             if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
                 throw new RuntimeException('Armazenamento de empresas indisponível.');
             }
-            $db = connectDatabase(tenantDatabasePath($tenant));
-            @chmod(tenantDatabasePath($tenant), 0600);
+            if (mysqlConfigured()) {
+                if (tenantDatabaseExists($tenant, $platform)) throw new RuntimeException('Empresa já existe.');
+                $newMysqlTenant = true;
+            }
+            $db = tenantDatabase($tenant, true);
+            if (!mysqlConfigured()) @chmod(tenantDatabasePath($tenant), 0600);
             $uid = createUser($db, $data, null, true);
             $url = platformPublicUrl($platform);
             executeSql($db, 'UPDATE settings SET program_name=?,public_url=? WHERE id=1', [$name,rtrim($url, '/') . '/']);
@@ -308,11 +318,17 @@ function provisionTenant(PDO $platform, array $data): array
         });
     } catch (Throwable $e) {
         $db = null;
-        if ($tenant) {
+        if ($newMysqlTenant) {
+            try { mysqlRemoveNewTenant($id); } catch (Throwable $cleanup) { error_log('Cashplus: limpeza de cadastro incompleto falhou.'); }
+        }
+        if ($tenant && !mysqlConfigured()) {
             $path = tenantDatabasePath($tenant);
             foreach ([$path,$path . '-wal',$path . '-shm',tenantStoragePath() . '/' . $id . '.key'] as $file) {
                 if (is_file($file)) @unlink($file);
             }
+        } elseif ($newMysqlTenant) {
+            $key = tenantStoragePath() . '/' . $id . '.key';
+            if (is_file($key)) @unlink($key);
         }
         throw $e;
     }

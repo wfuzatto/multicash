@@ -26,8 +26,8 @@ function sessionTenant(PDO $db): ?array
 {
     if (!isset($_SESSION['uid'], $_SESSION['tenant_id']) || (int) ($_SESSION['activity'] ?? 0) <= time() - 7200) return null;
     $tenant = queryOne($db, 'SELECT * FROM tenants WHERE id=?', [$_SESSION['tenant_id']]);
-    if (!$tenant || !is_file(tenantDatabasePath($tenant))) return null;
-    $hotelDb = connectDatabase(tenantDatabasePath($tenant));
+    if (!$tenant || !tenantDatabaseExists($tenant, $db)) return null;
+    $hotelDb = tenantDatabase($tenant);
     return queryOne($hotelDb, 'SELECT id FROM users WHERE id=? AND active=1', [(int) $_SESSION['uid']]) ? $tenant : null;
 }
 
@@ -233,7 +233,7 @@ function platformPost(PDO $db, ?array $admin): never
         if ($action === 'tenant_register') {
             platformRate($db, 'register', $_SERVER['REMOTE_ADDR'] ?? '', 5);
             $tenant = provisionTenant($db, $_POST);
-            $hotel = connectDatabase(tenantDatabasePath($tenant));
+            $hotel = tenantDatabase($tenant);
             $user = queryOne($hotel, 'SELECT id FROM users WHERE role=\'admin\' ORDER BY id LIMIT 1');
             flash('Cadastro recebido. A aprovação do plano está pendente.');
             beginTenantSession($db, $tenant, (int) $user['id']);
@@ -261,8 +261,8 @@ function platformPost(PDO $db, ?array $admin): never
             $choice = $_SESSION['account_choices'][$token] ?? null;
             if (!$choice || (int) ($_SESSION['choice_expires'] ?? 0) < time()) throw new ValidationException('Entre novamente.');
             $tenant = queryOne($db, 'SELECT * FROM tenants WHERE id=?', [$choice['tenant_id']]);
-            if (!$tenant || !is_file(tenantDatabasePath($tenant))) throw new ValidationException('Acesso indisponível.');
-            $hotel = connectDatabase(tenantDatabasePath($tenant));
+            if (!$tenant || !tenantDatabaseExists($tenant, $db)) throw new ValidationException('Acesso indisponível.');
+            $hotel = tenantDatabase($tenant);
             if (!queryOne($hotel, 'SELECT id FROM users WHERE id=? AND active=1', [$choice['user_id']])) {
                 throw new ValidationException('Acesso indisponível.');
             }

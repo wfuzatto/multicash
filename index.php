@@ -9,6 +9,11 @@ header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-sr
 header('Cache-Control: no-store');
 
 try {
+    if (is_file(getenv('CASHPLUS_MAINTENANCE_PATH') ?: __DIR__ . '/storage/maintenance.flag')) {
+        http_response_code(503);
+        header('Retry-After: 120');
+        exit('Cashplus em manutenção. Tente novamente em instantes.');
+    }
     require_once __DIR__ . '/app/admin.php';
     require_once __DIR__ . '/app/api.php';
     require_once __DIR__ . '/app/tenancy.php';
@@ -17,7 +22,7 @@ try {
     $tenant = null;
     if (isset($_GET['tenant'])) {
         $tenant = is_string($_GET['tenant']) ? platformTenant($platform, $_GET['tenant']) : null;
-        if (!$tenant || $tenant['status'] !== 'active' || !is_file(tenantDatabasePath($tenant))) {
+        if (!$tenant || $tenant['status'] !== 'active' || !tenantDatabaseExists($tenant, $platform)) {
             if (isset($_GET['api'])) apiResponse(404, ['error' => 'Empresa indisponível.']);
             http_response_code(404);
             exit('Hotel indisponível.');
@@ -28,7 +33,7 @@ try {
     } elseif (isset($_GET['portal'])) {
         // Existing private links remain valid for the original hotel.
         $tenant = queryOne($platform, "SELECT * FROM tenants WHERE id='legacy' AND status='active'");
-        if (!$tenant || !is_file(tenantDatabasePath($tenant))) {
+        if (!$tenant || !tenantDatabaseExists($tenant, $platform)) {
             if (isset($_GET['api'])) apiResponse(404, ['error' => 'Informe o código do hotel.']);
             http_response_code(404);
             exit('Portal indisponível.');

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/tenant_context.php';
+require_once __DIR__ . '/mysql.php';
 
 date_default_timezone_set('America/Sao_Paulo');
 
@@ -77,6 +78,21 @@ function connectDatabase(?string $path = null): PDO
 
 function atomic(PDO $db, callable $callback): mixed
 {
+    if ($db instanceof CashplusMysql) {
+        // Match the serialized writes provided by SQLite's BEGIN IMMEDIATE.
+        $db->acquire();
+        try {
+            $db->beginTransaction();
+            try {
+                $result = $callback();
+                $db->commit();
+                return $result;
+            } catch (Throwable $e) {
+                if ($db->inTransaction()) $db->rollBack();
+                throw $e;
+            }
+        } finally { $db->release(); }
+    }
     $db->exec('BEGIN IMMEDIATE');
     try {
         $result = $callback();

@@ -1,6 +1,6 @@
 # Cashplus
 
-Este projeto usa PHP 8.2+, PDO SQLite e interface em português brasileiro.
+Este projeto usa PHP 8.2+, PDO MySQL e interface em português brasileiro. SQLite é mantido para instalações legadas e migração.
 
 ## Protocolo de trabalho
 

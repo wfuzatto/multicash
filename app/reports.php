@@ -8,7 +8,7 @@ function hotelMetrics(PDO $db, string $from): array
     $stay = queryOne($db, "SELECT COUNT(*) AS stays,COALESCE(SUM(s.total_cents),0) AS revenue,
         COUNT(DISTINCT s.customer_id) AS customers FROM stays s WHERE $valid", [$from]);
     $visits = queryOne($db, "SELECT COALESCE(SUM(n),0) AS visits,COALESCE(SUM(CASE WHEN n>1 THEN 1 ELSE 0 END),0) AS repeat_count
-        FROM (SELECT s.customer_id,COUNT(DISTINCT s.checkout_date) AS n FROM stays s WHERE $valid GROUP BY s.customer_id)", [$from]);
+        FROM (SELECT s.customer_id,COUNT(DISTINCT s.checkout_date) AS n FROM stays s WHERE $valid GROUP BY s.customer_id) AS visit_counts", [$from]);
     $cash = queryOne($db, "SELECT COALESCE(SUM(CASE WHEN l.kind='credit' THEN l.cents
         WHEN l.kind='reversal' AND original.kind='credit' THEN l.cents ELSE 0 END),0) AS generated,
         COALESCE(SUM(CASE WHEN l.kind='redeem' THEN -l.cents
