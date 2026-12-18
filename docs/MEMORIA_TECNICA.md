@@ -142,3 +142,4 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 
 - O diagnóstico somente de leitura na hospedagem reproduziu o erro SQL 1064 na consulta de cashback. O alias `generated` conflita com uma palavra reservada do MySQL.
 - A consulta usa agora `credit_total` e `redeem_total` e mantém os campos públicos `generated` e `used` no retorno PHP. O teste HTTP MySQL cobre a abertura do dashboard após o login do hotel.
+- O [run 50387436291](https://github.com/wfuzatto/multicash/actions/runs/50387436291) concluiu a validação e a publicação. O [diagnóstico posterior](https://github.com/wfuzatto/multicash/actions/runs/50388618706) renderizou o dashboard dos dois hotéis ativos sem erros e removeu o endpoint temporário.

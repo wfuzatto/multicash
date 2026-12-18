@@ -96,4 +96,4 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 
 - [x] Reproduzir a falha na hospedagem e corrigir o alias SQL reservado na consulta de métricas.
 - [x] Adicionar teste HTTP do dashboard à suíte MySQL.
-- [ ] Confirmar a publicação e o carregamento do dashboard na hospedagem.
+- [x] Confirmar a publicação e o carregamento do dashboard na hospedagem. O [run 50387436291](https://github.com/wfuzatto/multicash/actions/runs/50387436291) publicou a correção e a verificação somente de leitura confirmou o dashboard dos hotéis ativos.
