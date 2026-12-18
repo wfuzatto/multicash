@@ -88,6 +88,7 @@ try {
     if (is_array($p) && ($p['action'] ?? '') === 'verify_master' &&
         is_string($p['email'] ?? null) && is_string($p['login'] ?? null) && is_string($p['nonce'] ?? null)) {
         require_once __DIR__ . '/app/database.php';
+        require_once __DIR__ . '/app/tenancy.php';
         $db = platformDatabase();
         $user = queryOne($db, 'SELECT * FROM platform_users WHERE email=?', [strtolower(trim($p['email']))]);
         $result = ['nonce'=>$p['nonce'],'mysql'=>mysqlConfigured(),'account'=>(bool) $user,
