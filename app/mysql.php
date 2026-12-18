@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/mysql-pinned.php';
+
 // Configuration is kept outside version control. An invalid MySQL configuration
 // must fail closed so the application never silently writes to a different DB.
 function mysqlConfigPath(): string
@@ -13,7 +15,7 @@ function mysqlConfig(): array
     $path = mysqlConfigPath();
     $config = is_file($path) ? require $path : [];
     if (!is_array($config)) throw new RuntimeException('Configuração MySQL inválida.');
-    foreach (['host','port','database','user','password','tls','ca'] as $key) {
+    foreach (['host','port','database','user','password','tls','ca','pin'] as $key) {
         $value = getenv('CASHPLUS_MYSQL_' . strtoupper($key));
         if ($value !== false) $config[$key] = $value;
     }
@@ -54,6 +56,7 @@ final class CashplusMysql extends PDO
 {
     private array $tables;
     private string $lockName;
+    private ?CashplusPinnedMysql $wire = null;
 
     public function __construct(private string $scope, array $config)
     {
@@ -72,6 +75,15 @@ final class CashplusMysql extends PDO
         $this->tables = $schema[$scope === 'platform' ? 'platform' : 'tenant']['tables'];
         $this->lockName = 'cashplus:' . substr(hash('sha256', $name . ':' . $this->prefix), 0, 48);
         $tls = filter_var($config['tls'] ?? !in_array(strtolower($host), ['localhost','127.0.0.1','::1'], true), FILTER_VALIDATE_BOOLEAN);
+        if (!empty($config['pin'])) {
+            if (!$tls) throw new RuntimeException('TLS é obrigatório com impressão digital.');
+            $this->wire = new CashplusPinnedMysql($config);
+            $this->nativeExec("SET time_zone = '+00:00'");
+            $mode = (string) $this->nativeQuery('SELECT @@SESSION.sql_mode')->fetchColumn();
+            $mode = implode(',', array_filter(explode(',', $mode), static fn($v) => $v !== 'ONLY_FULL_GROUP_BY'));
+            $this->nativeExec('SET SESSION sql_mode=' . $this->quote($mode));
+            return;
+        }
         $options = [PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES=>false, PDO::ATTR_TIMEOUT=>8, PDO::MYSQL_ATTR_FOUND_ROWS=>true];
         if ($tls) {
@@ -97,18 +109,35 @@ final class CashplusMysql extends PDO
     private string $prefix;
     public function prefix(): string { return $this->prefix; }
     public function scope(): string { return $this->scope; }
-    public function nativeExec(string $sql): int|false { return parent::exec($sql); }
-    public function nativeQuery(string $sql): PDOStatement|false { return parent::query($sql); }
+    public function nativeExec(string $sql): int|false
+    {
+        if (!$this->wire) return parent::exec($sql);
+        [, , $affected] = $this->wire->query($sql); return $affected;
+    }
+    public function nativeQuery(string $sql): PDOStatement|false
+    {
+        if (!$this->wire) return parent::query($sql);
+        $stmt = new CashplusPinnedStatement($this->wire, $sql); $stmt->execute(); return $stmt;
+    }
+    public function beginTransaction(): bool { return $this->wire ? $this->wire->transaction('START TRANSACTION') : parent::beginTransaction(); }
+    public function commit(): bool { return $this->wire ? $this->wire->transaction('COMMIT') : parent::commit(); }
+    public function rollBack(): bool { return $this->wire ? $this->wire->transaction('ROLLBACK') : parent::rollBack(); }
+    public function inTransaction(): bool { return $this->wire ? $this->wire->inTransaction() : parent::inTransaction(); }
+    public function lastInsertId(?string $name = null): string|false { return $this->wire ? $this->wire->insertId() : parent::lastInsertId($name); }
+    public function quote(string $string, int $type = PDO::PARAM_STR): string|false
+    {
+        return $this->wire ? $this->wire->quote($string) : parent::quote($string, $type);
+    }
 
     public function acquire(): void
     {
-        $q = parent::prepare('SELECT GET_LOCK(?, 15)');
+        $q = $this->wire ? new CashplusPinnedStatement($this->wire, 'SELECT GET_LOCK(?, 15)') : parent::prepare('SELECT GET_LOCK(?, 15)');
         $q->execute([$this->lockName]);
         if ((int) $q->fetchColumn() !== 1) throw new RuntimeException('Banco ocupado. Tente novamente.');
     }
     public function release(): void
     {
-        $q = parent::prepare('SELECT RELEASE_LOCK(?)');
+        $q = $this->wire ? new CashplusPinnedStatement($this->wire, 'SELECT RELEASE_LOCK(?)') : parent::prepare('SELECT RELEASE_LOCK(?)');
         $q->execute([$this->lockName]);
     }
 
@@ -146,14 +175,19 @@ REGEX;
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
-        return parent::prepare($this->translate($query), $options);
+        $sql = $this->translate($query);
+        return $this->wire ? new CashplusPinnedStatement($this->wire, $sql) : parent::prepare($sql, $options);
     }
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
         $sql = $this->translate($query);
+        if ($this->wire) {
+            $stmt = new CashplusPinnedStatement($this->wire, $sql, $fetchMode ?? PDO::FETCH_ASSOC, $fetchModeArgs);
+            $stmt->execute(); return $stmt;
+        }
         return $fetchMode === null ? parent::query($sql) : parent::query($sql, $fetchMode, ...$fetchModeArgs);
     }
-    public function exec(string $statement): int|false { return parent::exec($this->translate($statement)); }
+    public function exec(string $statement): int|false { return $this->nativeExec($this->translate($statement)); }
 }
 
 function mysqlOpen(string $scope): CashplusMysql

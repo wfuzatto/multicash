@@ -19,6 +19,8 @@ Crie a base no MySQL do XAMPP ou no painel da hospedagem. O usuário precisa de 
 
 O comando `bin/mysql-configure.php --stage` recebe um objeto JSON pela entrada padrão com os campos `host`, `port`, `database`, `user`, `password`, `tls` e, opcionalmente, `ca`. Use `--check` para testar sem gravar. Para MySQL local em `127.0.0.1` ou `localhost`, `tls` pode ser falso. Envie a senha por entrada padrão segura. O arquivo protegido `storage/mysql-config.php` não é enviado ao GitHub nem pelo FTP.
 
+Para servidores com certificado MySQL gerado automaticamente, pode-se informar `pin` com a impressão SHA-256 do certificado em hexadecimal. Confirme a impressão com o provedor por um canal confiável. A conexão confere a impressão na própria sessão TLS antes de autenticar. Se o certificado mudar, a configuração precisa ser atualizada. Sem `pin`, a conexão remota valida a cadeia e o nome do servidor pela CA do sistema ou pelo arquivo `ca`.
+
 Após preparar a configuração, execute `C:\xampp\php\php.exe bin/mysql-migrate.php --apply --activate` no ambiente local. A migração copia os bancos SQLite existentes, verifica registros e referências, preserva os arquivos de origem e ativa o MySQL. Faça backup antes de migrar. Na hospedagem, execute o procedimento pelo acesso administrativo seguro disponível. A publicação por GitHub Actions e FTP não substitui a configuração privada do banco.
 
 Sem configuração ativa, instalações antigas continuam em SQLite até a migração explícita. Não reutilize a base de produção nos testes locais.

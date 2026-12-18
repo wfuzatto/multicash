@@ -63,6 +63,30 @@ jobs:
         run: |
           php tests/mysql.php
           php tests/mysql-migration.php
+      - name: Validar TLS com certificado fixado
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/cashplus-tls"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=cashplus-test' \
+            -keyout "$RUNNER_TEMP/cashplus-tls/key.pem" -out "$RUNNER_TEMP/cashplus-tls/cert.pem" >/dev/null 2>&1
+          chmod 644 "$RUNNER_TEMP/cashplus-tls/key.pem" "$RUNNER_TEMP/cashplus-tls/cert.pem"
+          name="cashplus-pinned-${GITHUB_RUN_ID}"
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+          docker run -d --name "$name" -p 3307:3306 \
+            -e MARIADB_ROOT_PASSWORD=cashplus_test_only -e MARIADB_ROOT_HOST=% -e MARIADB_DATABASE=cashplus_test_ci_pin \
+            -v "$RUNNER_TEMP/cashplus-tls:/certs:ro" mariadb:10.11 \
+            --ssl-ca=/certs/cert.pem --ssl-cert=/certs/cert.pem --ssl-key=/certs/key.pem >/dev/null
+          for i in $(seq 1 40); do
+            if docker exec "$name" mariadb-admin ping -h 127.0.0.1 -pcashplus_test_only --silent >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          export CASHPLUS_TEST_MYSQL=1 CASHPLUS_MYSQL_HOST=127.0.0.1 CASHPLUS_MYSQL_PORT=3307
+          export CASHPLUS_MYSQL_DATABASE=cashplus_test_ci_pin CASHPLUS_MYSQL_USER=root CASHPLUS_MYSQL_PASSWORD=cashplus_test_only
+          export CASHPLUS_MYSQL_TLS=1
+          export CASHPLUS_MYSQL_PIN=$(openssl x509 -in "$RUNNER_TEMP/cashplus-tls/cert.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
+          php tests/mysql-pin.php
+          php tests/mysql.php
+          php tests/mysql-migration.php
 
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

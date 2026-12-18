@@ -127,3 +127,5 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A configuração privada fica em `storage/mysql-config.php`. O FTP preserva `storage/` e o Git ignora seus dados. A migração verifica contagens, resumos dos registros e referências, mantendo os arquivos SQLite de origem.
 - Testes em MariaDB 10.4 no XAMPP validaram login HTTP, aprovação, isolamento, cashback, avaliações, métricas e migração com legado. O workflow passou a testar também em MariaDB 10.11.
 - O XAMPP é o ambiente de desenvolvimento e testes. A publicação segue pelo GitHub Actions e FTP. A conexão de produção depende de validar o TLS e o nome da base na hospedagem.
+
+- O diagnóstico da hospedagem identificou certificado MySQL 5.7 gerado automaticamente, sem o nome do servidor. Adicionado suporte a TLS com impressão SHA-256 fixada na própria sessão e testes de rejeição de certificado incorreto. A impressão deve ser confirmada com o provedor por canal independente.

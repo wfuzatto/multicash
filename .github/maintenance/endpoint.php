@@ -43,7 +43,7 @@ function publicMysqlCertificate(): array {
         $info = $cert ? openssl_x509_parse($cert) : false;
         if (!$info) return ['handshake'=>'certificate_unavailable'];
         return ['handshake'=>'tls_available','subject'=>$info['subject']['CN'] ?? '',
-            'issuer'=>$info['issuer']['CN'] ?? '', 'san'=>$info['extensions']['subjectAltName'] ?? '',
+            'issuer'=>$info['issuer']['CN'] ?? '', 'fingerprint'=>openssl_x509_fingerprint($cert, 'sha256'), 'san'=>$info['extensions']['subjectAltName'] ?? '',
             'expires'=>gmdate('Y-m-d', (int) ($info['validTo_time_t'] ?? 0))];
     } finally { fclose($s); }
 }
@@ -94,6 +94,8 @@ try {
         if (!in_array('mysql', PDO::getAvailableDrivers(), true)) throw new RuntimeException('driver mysql unavailable');
         $config = ['host'=>'multicash.mysql.dbaas.com.br','port'=>3306,'database'=>$p['database'],
             'user'=>$p['user'],'password'=>$p['password'],'tls'=>true,'enabled'=>false];
+        if (isset($p['pin']) && is_string($p['pin']) && preg_match('/^[a-f0-9]{64}$/D', $p['pin'])) $config['pin'] = $p['pin'];
+        if ($p['action'] === 'apply' && empty($config['pin'])) throw new RuntimeException('Impressão digital obrigatória.');
         $db = new CashplusMysql('platform', $config);
         $db->nativeQuery('SELECT 1')->fetchColumn();
         $result['connection'] = 'connected';
