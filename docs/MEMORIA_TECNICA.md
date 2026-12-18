@@ -129,3 +129,11 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - O XAMPP é o ambiente de desenvolvimento e testes. A publicação segue pelo GitHub Actions e FTP. A conexão de produção depende de validar o TLS e o nome da base na hospedagem.
 
 - O diagnóstico da hospedagem identificou certificado MySQL 5.7 gerado automaticamente, sem o nome do servidor. Adicionado suporte a TLS com impressão SHA-256 fixada na própria sessão e testes de rejeição de certificado incorreto. A impressão deve ser confirmada com o provedor por canal independente.
+
+## Ativação do MySQL na Locaweb
+
+- A conexão autenticada à base `multicash` foi validada pela hospedagem. O certificado do MySQL é gerado automaticamente e não contém o hostname.
+- A impressão SHA-256 foi obtida na primeira conexão à hospedagem e fixada na configuração privada. A sessão TLS confere essa impressão antes da autenticação. A origem da impressão ainda deve ser confirmada com o provedor por canal independente.
+- A migração concluiu a cópia verificada da plataforma. Os arquivos SQLite originais foram preservados. O sistema passou a usar MySQL, com 11 tabelas Cashplus na base neste momento.
+- A consulta ao mesmo registro e a verificação da senha do administrador master foram aprovadas em produção. A página de login respondeu HTTP 200. A configuração privada respondeu HTTP 403.
+- Os testes locais e do GitHub Actions passaram em MySQL/MariaDB com TLS e impressão fixada. O endereço público ainda usa HTTP. É necessário configurar HTTPS válido antes de enviar credenciais pelo navegador.

@@ -88,4 +88,6 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 
 - [x] Diagnosticar o acesso ao MySQL informado e conferir a autenticação na base central atualmente utilizada.
 - [x] Implementar e testar persistência MySQL, isolamento multitenant e migração dos dados SQLite.
-- [ ] Validar a conexão TLS com o MySQL da Locaweb e ativar a migração em produção após conferir o nome da base.
+- [x] Validar a conexão TLS com o MySQL da Locaweb e ativar a migração na base `multicash`.
+- [x] Conferir o acesso do administrador master na base migrada.
+- [ ] Confirmar a impressão digital do certificado MySQL com o provedor por canal independente.
