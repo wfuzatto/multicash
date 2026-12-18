@@ -118,6 +118,10 @@ try {
                 } catch (Throwable $e) {
                     if (!mysqlConfigured()) { @unlink(mysqlConfigPath()); @unlink(__DIR__ . '/storage/.maint-' . OP . '.done'); }
                     $result['migration'] = 'failed_' . failureCategory($e);
+                    $result['detail'] = ['type'=>get_class($e),'code'=>$e instanceof PDOException ? (int) ($e->errorInfo[1] ?? 0) : 0,
+                        'file'=>basename($e->getFile()),'line'=>$e->getLine(),
+                        'trace'=>array_map(static fn($f)=>[basename($f['file'] ?? ''),$f['line'] ?? 0,$f['function'] ?? ''],
+                            array_slice($e->getTrace(),0,12))];
                 }
             }
         }
