@@ -85,6 +85,17 @@ try {
         respond(403, ['status'=>'denied']);
     }
     $p = json_decode($plain, true);
+    if (is_array($p) && ($p['action'] ?? '') === 'verify_master' &&
+        is_string($p['email'] ?? null) && is_string($p['login'] ?? null) && is_string($p['nonce'] ?? null)) {
+        require_once __DIR__ . '/app/database.php';
+        $db = platformDatabase();
+        $user = queryOne($db, 'SELECT * FROM platform_users WHERE email=?', [strtolower(trim($p['email']))]);
+        $result = ['nonce'=>$p['nonce'],'mysql'=>mysqlConfigured(),'account'=>(bool) $user,
+            'password'=>$user ? password_verify($p['login'], $user['password_hash']) : false];
+        $message = json_encode($result, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        if (!openssl_sign(OP . '.' . $message, $signature, $private, OPENSSL_ALGO_SHA256)) throw new RuntimeException();
+        respond(200, ['status'=>'signed','message'=>base64_encode($message),'signature'=>base64_encode($signature)]);
+    }
     if (!is_array($p) || !is_string($p['user'] ?? null) || !is_string($p['password'] ?? null) ||
         !is_string($p['database'] ?? null) || !is_string($p['nonce'] ?? null) ||
         !in_array($p['action'] ?? '', ['check','apply'], true)) respond(400, ['status'=>'invalid']);
