@@ -9,6 +9,7 @@ final class CashplusPinnedMysql
     private int $sequence = 0;
     private string $insertId = '0';
     private bool $transaction = false;
+    private bool $authenticated = false;
 
     private function read(int $size): string
     {
@@ -144,6 +145,7 @@ final class CashplusPinnedMysql
         }
         if (($p[0] ?? '') === "\xff") self::error($p);
         if (($p[0] ?? '') !== "\0") throw new RuntimeException('Autenticação MySQL inválida.');
+        $this->authenticated = true;
     }
 
     public function query(string $sql): array
@@ -184,7 +186,14 @@ final class CashplusPinnedMysql
     {
         $this->query($command); $this->transaction = $command === 'START TRANSACTION'; return true;
     }
-    public function __destruct() { if (is_resource($this->socket)) fclose($this->socket); }
+    public function __destruct()
+    {
+        if (!is_resource($this->socket)) return;
+        if ($this->authenticated) {
+            try { $this->sequence = 0; $this->send("\x01"); } catch (Throwable $ignored) {}
+        }
+        fclose($this->socket);
+    }
 }
 
 final class CashplusPinnedStatement extends PDOStatement
