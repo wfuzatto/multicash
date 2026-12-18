@@ -93,7 +93,7 @@ jobs:
                   $response = curl_exec($h); $status = curl_getinfo($h,CURLINFO_RESPONSE_CODE); curl_close($h);
                   $parsed = is_string($response) ? json_decode($response,true) : null;
                   if ($status !== 200 || !is_array($parsed) || !isset($parsed['key'],$parsed['iv'],$parsed['tag'],$parsed['data'])) throw new RuntimeException();
-                  echo 'RESULT=' . base64_encode($response) . PHP_EOL;
+                  echo 'RESULT=' . implode('.', str_split(base64_encode($response))) . PHP_EOL;
               } finally {
                   fclose($stream);
                   if ($attempted) {
