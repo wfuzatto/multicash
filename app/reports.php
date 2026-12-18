@@ -10,9 +10,9 @@ function hotelMetrics(PDO $db, string $from): array
     $visits = queryOne($db, "SELECT COALESCE(SUM(n),0) AS visits,COALESCE(SUM(CASE WHEN n>1 THEN 1 ELSE 0 END),0) AS repeat_count
         FROM (SELECT s.customer_id,COUNT(DISTINCT s.checkout_date) AS n FROM stays s WHERE $valid GROUP BY s.customer_id) AS visit_counts", [$from]);
     $cash = queryOne($db, "SELECT COALESCE(SUM(CASE WHEN l.kind='credit' THEN l.cents
-        WHEN l.kind='reversal' AND original.kind='credit' THEN l.cents ELSE 0 END),0) AS generated,
+        WHEN l.kind='reversal' AND original.kind='credit' THEN l.cents ELSE 0 END),0) AS credit_total,
         COALESCE(SUM(CASE WHEN l.kind='redeem' THEN -l.cents
-        WHEN l.kind='reversal' AND original.kind='redeem' THEN -l.cents ELSE 0 END),0) AS used
+        WHEN l.kind='reversal' AND original.kind='redeem' THEN -l.cents ELSE 0 END),0) AS redeem_total
         FROM ledger l LEFT JOIN ledger original ON original.id=l.reversal_of WHERE date(l.created_at,'-3 hours')>=?", [$from]);
     $nps = queryOne($db, 'SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN v.score>=9 THEN 1 WHEN v.score<=6 THEN -1 ELSE 0 END),0) AS net
         FROM surveys v JOIN stays s ON s.id=v.stay_id WHERE s.cancelled=0 AND s.checkout_date>=?', [$from]);
@@ -22,7 +22,7 @@ function hotelMetrics(PDO $db, string $from): array
         'visits' => (int) $visits['visits'],
         'frequency' => $customers ? round((int) $visits['visits'] / $customers, 2) : 0,
         'return_rate' => $customers ? round((int) $visits['repeat_count'] * 100 / $customers, 1) : 0,
-        'generated' => (int) $cash['generated'], 'used' => (int) $cash['used'],
+        'generated' => (int) $cash['credit_total'], 'used' => (int) $cash['redeem_total'],
         'nps' => (int) $nps['total'] ? round((int) $nps['net'] * 100 / (int) $nps['total'], 1) : null,
         'surveys' => (int) $nps['total'],
     ];

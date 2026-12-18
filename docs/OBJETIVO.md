@@ -91,3 +91,9 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 - [x] Validar a conexão TLS com o MySQL da Locaweb e ativar a migração na base `multicash`.
 - [x] Conferir o acesso do administrador master na base migrada.
 - [ ] Confirmar a impressão digital do certificado MySQL com o provedor por canal independente.
+
+## Dashboard do hotel em MySQL
+
+- [x] Reproduzir a falha na hospedagem e corrigir o alias SQL reservado na consulta de métricas.
+- [x] Adicionar teste HTTP do dashboard à suíte MySQL.
+- [ ] Confirmar a publicação e o carregamento do dashboard na hospedagem.

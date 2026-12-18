@@ -137,3 +137,8 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A migração concluiu a cópia verificada da plataforma. Os arquivos SQLite originais foram preservados. O sistema passou a usar MySQL, com 11 tabelas Cashplus na base neste momento.
 - A consulta ao mesmo registro e a verificação da senha do administrador master foram aprovadas em produção. A página de login respondeu HTTP 200. A configuração privada respondeu HTTP 403.
 - Os testes locais e do GitHub Actions passaram em MySQL/MariaDB com TLS e impressão fixada. O endereço público ainda usa HTTP. É necessário configurar HTTPS válido antes de enviar credenciais pelo navegador.
+
+## Correção do dashboard MySQL em 18/12/2026
+
+- O diagnóstico somente de leitura na hospedagem reproduziu o erro SQL 1064 na consulta de cashback. O alias `generated` conflita com uma palavra reservada do MySQL.
+- A consulta usa agora `credit_total` e `redeem_total` e mantém os campos públicos `generated` e `used` no retorno PHP. O teste HTTP MySQL cobre a abertura do dashboard após o login do hotel.

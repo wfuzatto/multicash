@@ -100,6 +100,9 @@ try {
     [$status] = $request('?page=login', $cookie, ['action'=>'tenant_login','csrf'=>$m[1],
         'email'=>'a@example.com','password'=>'senha-hotel-teste']);
     $ok($status === 303, 'Login HTTP de empresa falhou.');
+    [$status,$html] = $request('?page=dashboard', $cookie);
+    $ok($status === 200 && str_contains($html, 'Movimentações recentes') &&
+        str_contains($html, 'Faturamento por mês'), 'Dashboard HTTP MySQL falhou.');
     [$status,$html] = $request('?tenant=' . $a['slug'] . '&page=customers', $cookie);
     $ok($status === 200 && str_contains($html, 'Cliente A'), 'Consulta HTTP de clientes falhou.');
     echo "MySQL, $checks verificações aprovadas.\n";

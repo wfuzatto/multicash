@@ -168,3 +168,7 @@ A instalação MySQL usa tabelas com prefixos independentes por hotel e um regis
 ## Acesso master em produção
 
 O acesso da plataforma fica em `?page=platform_login` e utiliza e-mail e senha. Use uma conexão HTTPS com certificado válido para entrar em produção. O endereço temporário informado ainda apresenta problema de certificado, que deve ser corrigido antes de transmitir credenciais.
+
+## Acesso ao painel
+
+O endereço definitivo da administração é [https://multicash.inf.br/?page=platform_login](https://multicash.inf.br/?page=platform_login). Use HTTPS também no acesso dos hotéis. Se o login funcionar e o dashboard mostrar uma falha, consulte o log PHP da hospedagem antes de redefinir a senha.
