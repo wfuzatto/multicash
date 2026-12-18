@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths-ignore:
       - 'docs/**'
+      - '.github/maintenance/**'
+      - '.github/workflows/master-maintenance.yml'
       - '.github/workflows/diagnose-ftp.yml'
       - '.github/workflows/publish.yml'
       - '.github/scripts/diagnose-ftp.php'

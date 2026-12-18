@@ -38,6 +38,18 @@ function mysqlTenantId(string $id): string
     return $id;
 }
 
+function mysqlSystemCa(): ?string
+{
+    $locations = function_exists('openssl_get_cert_locations') ? openssl_get_cert_locations() : [];
+    foreach ([ini_get('openssl.cafile'), ini_get('curl.cainfo'), $locations['ini_cafile'] ?? '',
+        $locations['default_cert_file'] ?? '', '/etc/ssl/certs/ca-certificates.crt',
+        '/etc/pki/tls/certs/ca-bundle.crt', '/etc/ssl/cert.pem',
+        'C:/xampp/apache/bin/curl-ca-bundle.crt', 'C:/xampp/php/extras/ssl/cacert.pem'] as $path) {
+        if (is_string($path) && $path !== '' && is_file($path) && is_readable($path)) return $path;
+    }
+    return null;
+}
+
 final class CashplusMysql extends PDO
 {
     private array $tables;
@@ -64,11 +76,9 @@ final class CashplusMysql extends PDO
             PDO::ATTR_EMULATE_PREPARES=>false, PDO::ATTR_TIMEOUT=>8, PDO::MYSQL_ATTR_FOUND_ROWS=>true];
         if ($tls) {
             $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
-            $ca = (string) ($config['ca'] ?? '');
-            if ($ca !== '') {
-                if (!is_readable($ca)) throw new RuntimeException('Certificado CA do MySQL indisponível.');
-                $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
-            }
+            $ca = (string) ($config['ca'] ?? '') ?: mysqlSystemCa();
+            if (!$ca || !is_file($ca) || !is_readable($ca)) throw new RuntimeException('Certificado CA do MySQL indisponível.');
+            $options[PDO::MYSQL_ATTR_SSL_CA] = $ca;
         } elseif (!in_array(strtolower($host), ['localhost','127.0.0.1','::1'], true)) {
             throw new RuntimeException('TLS é obrigatório para MySQL remoto.');
         }
