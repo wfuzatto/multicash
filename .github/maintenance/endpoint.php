@@ -112,6 +112,7 @@ try {
                 fclose($lock);
                 try {
                     mysqlWriteConfig($config);
+                    require_once __DIR__ . '/app/mysql-migration.php';
                     $counts = migrateCashplusToMysql(true);
                     $result['migration'] = 'activated';
                     $result['scopes'] = count($counts);
