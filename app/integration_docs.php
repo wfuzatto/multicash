@@ -27,6 +27,11 @@ function renderIntegrationDocs(PDO $platform): void
     echo '<p>Se o servidor não aceitar caminhos após PHP, use <code>api.php?action=customer</code> e substitua a ação.</p>' .
         '<p>Respostas usam JSON. 401 indica token inválido, 403 indica permissão ou plano insuficiente, 422 indica dados inválidos ou conflito. ' .
         'Em falhas transitórias, repita a mesma referência com os mesmos dados.</p></section>';
+    echo '<section class="panel"><h2>Validar antes de enviar</h2><p>Use <code>POST /api.php/validate</code> ou a ferramenta ' .
+        '<code>cashplus_validate</code> com as permissões <code>integration:validate</code> e da operação. ' .
+        'A validação verifica a estrutura do JSON sem gravar dados. Regras de negócio, saldos e registros existentes ' .
+        'são verificados na operação real.</p><p>Uma resposta com <code>valid: false</code> traz a lista de erros. ' .
+        'O retorno <code>valid: true</code> confirma apenas a estrutura.</p></section>';
     echo '<section class="panel"><h2>Exemplo com curl</h2><pre><code>' . e('curl --request POST "' . $base . '/api.php/customer" \\' . "\n" .
         '  --header "Authorization: Bearer $CASHPLUS_TOKEN" \\' . "\n" .
         '  --header "Content-Type: application/json" \\' . "\n" .
@@ -36,11 +41,12 @@ function renderIntegrationDocs(PDO $platform): void
         'Configure o mesmo cabeçalho Bearer no cliente MCP. A versão suportada é 2025-11-25, com negociação das versões 2025-06-18 e 2025-03-26. ' .
         'O servidor oferece initialize, tools/list e tools/call em respostas JSON, sem fluxo SSE ou sessão persistente.</p>' .
         '<p>As ferramentas <code>cashplus_customer</code>, <code>cashplus_reservation</code>, <code>cashplus_checkout</code>, ' .
-        '<code>cashplus_review</code>, <code>cashplus_balance</code> e <code>cashplus_redeem</code> respeitam as permissões do token. ' .
+        '<code>cashplus_review</code>, <code>cashplus_balance</code>, <code>cashplus_redeem</code> e <code>cashplus_validate</code> respeitam as permissões do token. ' .
         'Clientes que exigem OAuth automático precisam de um adaptador compatível com Bearer fixo.</p></section>';
     $handoff = "Integre o Desbravador ao Cashplus por HTTPS.\n" .
         "Documentação: $base/?page=integration_docs\nREST: $base/api.php/customer e $base/api.php/checkout\n" .
         "MCP opcional: $base/mcp.php\nAutenticação: Authorization: Bearer <TOKEN_DO_HOTEL> (guardar como segredo).\n" .
+        "0. Em homologação, use validate com action e payload para conferir a estrutura sem gravar dados. Solicite a permissão integration:validate e a da operação.\n" .
         "1. Identifique o hóspede por external_id estável e envie name e contatos disponíveis em customer. Guarde customer_id retornado.\n" .
         "2. Ao confirmar o checkout, envie status=checked_out, stay_id único e estável, customer_id, total_cents, stay_type e checkout_date.\n" .
         "3. Reenvie a mesma referência e os mesmos dados após falhas transitórias. Trate 401, 403 e 422 sem repetir indefinidamente.\n" .
