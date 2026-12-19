@@ -34,6 +34,8 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Continuidade | O banco existente é incorporado como hotel `principal` sem mover dados ou invalidar os links e integrações legados. Solicitações comerciais existentes são copiadas para a administração central. |
 | Cadastro público de clientes | Permitir que o cliente escolha um hotel ativo ou use seu link direto, registre seus dados e autorize cada canal separadamente, sem alterar cadastros existentes. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |
+| Integrações externas | Disponibilizar REST e MCP com tokens independentes por hotel e plataforma, escopos, revogação, documentação pública e roteiro de integração Desbravador. |
+| Divisão visual dos cadastros | Exibir Hotel e Cliente em cartões de navegação responsivos nas telas públicas de cadastro. |
 | Espelho e publicação | Manter o código e a documentação sincronizados em [wfuzatto/multicash](https://github.com/wfuzatto/multicash) e publicar alterações validadas na Locaweb por FTP, com credenciais armazenadas nos Secrets do GitHub. |
 
 ## Limites de implantação
