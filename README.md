@@ -51,6 +51,14 @@ Ambientes anteriores mantêm acesso integral como plano legado. E-mails novos s�
 
 ## Uso diário
 
+### Cadastro de hotéis e clientes
+
+Em `?page=register`, o responsável cadastra o hotel, escolhe o plano e aguarda a aprovação da plataforma. O acesso da equipe fica em `?page=login`.
+
+Em `?page=customer_register`, o cliente escolhe um hotel ativo e informa nome, e-mail e, se desejar, WhatsApp. O cadastro exige concordância e permite autorizar cada canal separadamente. Em **Clientes**, a equipe também pode copiar o link de cadastro direto do hotel.
+
+O cadastro público não altera registros existentes com o mesmo e-mail e não concede saldo. Para consultar uma carteira existente, o cliente solicita à equipe do hotel o link privado do portal. O cadastro público não verifica a posse do e-mail ou telefone.
+
 A apresentação pública está na raiz do site. O login da equipe fica em `?page=login`. O formulário de demonstração registra nome, hotel, e-mail e telefone opcional após autorização de contato. O administrador da plataforma consulta, marca ou exclui esses pedidos.
 
 - Em Clientes, pesquise por nome, CPF, e-mail ou identificador do PMS. Só o nome é obrigatório no cadastro manual. Registre a autorização de cada canal quando obtida.
