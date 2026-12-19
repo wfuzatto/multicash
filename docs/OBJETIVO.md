@@ -67,7 +67,7 @@ A entrega usa PHP e MySQL com registro central e tabelas isoladas por hotel. O X
 ## Página única de acesso
 
 - [x] Unificar login e cadastros de hotel e cliente, com seleção de hotel na mesma página. Validado por testes HTTP e troca de abas no navegador local.
-- [ ] Confirmar a publicação e a troca de abas na hospedagem.
+- [x] Confirmar a publicação e a troca de abas na hospedagem. O [run 50437496841](https://github.com/wfuzatto/multicash/actions/runs/50437496841) concluiu a publicação por FTP. O acesso, o formulário de hotel e o cadastro de cliente foram conferidos na página pública.
 
 ## Estado da publicação
 
