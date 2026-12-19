@@ -202,6 +202,21 @@ try {
     verifyMulti($status === 401 || $status === 403, 'Chave A autenticou B.');
     [$status,$html] = multiHttp('?page=register', $guest);
     verifyMulti($status === 200 && str_contains($html, 'm-register-cards') && str_contains($html, 'aria-current="page"'), 'Cartões de cadastro ausentes.');
+    foreach (['login'=>'login', 'register'=>'hotel', 'customer_register'=>'customer'] as $page => $active) {
+        [$status,$html] = multiHttp('?page=' . $page, $guest);
+        verifyMulti($status === 200 && str_contains($html, 'id="public-auth"') &&
+            str_contains($html, 'assets/public-auth.js'), 'Página de acesso unificada ausente.');
+        foreach (['login','hotel','customer'] as $pane) {
+            $expected = 'data-auth-pane="' . $pane . '"' . ($pane === $active ? '>' : ' hidden>');
+            verifyMulti(str_contains($html, $expected), 'Visibilidade incorreta do formulário ' . $pane . '.');
+        }
+        foreach (['tenant_login','tenant_register','customer_self_register'] as $action) {
+            verifyMulti(str_contains($html, 'name="action" value="' . $action . '"'), 'Formulário ausente: ' . $action);
+        }
+    }
+    [$status,$script] = multiHttp('assets/public-auth.js', $guest);
+    verifyMulti($status === 200 && str_contains($script, 'history.pushState') && str_contains($script, 'data-change-hotel'),
+        'JavaScript do acesso unificado indisponível.');
     [$status,$html] = multiHttp('?page=login', $cookieB);
     [$status] = multiHttp('?page=login', $cookieB, ['action'=>'tenant_login','csrf'=>multiCsrf($html),
         'email'=>'admin-b@example.com','password'=>'senha-segura-123']);

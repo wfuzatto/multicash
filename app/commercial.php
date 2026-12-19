@@ -54,16 +54,6 @@ function publicFooter(): void
         '<a href="?page=platform_login">Administração da plataforma</a></div></footer>';
 }
 
-function registrationCards(?string $active = null): void
-{
-    echo '<nav class="m-register-cards" aria-label="Tipo de cadastro">';
-    foreach (['hotel'=>['?page=register','Hotel'], 'customer'=>['?page=customer_register','Cliente']] as $key => [$url,$label]) {
-        echo '<a class="m-register-card' . ($active === $key ? ' is-active' : '') . '" href="' . e($url) . '"' .
-            ($active === $key ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
-    }
-    echo '</nav>';
-}
-
 function publicIcon(string $name): string
 {
     $paths = [

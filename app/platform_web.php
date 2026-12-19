@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/tenancy.php';
 require_once __DIR__ . '/controller.php';
 require_once __DIR__ . '/integration_docs.php';
+require_once __DIR__ . '/public_auth.php';
 
 function platformGo(string $page): never
 {
@@ -32,51 +33,34 @@ function sessionTenant(PDO $db): ?array
     return queryOne($hotelDb, 'SELECT id FROM users WHERE id=? AND active=1', [(int) $_SESSION['uid']]) ? $tenant : null;
 }
 
-function renderPlatformAuth(string $page, ?array $notice, bool $setupAvailable = false, bool $needsToken = false,
-    array $plans = []): void
+function renderPlatformAuth(PDO $db, string $page, ?array $notice, bool $setupAvailable = false, bool $needsToken = false): void
 {
-    $register = $page === 'register';
-    $platform = in_array($page, ['platform_login','platform_setup'], true);
+    if ($page === 'login' || $page === 'register') {
+        renderPublicAuth($db, $page === 'register' ? 'hotel' : 'login', $notice);
+        return;
+    }
     $setup = $page === 'platform_setup';
-    publicHead($register ? 'Cadastrar hotel' : ($platform ? 'Administração da plataforma' : 'Entrar'));
+    publicHead('Administração da plataforma');
     echo '<body class="public-site">';
     publicHeader();
     echo '<main class="m-auth"><div class="m-container m-auth-grid"><section class="m-auth-intro">' .
-        '<p class="m-eyebrow">' . ($platform ? 'Plataforma' : 'Cashplus para hotéis') . '</p><h2>' .
-        ($register ? 'Crie o programa do seu hotel.' : ($platform ? 'Administração da plataforma.' : 'Acesse o painel do seu hotel.')) .
-        '</h2><p>' . ($register ? 'Cada hotel recebe um ambiente próprio para clientes, regras e integrações.' :
-        'Use as credenciais do seu ambiente para continuar.') .
+        '<p class="m-eyebrow">Plataforma</p><h2>Administração da plataforma.</h2><p>' .
+        'Use as credenciais do seu ambiente para continuar.' .
         '</p><a href="?page=home">← Voltar à apresentação</a></section><section class="m-auth-card">';
     flashView($notice);
-    if ($register) registrationCards('hotel');
     if ($setup && !$setupAvailable) {
         echo '<h1>Configuração inicial</h1><p>Configure o administrador pelo comando no servidor.</p>';
     } else {
-        echo '<h1>' . ($register ? 'Cadastrar hotel' : ($setup ? 'Configurar administrador' :
-            ($platform ? 'Entrar na plataforma' : 'Entrar no painel'))) . '</h1>';
-        formStart($register ? 'tenant_register' : ($setup ? 'platform_setup' : ($platform ? 'platform_login' : 'tenant_login')), $page);
+        echo '<h1>' . ($setup ? 'Configurar administrador' : 'Entrar na plataforma') . '</h1>';
+        formStart($setup ? 'platform_setup' : 'platform_login', $page);
         if ($setup && $needsToken) field('setup_token', 'Token de configuração', '', 'password', ['required'=>true,'autocomplete'=>'off']);
-        if ($register) field('hotel', 'Nome do hotel', '', 'text', ['required'=>true,'maxlength'=>100,'autocomplete'=>'organization']);
-        if ($register || $setup) field('name', 'Nome do administrador', '', 'text', ['required'=>true,'maxlength'=>120,'autocomplete'=>'name']);
-        if ($register) {
-            $options = [''=>'Selecione um plano'];
-            foreach ($plans as $plan) $options[$plan['slug']] = $plan['title'] . ' · ' .
-                ($plan['price_cents'] === null ? 'Sob consulta' : brMoney((int) $plan['price_cents']) . '/mês');
-            $selected = is_string($_GET['plan'] ?? null) ? $_GET['plan'] : '';
-            selectField('plan', 'Plano desejado', $options, $selected, ['required'=>true]);
-            echo '<p class="muted">Seu acesso será liberado após a aprovação do plano pela equipe Cashplus.</p>';
-        }
+        if ($setup) field('name', 'Nome do administrador', '', 'text', ['required'=>true,'maxlength'=>120,'autocomplete'=>'name']);
         field('email', 'E-mail', '', 'email', ['required'=>true,'autocomplete'=>'username','maxlength'=>254]);
-        field('password', 'Senha', '', 'password', ['required'=>true,'autocomplete'=>($register || $setup) ? 'new-password' : 'current-password',
-            'minlength'=>($register || $setup) ? 12 : null]);
-        if ($register || $setup) field('confirm', 'Confirme a senha', '', 'password', ['required'=>true,'autocomplete'=>'new-password','minlength'=>12]);
-        button($register ? 'Enviar cadastro' : ($setup ? 'Criar administrador' : 'Entrar'));
+        field('password', 'Senha', '', 'password', ['required'=>true,'autocomplete'=>$setup ? 'new-password' : 'current-password',
+            'minlength'=>$setup ? 12 : null]);
+        if ($setup) field('confirm', 'Confirme a senha', '', 'password', ['required'=>true,'autocomplete'=>'new-password','minlength'=>12]);
+        button($setup ? 'Criar administrador' : 'Entrar');
         formEnd();
-        if ($register) echo '<p>Já tem acesso? <a href="?page=login">Entrar</a></p>';
-        elseif (!$platform) {
-            echo '<p class="muted">Novo cadastro</p>';
-            registrationCards();
-        }
     }
     echo '</section></div></main>';
     publicFooter();
@@ -372,7 +356,7 @@ function runPlatform(PDO $db): void
         return;
     }
     if ($page === 'customer_register') {
-        renderCustomerHotelSelection($db, $notice);
+        renderPublicAuth($db, 'customer', $notice);
         return;
     }
     if ($page === 'account_status') {
@@ -395,11 +379,11 @@ function runPlatform(PDO $db): void
         if (queryOne($db, 'SELECT id FROM platform_users LIMIT 1')) platformGo('platform_login');
         $local = localSetupAllowed($_SERVER);
         $remote = !$local && remoteSetupAvailable($_SERVER);
-        renderPlatformAuth($page, $notice, $local || $remote, $remote);
+        renderPlatformAuth($db, $page, $notice, $local || $remote, $remote);
         return;
     }
     if (in_array($page, ['register','login','platform_login'], true)) {
-        renderPlatformAuth($page, $notice, false, false, $page === 'register' ? publicPlans($db) : []);
+        renderPlatformAuth($db, $page, $notice);
         return;
     }
     $tenant = sessionTenant($db);
