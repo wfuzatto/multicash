@@ -95,6 +95,13 @@ function renderCustomers(PDO $db): void
     linkButton('customer', 'Cadastrar cliente');
     echo '<form method="get" class="search"><input type="hidden" name="page" value="customers"><input name="q" aria-label="Pesquisar clientes" placeholder="Nome, CPF ou e-mail" value="' .
         e(is_string($_GET['q'] ?? null) ? $_GET['q'] : '') . '"><button class="secondary">Pesquisar</button></form></div>';
+    if ($tenant = TenantContext::get()) {
+        $settings = queryOne($db, 'SELECT public_url FROM settings WHERE id=1');
+        $url = rtrim($settings['public_url'], '/') . '/' . customerRegistrationPath($tenant['slug']);
+        echo '<section class="panel"><h2>Cadastro pelo cliente</h2><p class="muted">Compartilhe este link para o cliente se cadastrar neste hotel.</p>';
+        field('customer_registration_link', 'Link de cadastro', $url, 'text', ['readonly'=>true]);
+        echo '<p><a href="' . e(customerRegistrationPath($tenant['slug'])) . '" target="_blank" rel="noopener noreferrer">Abrir cadastro</a></p></section>';
+    }
     $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 120) : '';
     $p = max(1, min(100000, (int) (is_scalar($_GET['p'] ?? null) ? $_GET['p'] : 1)));
     $like = '%' . $q . '%';

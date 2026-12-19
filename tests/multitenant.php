@@ -94,6 +94,7 @@ try {
     verifyMulti($status === 200, 'API legada não foi migrada.');
     [$status,$html] = multiHttp('?page=login', $cookieA);
     verifyMulti($status === 200 && !str_contains($html, 'Código do hotel') && str_contains($html, 'name="email"'), 'Login ainda pede código.');
+    verifyMulti(str_contains($html, '?page=register') && str_contains($html, '?page=customer_register'), 'Links de cadastro ausentes.');
     [$status,$body,$headers] = multiHttp('?page=login', $cookieA, ['action'=>'tenant_login','csrf'=>multiCsrf($html),
         'email'=>'admin-a@example.com','password'=>'senha-segura-123']);
     verifyMulti($status === 303 && str_contains($headers, 'page=account_status'), 'Login pendente não mostra status.');
@@ -130,6 +131,36 @@ try {
     $customerA = (new Loyalty($dbA, 1))->saveCustomer(['name'=>'Cliente A']);
     $tokenA = queryOne($dbA, 'SELECT portal_token FROM customers WHERE id=?', [$customerA])['portal_token'];
     $dbB = activateTenant($b, $platform);
+    $guest = '';
+    [$status,$html] = multiHttp('?page=customer_register', $guest);
+    verifyMulti($status === 200 && str_contains($html, $a['slug']) && str_contains($html, $b['slug']) &&
+        !str_contains($html, 'Hotel Novo'), 'Seleção de hotéis indisponível.');
+    $registrationA = '?tenant=' . $a['slug'] . '&page=customer_register';
+    $registrationB = '?tenant=' . $b['slug'] . '&page=customer_register';
+    [$status,$html] = multiHttp($registrationA, $guest);
+    verifyMulti($status === 200 && str_contains($html, 'Hotel Águas') && str_contains($html, 'name="email_opt_in"'), 'Formulário do hotel ausente.');
+    $guestCsrf = multiCsrf($html);
+    $registration = ['action'=>'customer_self_register','csrf'=>$guestCsrf,'name'=>'Cliente Público',
+        'email'=>'publico@example.com','phone'=>'35999991234','consent'=>'1','wa_opt_in'=>'1',
+        'external_id'=>'injetado','referred_by'=>'1','category_id'=>'1'];
+    [$status] = multiHttp($registrationA, $guest, array_merge($registration, ['csrf'=>'inválido']));
+    verifyMulti($status === 403, 'Cadastro público aceitou CSRF inválido.');
+    [$status] = multiHttp($registrationA, $guest, array_merge($registration, ['consent'=>'']));
+    verifyMulti($status === 303 && !queryOne($dbA, 'SELECT id FROM customers WHERE email=?', ['publico@example.com']), 'Cadastro sem consentimento gravado.');
+    [$status,$body,$headers] = multiHttp($registrationA, $guest, $registration);
+    $publicCustomer = queryOne($dbA, 'SELECT * FROM customers WHERE email=?', ['publico@example.com']);
+    verifyMulti($status === 303 && $publicCustomer && (int) $publicCustomer['wa_opt_in'] === 1 &&
+        (int) $publicCustomer['email_opt_in'] === 0 && $publicCustomer['external_id'] === null &&
+        $publicCustomer['referred_by'] === null && $publicCustomer['category_id'] === null &&
+        !str_contains($body . $headers, $publicCustomer['portal_token']), 'Cadastro público gravou campos indevidos.');
+    [$status,$html] = multiHttp($registrationA, $guest, array_merge($registration, ['name'=>'Alterado','email'=>'PUBLICO@example.com','email_opt_in'=>'1']));
+    $unchanged = queryOne($dbA, 'SELECT * FROM customers WHERE email=?', ['publico@example.com']);
+    verifyMulti($status === 303 && $unchanged['name'] === 'Cliente Público' && (int) $unchanged['email_opt_in'] === 0 &&
+        (int) queryOne($dbA, 'SELECT COUNT(*) AS n FROM customers WHERE LOWER(email)=?', ['publico@example.com'])['n'] === 1,
+        'Cadastro duplicado alterou dados existentes.');
+    verifyMulti(!queryOne($dbB, 'SELECT id FROM customers WHERE email=?', ['publico@example.com']), 'Cadastro cruzou hotéis.');
+    [$status] = multiHttp($registrationB, $guest, array_merge($registration, ['email_opt_in'=>'1']));
+    verifyMulti($status === 303 && queryOne($dbB, 'SELECT id FROM customers WHERE email=?', ['publico@example.com']), 'Cadastro em outro hotel falhou.');
     activateTenant($a, $platform);
     try { openSecret($sealed); $separate = false; } catch (Throwable $e) { $separate = true; }
     verifyMulti($separate, 'Chaves de cifragem compartilhadas.');
@@ -156,6 +187,8 @@ try {
     verifyMulti($status === 303 && !tenantOperational($platform, $b), 'Suspensão falhou.');
     [$status] = multiHttp('?tenant=' . $b['slug'] . '&page=dashboard', $cookieB);
     verifyMulti($status === 404, 'Hotel suspenso manteve painel.');
+    [$status] = multiHttp($registrationB, $guest, $registration);
+    verifyMulti($status === 404, 'Hotel suspenso aceitou cadastro público.');
     [$status] = multiHttp('?api=balance', $cookieB, null, ['Authorization: Bearer ' . $keyB], ['customer_id'=>$customerB]);
     verifyMulti($status === 403, 'API suspensa ativa.');
     $worker = proc_open([PHP_BINARY,$root . '/bin/worker.php','--queue-only'], [1=>['pipe','w'],2=>['pipe','w']], $pipes, $root);

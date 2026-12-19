@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/views.php';
+require_once __DIR__ . '/customer_registration.php';
 
 const PAGES = ['dashboard','customers','customer','checkout','redeem','transactions','stays','program','rules',
     'rule','categories','notifications','notice','channels','outbox','surveys','draws','draw','campaigns','campaign',
@@ -328,6 +329,10 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
 function runWeb(PDO $db): void
 {
     sessionStart();
+    if (($_GET['page'] ?? '') === 'customer_register' && ($tenant = TenantContext::get())) {
+        runCustomerRegistration($db, $tenant);
+        return;
+    }
     $initialized = (bool) queryOne($db, 'SELECT id FROM users LIMIT 1');
     $user = null;
     if (isset($_SESSION['uid']) && ($_SESSION['tenant_id'] ?? null) === (TenantContext::get()['id'] ?? null) &&
