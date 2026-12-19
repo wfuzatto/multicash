@@ -96,6 +96,11 @@
 .m-auth-intro p:not(.m-eyebrow) { color: var(--m-muted); max-width: 480px; font-size: 1.07rem; }
 .m-auth-intro a { font-weight: 700; text-decoration: none; }
 .m-auth-card h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); }
+.m-register-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 0 0 20px; padding: 4px; border-radius: 12px; background: #e7eeeb; }
+.m-register-card { display: block; padding: 12px 8px; text-align: center; color: #43625d; font-weight: 700; text-decoration: none; border: 1px solid transparent; border-radius: 9px; }
+.m-register-card:hover { color: #075e54; background: #f3f8f5; }
+.m-register-card.is-active { background: #fff; color: #08766a; border-color: #d3e2dc; box-shadow: 0 2px 7px #173e3815; }
+.m-register-card:focus-visible { outline: 2px solid #08766a; outline-offset: 2px; }
 .m-platform .m-auth-card { margin-top: 22px; }
 .m-platform .m-auth-card h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
 .m-platform-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
