@@ -4,6 +4,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/app/tenancy.php';
 require_once dirname(__DIR__) . '/app/customer_registration.php';
+require_once dirname(__DIR__) . '/app/integration_tokens.php';
 require_once dirname(__DIR__) . '/app/worker.php';
 require_once dirname(__DIR__) . '/app/reports.php';
 
@@ -32,6 +33,12 @@ $server = null;
 try {
     $platform = platformDatabase();
     $admin = createPlatformUser($platform, ['name'=>'Master','email'=>'master@example.com','password'=>'senha-master-teste']);
+    // Simulate the previous platform schema in this isolated, initially empty test database.
+    $platform->nativeExec('DROP TABLE ' . mysqlIdentifier($platform->prefix() . 'platform_integration_tokens'));
+    $platform->nativeExec("UPDATE cp_schema_versions SET version=1 WHERE scope='platform'");
+    mysqlInstallSchema($platform);
+    $ok(mysqlSchemaReady($platform) && queryOne($platform, 'SELECT id FROM platform_users WHERE id=?', [$admin]),
+        'Atualização do esquema da plataforma perdeu dados.');
     $data = ['hotel'=>'Hotel A','name'=>'Administrador','email'=>'a@example.com','password'=>'senha-hotel-teste',
         'confirm'=>'senha-hotel-teste','plan'=>'completo'];
     $a = provisionTenant($platform, $data);
@@ -52,6 +59,11 @@ try {
     $ok(hotelMetrics($da, date('Y-m-d'))['generated'] === 5000, 'Métricas incorretas.');
     $ok(count(reviewInsights($da, date('Y-m-d'))['recent']) === 1, 'Análise incorreta.');
     $db = activateTenant($b, $platform);
+    $integrationToken = createIntegrationToken($platform, $b['id'], 'Teste', ['customer:write'], $admin);
+    $integrationRecord = integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $integrationToken]);
+    $ok($integrationRecord && integrationAllows($integrationRecord, 'customer:write') && !integrationAllows($integrationRecord, 'redeem:write'), 'Escopos MySQL incorretos.');
+    revokeIntegrationToken($platform, $b['id'], $integrationRecord['id']);
+    $ok(!integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $integrationToken]), 'Revogação MySQL falhou.');
     $ok((int) queryOne($db, 'SELECT COUNT(*) AS n FROM customers')['n'] === 0, 'Dados cruzados.');
     registerPublicCustomer($da, ['name'=>'Cliente Público','email'=>'publico@example.com','consent'=>'1']);
     registerPublicCustomer($da, ['name'=>'Alterado','email'=>'PUBLICO@example.com','consent'=>'1','email_opt_in'=>'1']);

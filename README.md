@@ -100,6 +100,10 @@ Configure a URL pública em Regras de cashback para que os links enviados funcio
 
 ## Integração PMS
 
+A página pública `?page=integration_docs` documenta REST, MCP, OpenAPI e o roteiro do Desbravador. Em **Integrações PMS**, crie um token separado por plataforma com os escopos necessários. O token é mostrado uma vez, identifica o hotel e pode ser revogado sem afetar os demais. Consulte [docs/INTEGRACAO_API_DESBRAVADOR.md](docs/INTEGRACAO_API_DESBRAVADOR.md).
+
+As rotas novas são `POST /api.php/{customer,reservation,checkout,review,balance,redeem}` e `POST /mcp.php`. Envie `Authorization: Bearer SEU_TOKEN`. A especificação está em `/openapi.php`. A chave legada e as rotas `?api=...` permanecem compatíveis.
+
 Em Integrações PMS, gere uma chave de API. Guarde-a em local seguro, pois ela é exibida uma única vez. A rotação invalida a chave anterior. Configure o Apache para encaminhar o cabeçalho Authorization. Use HTTPS fora do ambiente local.
 
 Todos os endpoints recebem POST com `Content-Type: application/json` e `Authorization: Bearer CHAVE`. A chave identifica o ambiente. O painel mostra os endpoints. URLs antigas com o parâmetro `tenant` continuam aceitas para integrações existentes.

@@ -16,11 +16,28 @@ try {
     }
     require_once __DIR__ . '/app/admin.php';
     require_once __DIR__ . '/app/api.php';
+    require_once __DIR__ . '/app/mcp.php';
     require_once __DIR__ . '/app/tenancy.php';
     require_once __DIR__ . '/app/platform_web.php';
     $platform = platformDatabase();
     $tenant = null;
-    if (isset($_GET['tenant'])) {
+    $integration = null;
+    $isApi = isset($_GET['api']);
+    $isMcp = isset($_GET['mcp']);
+    if ($isApi && $isMcp) apiResponse(400, ['error'=>'Rota ambígua.']);
+    if ($isApi || $isMcp) {
+        $integration = integrationTokenFromRequest($platform, $_SERVER);
+        if ($integration) {
+            $tenant = queryOne($platform, 'SELECT * FROM tenants WHERE id=?', [$integration['tenant_id']]);
+            if (!$tenant || (isset($_GET['tenant']) && $_GET['tenant'] !== $tenant['slug'])) apiResponse(401, ['error'=>'Não autorizado.']);
+        } elseif ($isMcp) {
+            header('WWW-Authenticate: Bearer');
+            apiResponse(401, ['error'=>'Token de integração inválido ou revogado.']);
+        }
+    }
+    if ($tenant) {
+        // Dedicated tokens determine their own hotel.
+    } elseif (isset($_GET['tenant'])) {
         $tenant = is_string($_GET['tenant']) ? platformTenant($platform, $_GET['tenant']) : null;
         if (!$tenant || $tenant['status'] !== 'active' || !tenantDatabaseExists($tenant, $platform)) {
             if (isset($_GET['api'])) apiResponse(404, ['error' => 'Empresa indisponível.']);
@@ -48,15 +65,16 @@ try {
     }
     if ($tenant) {
         if (!tenantOperational($platform, $tenant)) {
-            if (isset($_GET['api'])) apiResponse(403, ['error' => 'Assinatura não ativa.']);
+            if ($isApi || $isMcp) apiResponse(403, ['error' => 'Assinatura não ativa.']);
             if (isset($_GET['portal'])) { http_response_code(404); exit('Portal indisponível.'); }
             header('Location: ?page=account_status', true, 303);
             exit;
         }
         $db = activateTenant($tenant, $platform);
-        if (isset($_GET['api'])) {
+        if ($isApi || $isMcp) {
             if (!tenantAllows('pms')) apiResponse(403, ['error'=>'Recurso indisponível no plano.']);
-            handleApi($db, is_string($_GET['api']) ? $_GET['api'] : '');
+            if ($isMcp) handleMcp($db, $integration);
+            handleApi($db, is_string($_GET['api']) ? $_GET['api'] : '', $integration);
         }
         $initialized = (bool) queryOne($db, 'SELECT id FROM users LIMIT 1');
         if ($initialized && (($_GET['page'] ?? '') === 'login' || ($_POST['action'] ?? '') === 'login')) {

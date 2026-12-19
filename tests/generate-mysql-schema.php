@@ -56,7 +56,7 @@ function describeSchema(PDO $db): array
 }
 
 $platform = new PDO('sqlite::memory:', null, null, [PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-foreach (['platform.sql','platform-migrate-2.sql','platform-migrate-3.sql'] as $file) {
+foreach (['platform.sql','platform-migrate-2.sql','platform-migrate-3.sql','platform-migrate-4.sql'] as $file) {
     $platform->exec(file_get_contents(dirname(__DIR__) . '/app/' . $file));
 }
 $tenant = connectDatabase(':memory:');

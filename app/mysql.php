@@ -209,7 +209,7 @@ function mysqlSchemaReady(CashplusMysql $db): bool
     if (!$exists) return false;
     $q = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
     $q->execute([$db->scope()]);
-    return (int) $q->fetchColumn() === 1;
+    return (int) $q->fetchColumn() === ($db->scope() === 'platform' ? 2 : 1);
 }
 
 function mysqlRemoveNewTenant(string $id): void
@@ -319,6 +319,7 @@ function mysqlInstallSchema(CashplusMysql $db): void
                 implode(',', array_map('mysqlIdentifier', $cols)) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
             $db->prepare($sql)->execute(array_values($row));
         }
-        $db->prepare('INSERT INTO cp_schema_versions(scope,version) VALUES (?,1)')->execute([$db->scope()]);
+        $db->prepare('INSERT INTO cp_schema_versions(scope,version) VALUES (?,?)
+            ON DUPLICATE KEY UPDATE version=VALUES(version)')->execute([$db->scope(), $db->scope() === 'platform' ? 2 : 1]);
     } finally { $db->release(); }
 }

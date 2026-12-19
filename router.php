@@ -2,6 +2,15 @@
 declare(strict_types=1);
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if (is_string($path) && preg_match('~^/api\.php/([a-z_]+)$~D', $path, $m)) {
+    $_SERVER['PATH_INFO'] = '/' . $m[1];
+    require __DIR__ . '/api.php';
+    return;
+}
+if (in_array($path, ['/api.php','/mcp.php','/openapi.php'], true)) {
+    require __DIR__ . $path;
+    return;
+}
 if (in_array($path, ['/assets/app.css','/assets/marketing.css','/assets/cashplus.svg','/assets/app.js'], true)) {
     return false;
 }

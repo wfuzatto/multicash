@@ -41,7 +41,18 @@ function publicHeader(bool $loggedIn = false, ?string $slug = null, bool $pendin
 function publicFooter(): void
 {
     echo '<footer class="m-footer"><div class="m-container m-footer-inner"><strong>Cashplus</strong>' .
-        '<span>Fidelidade e relacionamento para hotelaria</span><a href="?page=platform_login">Administração da plataforma</a></div></footer>';
+        '<span>Fidelidade e relacionamento para hotelaria</span><a href="?page=integration_docs">Documentação da API</a>' .
+        '<a href="?page=platform_login">Administração da plataforma</a></div></footer>';
+}
+
+function registrationCards(?string $active = null): void
+{
+    echo '<nav class="m-register-cards" aria-label="Tipo de cadastro">';
+    foreach (['hotel'=>['?page=register','Hotel'], 'customer'=>['?page=customer_register','Cliente']] as $key => [$url,$label]) {
+        echo '<a class="m-register-card' . ($active === $key ? ' is-active' : '') . '" href="' . e($url) . '"' .
+            ($active === $key ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
+    }
+    echo '</nav>';
 }
 
 function publicIcon(string $name): string

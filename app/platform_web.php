@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/tenancy.php';
 require_once __DIR__ . '/controller.php';
+require_once __DIR__ . '/integration_docs.php';
 
 function platformGo(string $page): never
 {
@@ -47,6 +48,7 @@ function renderPlatformAuth(string $page, ?array $notice, bool $setupAvailable =
         'Use as credenciais do seu ambiente para continuar.') .
         '</p><a href="?page=home">← Voltar à apresentação</a></section><section class="m-auth-card">';
     flashView($notice);
+    if ($register) registrationCards('hotel');
     if ($setup && !$setupAvailable) {
         echo '<h1>Configuração inicial</h1><p>Configure o administrador pelo comando no servidor.</p>';
     } else {
@@ -71,8 +73,10 @@ function renderPlatformAuth(string $page, ?array $notice, bool $setupAvailable =
         button($register ? 'Enviar cadastro' : ($setup ? 'Criar administrador' : 'Entrar'));
         formEnd();
         if ($register) echo '<p>Já tem acesso? <a href="?page=login">Entrar</a></p>';
-        elseif (!$platform) echo '<p>Seu hotel ainda não tem acesso? <a href="?page=register">Cadastrar hotel</a></p>' .
-            '<p>É cliente de um hotel? <a href="?page=customer_register">Cadastrar cliente</a></p>';
+        elseif (!$platform) {
+            echo '<p class="muted">Novo cadastro</p>';
+            registrationCards();
+        }
     }
     echo '</section></div></main>';
     publicFooter();
@@ -356,6 +360,10 @@ function runPlatform(PDO $db): void
     $notice = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
     $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'home';
+    if ($page === 'integration_docs') {
+        renderIntegrationDocs($db);
+        return;
+    }
     if ($page === 'home') {
         $tenant = sessionTenant($db);
         $operational = $tenant && tenantOperational($db, $tenant);

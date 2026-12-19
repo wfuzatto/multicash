@@ -85,7 +85,8 @@ function tenantFeatureFor(string $name): ?string
 {
     if (in_array($name, ['notifications','notice','channels','outbox','meta_submit','meta_sync','retry'], true)) return 'relationship';
     if (in_array($name, ['surveys','reviews','review','review_save','review_import','survey'], true)) return 'engagement';
-    if (in_array($name, ['reservations','reservation','reservation_save','integrations','api_rotate','api_revoke','api'], true)) return 'pms';
+    if (in_array($name, ['reservations','reservation','reservation_save','integrations','api_rotate','api_revoke','api',
+        'integration_token_create','integration_token_revoke'], true)) return 'pms';
     if (in_array($name, ['draws','draw','campaigns','campaign','rewards','reward','reward_redeem','vouchers',
         'reward_save','voucher_use','voucher_cancel'], true)) return 'advanced';
     return null;

@@ -7,7 +7,7 @@ function deploymentFiles(array $tracked): array
 {
     $files = [];
     foreach ($tracked as $path) {
-        if (in_array($path, ['.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','index.php'], true) ||
+        if (in_array($path, ['.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','index.php','api.php','mcp.php','openapi.php'], true) ||
             preg_match('~^app/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:php|sql)$~D', $path) ||
             preg_match('~^bin/[a-zA-Z0-9_-]+\.php$~D', $path) ||
             preg_match('~^assets/(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?)$~Di', $path)) {
@@ -26,6 +26,8 @@ function deploymentFiles(array $tracked): array
             if (str_ends_with($p, '/.htaccess')) return 1;
             if (str_ends_with($p, '.sql')) return 2;
             if ($p === 'app/mysql-pinned.php') return 2;
+            if (str_starts_with($p, 'app/integration_') || $p === 'app/mcp.php') return 3;
+            if (in_array($p, ['api.php','mcp.php','openapi.php'], true)) return 8;
             if (in_array($p, ['app/mysql-schema.php','app/mysql.php'], true)) return 3;
             if (str_starts_with($p, 'assets/')) return 3;
             return match ($p) {

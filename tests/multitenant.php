@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/app/tenancy.php';
+require_once dirname(__DIR__) . '/app/integration_tokens.php';
 
 $root = dirname(__DIR__);
 $dir = $root . '/storage/multi-test-' . bin2hex(random_bytes(8));
@@ -176,6 +177,59 @@ try {
     [$status] = multiHttp('?tenant=' . $b['slug'] . '&api=balance', $cookieB, null,
         ['Authorization: Bearer ' . $keyA], ['customer_id'=>$customerB]);
     verifyMulti($status === 401 || $status === 403, 'Chave A autenticou B.');
+    [$status,$html] = multiHttp('?page=register', $guest);
+    verifyMulti($status === 200 && str_contains($html, 'm-register-cards') && str_contains($html, 'aria-current="page"'), 'Cartões de cadastro ausentes.');
+    [$status,$html] = multiHttp('?page=login', $cookieB);
+    [$status] = multiHttp('?page=login', $cookieB, ['action'=>'tenant_login','csrf'=>multiCsrf($html),
+        'email'=>'admin-b@example.com','password'=>'senha-segura-123']);
+    verifyMulti($status === 303, 'Login do administrador B falhou.');
+    [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
+    verifyMulti($status === 200 && str_contains($html, 'Tokens de integração') && str_contains($html, '?page=integration_docs'), 'Painel de tokens ausente.');
+    [$status] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB, ['action'=>'integration_token_create',
+        'csrf'=>multiCsrf($html),'token_name'=>'Desbravador','scopes'=>['customer:write','checkout:write']]);
+    verifyMulti($status === 303, 'Criação do token falhou.');
+    [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
+    verifyMulti($status === 200 && (bool) preg_match('/name="new_integration_token"[^>]*value="(cpint_[a-f0-9]{64})"/', $html, $match), 'Token não exibido.');
+    $token = $match[1];
+    $record = queryOne($platform, 'SELECT * FROM platform_integration_tokens WHERE token_hash=?', [hash('sha256',$token)]);
+    verifyMulti($record && !str_contains(json_encode($record), $token), 'Token armazenado em texto aberto.');
+    [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
+    verifyMulti(!str_contains($html, $token), 'Token exibido novamente.');
+    $auth = ['Authorization: Bearer ' . $token];
+    $client = ['external_id'=>'desbravador:integration-test','name'=>'Cliente Integração'];
+    [$status,$body] = multiHttp('api.php/customer', $guest, null, $auth, $client);
+    $clientId = json_decode($body, true)['customer_id'] ?? 0;
+    verifyMulti($status === 200 && $clientId > 0 && !queryOne($dbA, 'SELECT id FROM customers WHERE external_id=?', [$client['external_id']]), 'API não isolou cliente.');
+    [$status] = multiHttp('?api=customer&tenant=' . $a['slug'], $guest, null, $auth, $client);
+    verifyMulti($status === 401, 'Token acessou outro hotel.');
+    [$status] = multiHttp('api.php/balance', $guest, null, $auth, ['customer_id'=>$clientId]);
+    verifyMulti($status === 403, 'Escopo não bloqueou saldo.');
+    $checkout = ['status'=>'checked_out','stay_id'=>'desbravador:integration-test','customer_id'=>$clientId,
+        'total_cents'=>100000,'stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d')];
+    [$status,$body] = multiHttp('api.php/checkout', $guest, null, $auth, $checkout);
+    $checkoutResult = json_decode($body, true);
+    [$statusAgain,$bodyAgain] = multiHttp('api.php/checkout', $guest, null, $auth, $checkout);
+    verifyMulti($status === 200 && $statusAgain === 200 && $checkoutResult['stay_id'] === json_decode($bodyAgain, true)['stay_id'], 'Checkout não idempotente.');
+    $rpc = static fn(string $method, array $params = []) => ['jsonrpc'=>'2.0','id'=>1,'method'=>$method,'params'=>$params];
+    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('initialize', ['protocolVersion'=>'2025-11-25',
+        'capabilities'=>new stdClass(),'clientInfo'=>['name'=>'teste','version'=>'1']]));
+    verifyMulti($status === 200 && json_decode($body, true)['result']['protocolVersion'] === '2025-11-25', 'Inicialização MCP falhou.');
+    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/list'));
+    $tools = array_column(json_decode($body, true)['result']['tools'] ?? [], 'name');
+    verifyMulti($status === 200 && $tools === ['cashplus_customer','cashplus_checkout'], 'MCP expôs ferramentas sem permissão.');
+    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call', ['name'=>'cashplus_customer','arguments'=>$client]));
+    verifyMulti($status === 200 && json_decode($body, true)['result']['structuredContent']['customer_id'] === $clientId, 'MCP não reutilizou cliente.');
+    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call', ['name'=>'cashplus_balance','arguments'=>['customer_id'=>$clientId]]));
+    verifyMulti($status === 200 && !empty(json_decode($body, true)['result']['isError']), 'MCP ignorou escopo.');
+    [$status] = multiHttp('mcp.php', $guest, null, [...$auth,'Origin: https://evil.example'], $rpc('tools/list'));
+    verifyMulti($status === 403, 'MCP aceitou origem inválida.');
+    [$status,$body] = multiHttp('openapi.php', $guest);
+    verifyMulti($status === 200 && isset(json_decode($body, true)['paths']['/api.php/checkout']), 'OpenAPI indisponível.');
+    [$status,$html] = multiHttp('?page=integration_docs', $guest);
+    verifyMulti($status === 200 && str_contains($html, 'Texto para a integração Desbravador'), 'Documentação pública ausente.');
+    revokeIntegrationToken($platform, $b['id'], $record['id']);
+    [$status] = multiHttp('api.php/customer', $guest, null, $auth, $client);
+    verifyMulti($status === 401, 'Token revogado ainda funciona.');
     [$status,$html] = multiHttp('?page=register&plan=gestao', $cookieNew);
     verifyMulti($status === 200 && str_contains($html, 'Plano desejado'), 'Seleção de plano ausente.');
     [$status,$body,$headers] = multiHttp('?page=register', $cookieNew, ['action'=>'tenant_register','csrf'=>multiCsrf($html)] +

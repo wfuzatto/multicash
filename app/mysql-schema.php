@@ -326,6 +326,127 @@ return array (
         array (
         ),
       ),
+      'platform_integration_tokens' => 
+      array (
+        'columns' => 
+        array (
+          0 => 
+          array (
+            'cid' => 0,
+            'name' => 'id',
+            'type' => 'TEXT',
+            'notnull' => 0,
+            'dflt_value' => NULL,
+            'pk' => 1,
+          ),
+          1 => 
+          array (
+            'cid' => 1,
+            'name' => 'tenant_id',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          2 => 
+          array (
+            'cid' => 2,
+            'name' => 'name',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          3 => 
+          array (
+            'cid' => 3,
+            'name' => 'token_hash',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          4 => 
+          array (
+            'cid' => 4,
+            'name' => 'token_suffix',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          5 => 
+          array (
+            'cid' => 5,
+            'name' => 'scopes',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          6 => 
+          array (
+            'cid' => 6,
+            'name' => 'created_by',
+            'type' => 'INTEGER',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          7 => 
+          array (
+            'cid' => 7,
+            'name' => 'created_at',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          8 => 
+          array (
+            'cid' => 8,
+            'name' => 'revoked_at',
+            'type' => 'TEXT',
+            'notnull' => 0,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+        ),
+        'indexes' => 
+        array (
+          0 => 
+          array (
+            'unique' => false,
+            'partial' => false,
+            'columns' => 
+            array (
+              0 => 'tenant_id',
+            ),
+          ),
+          1 => 
+          array (
+            'unique' => true,
+            'partial' => false,
+            'columns' => 
+            array (
+              0 => 'token_hash',
+            ),
+          ),
+        ),
+        'foreign' => 
+        array (
+          0 => 
+          array (
+            'column' => 'tenant_id',
+            'table' => 'tenants',
+            'target' => 'id',
+          ),
+        ),
+        'auto' => false,
+        'checks' => 
+        array (
+        ),
+      ),
       'platform_plans' => 
       array (
         'columns' => 

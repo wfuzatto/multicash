@@ -44,6 +44,7 @@ function renderCustomerHotelSelection(PDO $platform, ?array $notice): void
     echo '<body class="public-site">';
     publicHeader();
     echo '<main class="m-auth"><div class="m-container"><section class="m-auth-card">';
+    registrationCards('customer');
     flashView($notice);
     echo '<h1>Cadastro de cliente</h1><p>Selecione o hotel cujo programa você deseja participar.</p>';
     $hotels = publicCustomerHotels($platform);
@@ -91,6 +92,7 @@ function runCustomerRegistration(PDO $db, array $tenant): void
     echo '<body class="public-site">';
     publicHeader();
     echo '<main class="m-auth"><div class="m-container"><section class="m-auth-card">';
+    registrationCards('customer');
     flashView($notice);
     echo '<h1>Cadastro de cliente</h1><p>Programa de fidelidade de <strong>' . e($tenant['name']) . '</strong>.</p>';
     formStart('customer_self_register', 'customer_register', null, false, $path);
