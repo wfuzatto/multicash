@@ -1,5 +1,12 @@
 # Memória técnica do Cashplus
 
+## Página única de acesso e cadastro
+
+- `app/public_auth.php` reúne os formulários Entrar, Hotel e Cliente no mesmo cartão. As rotas existentes abrem a aba correspondente e aceitam os mesmos envios ao servidor.
+- `assets/public-auth.js` alterna os formulários e a seleção de hotel sem recarga, atualiza o endereço e responde à navegação do navegador. `assets/marketing.css` define a apresentação responsiva.
+- A busca continua em `assets/hotel-search.js`, com sugestões limitadas. Sem JavaScript, os links e a busca pelo servidor continuam disponíveis.
+
+
 ## Busca de hotéis e validação de integração
 
 - O cadastro público consulta `?page=hotel_search&q=...` após pelo menos 3 letras ou números. A busca retorna até 8 hotéis ativos com assinatura ativa, sem carregar a lista completa na página. Há limite de tentativas por endereço e alternativa sem JavaScript.
@@ -15,7 +22,7 @@
 - `app/integration_operations.php` compartilha as operações REST e MCP. O MCP responde por JSON-RPC HTTP, filtra ferramentas por escopo e verifica a origem quando presente.
 - `api.php`, `mcp.php` e `openapi.php` são os pontos de entrada. A documentação pública e o texto para a thread do Desbravador ficam em `?page=integration_docs`.
 - Os testes multitenant cobrem emissão, hash, exibição única, isolamento, escopos, revogação, REST, MCP e OpenAPI. A validação do SQL da instalação real do Desbravador permanece pendente.
-- Os cadastros públicos usam cartões de navegação Hotel e Cliente em `app/commercial.php` e `assets/marketing.css`.
+- Os cadastros públicos usam cartões de navegação em `app/public_auth.php` e `assets/marketing.css`.
 
 ## Estado em 17/12/2026
 
