@@ -18,13 +18,22 @@ function saveCommercialRequest(PDO $db, array $data): void
     });
 }
 
+function publicAssetUrl(string $file): string
+{
+    $path = dirname(__DIR__) . '/assets/' . $file;
+    $version = is_file($path) ? filemtime($path) : false;
+    return 'assets/' . $file . '?v=' . ($version === false ? '1' : $version);
+}
+
 function publicHead(string $title, bool $indexable = false): void
 {
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
         '<title>' . e($title) . ' · Cashplus</title><meta name="description" content="Cashplus, plataforma de fidelidade e relacionamento para hotéis.">' .
         ($indexable ? '' : '<meta name="robots" content="noindex,nofollow">') .
-        '<link rel="icon" type="image/svg+xml" href="assets/cashplus.svg"><link rel="stylesheet" href="assets/app.css">' .
-        '<link rel="stylesheet" href="assets/marketing.css"><script src="assets/app.js" defer></script></head>';
+        '<link rel="icon" type="image/svg+xml" href="' . e(publicAssetUrl('cashplus.svg')) . '">' .
+        '<link rel="stylesheet" href="' . e(publicAssetUrl('app.css')) . '">' .
+        '<link rel="stylesheet" href="' . e(publicAssetUrl('marketing.css')) . '">' .
+        '<script src="' . e(publicAssetUrl('app.js')) . '" defer></script></head>';
 }
 
 function publicHeader(bool $loggedIn = false, ?string $slug = null, bool $pending = false): void
