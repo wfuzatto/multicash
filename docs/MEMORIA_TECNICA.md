@@ -1,5 +1,14 @@
 # Memória técnica do Cashplus
 
+## API e MCP de integração
+
+- `app/integration_tokens.php` cria tokens aleatórios por hotel, guarda apenas o hash e controla escopos e revogação. O token aparece uma vez para o administrador que o criou.
+- A versão 4 da plataforma adiciona a tabela de tokens. O MySQL atualiza a versão do esquema da plataforma de forma aditiva e preserva as chaves legadas.
+- `app/integration_operations.php` compartilha as operações REST e MCP. O MCP responde por JSON-RPC HTTP, filtra ferramentas por escopo e verifica a origem quando presente.
+- `api.php`, `mcp.php` e `openapi.php` são os pontos de entrada. A documentação pública e o texto para a thread do Desbravador ficam em `?page=integration_docs`.
+- Os testes multitenant cobrem emissão, hash, exibição única, isolamento, escopos, revogação, REST, MCP e OpenAPI. A validação do SQL da instalação real do Desbravador permanece pendente.
+- Os cadastros públicos usam cartões de navegação Hotel e Cliente em `app/commercial.php` e `assets/marketing.css`.
+
 ## Estado em 17/12/2026
 
 O projeto está implementado em PHP 8.2 com PDO SQLite e interface web em português. A pasta de trabalho é `C:\xampp\htdocs\cashplus`. A instalação local responde em [http://localhost/cashplus/](http://localhost/cashplus/). O esquema atual do banco é a versão 6, com migração automática da versão 5.
