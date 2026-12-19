@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/integration_tokens.php';
+require_once __DIR__ . '/integration_validation.php';
 
 function integrationSyncCustomer(PDO $db, array $data): int
 {
@@ -48,12 +49,12 @@ function integrationSyncCustomer(PDO $db, array $data): int
     });
 }
 
-function integrationCustomerId(Loyalty $service, array $data, ?array $token): int
+function integrationCustomerId(PDO $db, array $data, ?array $token): int
 {
     if (isset($data['customer_id'])) return inputInt($data['customer_id'], 1, PHP_INT_MAX);
     if ($token !== null && !integrationAllows($token, 'customer:write')) throw new IntegrationForbidden('Permissão customer:write necessária.');
     $customer = is_array($data['customer'] ?? null) ? $data['customer'] : [];
-    return $service->pmsCustomer(array_intersect_key($customer, array_flip(['external_id','name','cpf','email','phone'])));
+    return integrationSyncCustomer($db, array_intersect_key($customer, array_flip(['external_id','name','cpf','email','phone'])));
 }
 
 function integrationExecute(PDO $db, string $action, array $data, ?array $token = null): array
@@ -61,10 +62,14 @@ function integrationExecute(PDO $db, string $action, array $data, ?array $token 
     $contract = integrationContracts()[$action] ?? null;
     if (!$contract) throw new IntegrationNotFound('Operação não encontrada.');
     if ($token !== null && !integrationAllows($token, $contract['scope'])) throw new IntegrationForbidden('Permissão insuficiente.');
+    if ($action === 'validate') {
+        if ($token === null) throw new IntegrationForbidden('Use um token de integração com permissão de validação.');
+        return validateIntegrationPayload($data, $token);
+    }
     $service = new Loyalty($db);
     if ($action === 'customer') return ['customer_id'=>integrationSyncCustomer($db, $data)];
     if ($action === 'reservation') {
-        $customer = integrationCustomerId($service, $data, $token);
+        $customer = integrationCustomerId($db, $data, $token);
         $reservation = saveReservation($db, ['external_id'=>$data['external_id'] ?? '', 'customer_id'=>$customer,
             'arrival_date'=>$data['arrival_date'] ?? '', 'status'=>$data['status'] ?? '']);
         return ['reservation_id'=>(int) $reservation['id'], 'revision'=>(int) $reservation['revision']];
@@ -81,7 +86,7 @@ function integrationExecute(PDO $db, string $action, array $data, ?array $token 
         $day = validDay($data['checkout_date'] ?? '');
         $campaign = empty($data['campaign_id']) ? null : inputInt($data['campaign_id'], 1, PHP_INT_MAX);
         if ($day > date('Y-m-d')) throw new ValidationException('Checkout futuro não permitido.');
-        $customer = integrationCustomerId($service, $data, $token);
+        $customer = integrationCustomerId($db, $data, $token);
         $stay = $service->checkout($customer, $stayId, $total, $type, $day, $campaign);
         return ['stay_id'=>(int) $stay['id'],'customer_id'=>$customer,'cashback_cents'=>(int) $stay['credit_cents'],'rate_bps'=>(int) $stay['rate_bps']];
     }
