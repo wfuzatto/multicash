@@ -76,16 +76,9 @@ function registerPublicCustomer(PDO $db, array $data): void
     });
 }
 
-function renderCustomerHotelSelection(PDO $platform, ?array $notice): void
+function renderPublicHotelSearch(PDO $platform, bool $useQuery = true): void
 {
-    publicHead('Cadastro de cliente');
-    echo '<body class="public-site">';
-    publicHeader();
-    echo '<main class="m-auth"><div class="m-container"><section class="m-auth-card">';
-    registrationCards('customer');
-    flashView($notice);
-    echo '<h1>Cadastro de cliente</h1><p>Busque o hotel cujo programa você deseja participar.</p>';
-    $term = publicHotelSearchTerm($_GET['q'] ?? '');
+    $term = $useQuery ? publicHotelSearchTerm($_GET['q'] ?? '') : '';
     $results = ['hotels'=>[], 'has_more'=>false];
     $limited = false;
     if ($term !== '') {
@@ -109,10 +102,6 @@ function renderCustomerHotelSelection(PDO $platform, ?array $notice): void
         ($results['has_more'] ? 'Há mais resultados. Refine a busca.' : ''))) . '</p></div>';
     button('Buscar hotel');
     formEnd();
-    echo '<script src="' . e(publicAssetUrl('hotel-search.js')) . '" defer></script>';
-    echo '<p><a href="?page=login">Acesso da equipe do hotel</a></p></section></div></main>';
-    publicFooter();
-    echo '</body></html>';
 }
 
 function runCustomerRegistration(PDO $db, array $tenant): void
@@ -140,13 +129,12 @@ function runCustomerRegistration(PDO $db, array $tenant): void
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); exit; }
     $notice = $_SESSION['flash'] ?? null;
     unset($_SESSION['flash']);
-    publicHead('Cadastro de cliente');
-    echo '<body class="public-site">';
-    publicHeader();
-    echo '<main class="m-auth"><div class="m-container"><section class="m-auth-card">';
-    registrationCards('customer');
-    flashView($notice);
-    echo '<h1>Cadastro de cliente</h1><p>Programa de fidelidade de <strong>' . e($tenant['name']) . '</strong>.</p>';
+    renderPublicAuth(platformDatabase(), 'customer', $notice, $tenant);
+}
+
+function renderPublicCustomerFields(?array $tenant): void
+{
+    $path = $tenant ? customerRegistrationPath($tenant['slug']) : '?page=customer_register';
     formStart('customer_self_register', 'customer_register', null, false, $path);
     field('name', 'Nome completo', '', 'text', ['required'=>true,'maxlength'=>120,'autocomplete'=>'name']);
     field('email', 'E-mail', '', 'email', ['required'=>true,'maxlength'=>254,'autocomplete'=>'email']);
@@ -159,8 +147,4 @@ function runCustomerRegistration(PDO $db, array $tenant): void
         '<span>Quero receber mensagens pelo WhatsApp.</span></label>';
     button('Cadastrar cliente');
     formEnd();
-    echo '<p>Já cadastrado? Solicite seu link privado ao hotel.</p><p><a href="?page=customer_register">Escolher outro hotel</a></p>';
-    echo '</section></div></main>';
-    publicFooter();
-    echo '</body></html>';
 }
