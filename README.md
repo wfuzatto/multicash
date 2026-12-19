@@ -55,7 +55,7 @@ Ambientes anteriores mantêm acesso integral como plano legado. E-mails novos s�
 
 Em `?page=register`, o responsável cadastra o hotel, escolhe o plano e aguarda a aprovação da plataforma. O acesso da equipe fica em `?page=login`.
 
-Em `?page=customer_register`, o cliente escolhe um hotel ativo e informa nome, e-mail e, se desejar, WhatsApp. O cadastro exige concordância e permite autorizar cada canal separadamente. Em **Clientes**, a equipe também pode copiar o link de cadastro direto do hotel.
+Em `?page=customer_register`, o cliente digita pelo menos 3 letras ou números do nome do hotel ativo e seleciona uma sugestão. A página não carrega a lista completa. A busca retorna até 8 resultados por consulta e limita tentativas por endereço. Sem JavaScript, o botão Buscar hotel apresenta as sugestões na página. O cliente informa nome, e-mail e, se desejar, WhatsApp. O cadastro exige concordância e permite autorizar cada canal separadamente. Em **Clientes**, a equipe também pode copiar o link de cadastro direto do hotel.
 
 O cadastro público não altera registros existentes com o mesmo e-mail e não concede saldo. Para consultar uma carteira existente, o cliente solicita à equipe do hotel o link privado do portal. O cadastro público não verifica a posse do e-mail ou telefone.
 
@@ -102,7 +102,9 @@ Configure a URL pública em Regras de cashback para que os links enviados funcio
 
 A página pública `?page=integration_docs` documenta REST, MCP, OpenAPI e o roteiro do Desbravador. Em **Integrações PMS**, crie um token separado por plataforma com os escopos necessários. O token é mostrado uma vez, identifica o hotel e pode ser revogado sem afetar os demais. Consulte [docs/INTEGRACAO_API_DESBRAVADOR.md](docs/INTEGRACAO_API_DESBRAVADOR.md).
 
-As rotas novas são `POST /api.php/{customer,reservation,checkout,review,balance,redeem}` e `POST /mcp.php`. Envie `Authorization: Bearer SEU_TOKEN`. A especificação está em `/openapi.php`. A chave legada e as rotas `?api=...` permanecem compatíveis.
+As rotas novas são `POST /api.php/{customer,reservation,checkout,review,balance,redeem,validate}` e `POST /mcp.php`. Envie `Authorization: Bearer SEU_TOKEN`. A especificação está em `/openapi.php`. A chave legada e as rotas `?api=...` permanecem compatíveis.
+
+Para homologação, habilite `integration:validate` e a permissão da operação. Envie `{"action":"checkout","payload":{...}}` a `/api.php/validate` ou use `cashplus_validate` no MCP. A resposta verifica a estrutura sem gravar dados. Regras de negócio, saldos e registros existentes são verificados no envio real.
 
 Em Integrações PMS, gere uma chave de API. Guarde-a em local seguro, pois ela é exibida uma única vez. A rotação invalida a chave anterior. Configure o Apache para encaminhar o cabeçalho Authorization. Use HTTPS fora do ambiente local.
 
@@ -116,7 +118,7 @@ Todos os endpoints recebem POST com `Content-Type: application/json` e `Authoriz
 | `?api=reservation` | `external_id`, `customer_id`, `arrival_date` e `status` | ID e revisão da reserva |
 | `?api=review` | `source`, `external_id`, `review_date`, `rating`, `rating_scale` opcional e `body` opcional | Confirmação da gravação |
 
-No checkout, também é possível enviar `customer` no lugar de `customer_id`. O objeto deve conter `external_id` e `name`. Pode incluir `cpf`, `email`, `phone`, `email_opt_in` e `wa_opt_in`. O identificador externo vincula o cadastro. Cadastros existentes não são sobrescritos pela API. Se o CPF já existir sem esse vínculo, vincule o ID no painel.
+No checkout, também é possível enviar `customer` no lugar de `customer_id` com a permissão `customer:write`. O objeto deve conter `external_id` e `name` na criação. Pode incluir `cpf`, `email` e `phone`. O identificador externo vincula o cadastro. A sincronização atualiza os campos enviados e remove a autorização do canal se o contato mudar. Se o CPF já existir sem esse vínculo, vincule o ID no painel.
 
 O endpoint de reserva também aceita `customer` no lugar de `customer_id`. Envie o identificador estável da reserva e o status `confirmed`, `cancelled`, `checked_in` ou `checked_out`. Sincronize alterações e cancelamentos para interromper avisos pendentes. As datas usam `AAAA-MM-DD`.
 
