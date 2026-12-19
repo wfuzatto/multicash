@@ -71,7 +71,8 @@ function renderPlatformAuth(string $page, ?array $notice, bool $setupAvailable =
         button($register ? 'Enviar cadastro' : ($setup ? 'Criar administrador' : 'Entrar'));
         formEnd();
         if ($register) echo '<p>Já tem acesso? <a href="?page=login">Entrar</a></p>';
-        elseif (!$platform) echo '<p>Seu hotel ainda não tem acesso? <a href="?page=register">Cadastrar hotel</a></p>';
+        elseif (!$platform) echo '<p>Seu hotel ainda não tem acesso? <a href="?page=register">Cadastrar hotel</a></p>' .
+            '<p>É cliente de um hotel? <a href="?page=customer_register">Cadastrar cliente</a></p>';
     }
     echo '</section></div></main>';
     publicFooter();
@@ -359,6 +360,10 @@ function runPlatform(PDO $db): void
         $tenant = sessionTenant($db);
         $operational = $tenant && tenantOperational($db, $tenant);
         renderLanding($notice, (bool) $operational, $operational ? $tenant['slug'] : null, publicPlans($db), $tenant && !$operational);
+        return;
+    }
+    if ($page === 'customer_register') {
+        renderCustomerHotelSelection($db, $notice);
         return;
     }
     if ($page === 'account_status') {
