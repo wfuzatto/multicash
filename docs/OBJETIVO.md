@@ -32,6 +32,7 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Planos | O administrador central edita nome, descrição, preço e disponibilidade dos planos. O cadastro seleciona um plano e permanece pendente até a aprovação. Cobrança automática e verificação de e-mail dependem de evolução posterior. |
 | Desbravador | Disponibilizar conector agendável para checkouts por consulta PostgreSQL somente leitura, com simulação, envio autenticado e referências idempotentes. Validar o mapeamento com a base real antes de habilitar o envio. |
 | Continuidade | O banco existente é incorporado como hotel `principal` sem mover dados ou invalidar os links e integrações legados. Solicitações comerciais existentes são copiadas para a administração central. |
+| Cadastro público de clientes | Permitir que o cliente escolha um hotel ativo ou use seu link direto, registre seus dados e autorize cada canal separadamente, sem alterar cadastros existentes. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |
 | Espelho e publicação | Manter o código e a documentação sincronizados em [wfuzatto/multicash](https://github.com/wfuzatto/multicash) e publicar alterações validadas na Locaweb por FTP, com credenciais armazenadas nos Secrets do GitHub. |
 
