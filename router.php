@@ -11,7 +11,7 @@ if (in_array($path, ['/api.php','/mcp.php','/openapi.php'], true)) {
     require __DIR__ . $path;
     return;
 }
-if (in_array($path, ['/assets/app.css','/assets/marketing.css','/assets/cashplus.svg','/assets/app.js'], true)) {
+if (in_array($path, ['/assets/app.css','/assets/marketing.css','/assets/cashplus.svg','/assets/app.js','/assets/hotel-search.js'], true)) {
     return false;
 }
 if (!in_array($path, ['/', '/index.php'], true)) {

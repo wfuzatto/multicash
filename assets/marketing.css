@@ -101,6 +101,15 @@
 .m-register-card:hover { color: #075e54; background: #f3f8f5; }
 .m-register-card.is-active { background: #fff; color: #08766a; border-color: #d3e2dc; box-shadow: 0 2px 7px #173e3815; }
 .m-register-card:focus-visible { outline: 2px solid #08766a; outline-offset: 2px; }
+.hotel-search { position: relative; display: grid; gap: 7px; }
+.hotel-search > label { color: #344e59; font-weight: 650; }
+.hotel-search > input { width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid #c9d8dc; border-radius: 8px; background: white; color: var(--ink); }
+.hotel-search > small, #hotel-search-status { color: #536a70; font-size: .85rem; }
+.hotel-search-results { position: absolute; top: 70px; left: 0; right: 0; z-index: 5; max-height: 240px; overflow-y: auto; padding: 4px; margin: 0; list-style: none; background: white; border: 1px solid #c9d8dc; border-radius: 8px; box-shadow: 0 8px 20px #173e3820; }
+.hotel-search-results[hidden] { display: none; }
+.hotel-search-results a { display: block; padding: 10px 12px; border-radius: 5px; color: #173e38; text-decoration: none; }
+.hotel-search-results a:hover, .hotel-search-results a[aria-selected="true"] { background: #e0f2eb; color: #075e54; }
+#hotel-search-status:empty { display: none; }
 .m-platform .m-auth-card { margin-top: 22px; }
 .m-platform .m-auth-card h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
 .m-platform-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }

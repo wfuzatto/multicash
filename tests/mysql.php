@@ -5,6 +5,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/app/tenancy.php';
 require_once dirname(__DIR__) . '/app/customer_registration.php';
 require_once dirname(__DIR__) . '/app/integration_tokens.php';
+require_once dirname(__DIR__) . '/app/integration_operations.php';
 require_once dirname(__DIR__) . '/app/worker.php';
 require_once dirname(__DIR__) . '/app/reports.php';
 
@@ -45,6 +46,9 @@ try {
     $b = provisionTenant($platform, array_merge($data, ['hotel'=>'Hotel B','email'=>'b@example.com']));
     changeSubscription($platform, $a['id'], 'approve', $admin);
     changeSubscription($platform, $b['id'], 'approve', $admin);
+    $search = searchPublicCustomerHotels($platform, 'hotel b');
+    $ok(count($search['hotels']) === 1 && $search['hotels'][0]['slug'] === $b['slug'], 'Busca parcial MySQL falhou.');
+    $ok(!searchPublicCustomerHotels($platform, 'Hotel%')['hotels'], 'Busca MySQL aceitou curinga.');
     $da = activateTenant($a, $platform);
     $service = new Loyalty($da, 1);
     $customer = $service->saveCustomer(['name'=>'Cliente A','email'=>'cliente@example.com']);
@@ -59,9 +63,11 @@ try {
     $ok(hotelMetrics($da, date('Y-m-d'))['generated'] === 5000, 'Métricas incorretas.');
     $ok(count(reviewInsights($da, date('Y-m-d'))['recent']) === 1, 'Análise incorreta.');
     $db = activateTenant($b, $platform);
-    $integrationToken = createIntegrationToken($platform, $b['id'], 'Teste', ['customer:write'], $admin);
+    $integrationToken = createIntegrationToken($platform, $b['id'], 'Teste', ['customer:write','integration:validate'], $admin);
     $integrationRecord = integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $integrationToken]);
     $ok($integrationRecord && integrationAllows($integrationRecord, 'customer:write') && !integrationAllows($integrationRecord, 'redeem:write'), 'Escopos MySQL incorretos.');
+    $validation = integrationExecute($db, 'validate', ['action'=>'customer','payload'=>['external_id'=>'teste:1','name'=>'Teste']], $integrationRecord);
+    $ok($validation['valid'] && !queryOne($db, 'SELECT id FROM customers WHERE external_id=?', ['teste:1']), 'Validação MySQL alterou dados.');
     revokeIntegrationToken($platform, $b['id'], $integrationRecord['id']);
     $ok(!integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $integrationToken]), 'Revogação MySQL falhou.');
     $ok((int) queryOne($db, 'SELECT COUNT(*) AS n FROM customers')['n'] === 0, 'Dados cruzados.');

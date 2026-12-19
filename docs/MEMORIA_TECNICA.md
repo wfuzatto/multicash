@@ -1,5 +1,13 @@
 # Memória técnica do Cashplus
 
+## Busca de hotéis e validação de integração
+
+- O cadastro público consulta `?page=hotel_search&q=...` após pelo menos 3 letras ou números. A busca retorna até 8 hotéis ativos com assinatura ativa, sem carregar a lista completa na página. Há limite de tentativas por endereço e alternativa sem JavaScript.
+- `assets/hotel-search.js` oferece sugestões com navegação por teclado e cancela buscas anteriores.
+- `POST /api.php/validate` e `cashplus_validate` verificam a estrutura do payload sem gravar dados. Exigem `integration:validate` e o escopo da operação. As regras de negócio permanecem na operação real.
+- Clientes aninhados em reserva e checkout usam a mesma sincronização por identificador externo da operação de cliente.
+
+
 ## API e MCP de integração
 
 - `app/integration_tokens.php` cria tokens aleatórios por hotel, guarda apenas o hash e controla escopos e revogação. O token aparece uma vez para o administrador que o criou.
@@ -155,6 +163,6 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 
 ## Cadastro público de clientes
 
-- A rota `?page=customer_register` lista hotéis com assinatura ativa. O link `?tenant=...&page=customer_register` abre o formulário do hotel e está disponível no painel de Clientes.
+- A rota `?page=customer_register` busca hotéis com assinatura ativa por nome, com até 8 sugestões por consulta. O link `?tenant=...&page=customer_register` abre o formulário do hotel e está disponível no painel de Clientes.
 - O envio usa CSRF e limitação de tentativas por endereço. Nome e e-mail são obrigatórios, e o telefone é opcional. As autorizações de e-mail e WhatsApp são independentes e começam desmarcadas.
 - A transação evita duplicidade por e-mail no mesmo hotel. Um cadastro repetido não altera dados, não revela o link privado e não concede saldo. A posse dos contatos não é verificada automaticamente.

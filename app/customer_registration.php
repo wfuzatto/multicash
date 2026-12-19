@@ -9,11 +9,49 @@ function customerRegistrationPath(string $slug): string
     return '?' . http_build_query(['tenant'=>$slug, 'page'=>'customer_register'], '', '&', PHP_QUERY_RFC3986);
 }
 
-function publicCustomerHotels(PDO $platform): array
+function publicHotelSearchTerm(mixed $value): string
 {
-    return queryRows($platform, "SELECT t.slug,t.name FROM tenants t
+    if (!is_string($value) || !mb_check_encoding($value, 'UTF-8')) return '';
+    $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+    if (mb_strlen($value, 'UTF-8') > 60 || preg_match_all('/[\p{L}\p{N}]/u', $value) < 3) return '';
+    return $value;
+}
+
+function searchPublicCustomerHotels(PDO $platform, string $term): array
+{
+    $term = publicHotelSearchTerm($term);
+    if ($term === '') return ['hotels'=>[], 'has_more'=>false];
+    // Escape LIKE metacharacters so a search cannot request the complete directory.
+    $pattern = '%' . strtr($term, ['!'=>'!!','%'=>'!%','_'=>'!_']) . '%';
+    $rows = queryRows($platform, "SELECT t.slug,t.name FROM tenants t
         JOIN platform_subscriptions s ON s.tenant_id=t.id
-        WHERE t.status='active' AND s.status='active' ORDER BY t.name,t.slug");
+        WHERE t.status='active' AND s.status='active' AND LOWER(t.name) LIKE LOWER(?) ESCAPE '!'
+        ORDER BY t.name,t.slug LIMIT 9", [$pattern]);
+    return ['hotels'=>array_slice($rows, 0, 8), 'has_more'=>count($rows) > 8];
+}
+
+function handlePublicHotelSearch(PDO $platform): never
+{
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        header('Allow: GET');
+        http_response_code(405);
+        echo '{"error":"Método não permitido."}';
+        exit;
+    }
+    $term = publicHotelSearchTerm($_GET['q'] ?? '');
+    if ($term === '') { echo '{"hotels":[],"has_more":false}'; exit; }
+    try {
+        platformRate($platform, 'hotel_search', $_SERVER['REMOTE_ADDR'] ?? '', 120);
+    } catch (ValidationException $e) {
+        http_response_code(429);
+        header('Retry-After: 900');
+        echo '{"error":"Muitas buscas. Tente novamente mais tarde."}';
+        exit;
+    }
+    echo json_encode(searchPublicCustomerHotels($platform, $term), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    exit;
 }
 
 function registerPublicCustomer(PDO $db, array $data): void
@@ -46,18 +84,32 @@ function renderCustomerHotelSelection(PDO $platform, ?array $notice): void
     echo '<main class="m-auth"><div class="m-container"><section class="m-auth-card">';
     registrationCards('customer');
     flashView($notice);
-    echo '<h1>Cadastro de cliente</h1><p>Selecione o hotel cujo programa você deseja participar.</p>';
-    $hotels = publicCustomerHotels($platform);
-    if ($hotels) {
-        $options = [''=>'Selecione o hotel'];
-        foreach ($hotels as $hotel) $options[$hotel['slug']] = $hotel['name'];
-        echo '<form method="get" class="form"><input type="hidden" name="page" value="customer_register">';
-        selectField('tenant', 'Hotel', $options, '', ['required'=>true]);
-        button('Continuar');
-        formEnd();
-    } else {
-        echo '<p>Nenhum hotel está disponível para cadastro no momento.</p>';
+    echo '<h1>Cadastro de cliente</h1><p>Busque o hotel cujo programa você deseja participar.</p>';
+    $term = publicHotelSearchTerm($_GET['q'] ?? '');
+    $results = ['hotels'=>[], 'has_more'=>false];
+    $limited = false;
+    if ($term !== '') {
+        try {
+            platformRate($platform, 'hotel_search', $_SERVER['REMOTE_ADDR'] ?? '', 120);
+            $results = searchPublicCustomerHotels($platform, $term);
+        } catch (ValidationException $e) { $limited = true; }
     }
+    echo '<form method="get" class="form" id="hotel-search-form"><input type="hidden" name="page" value="customer_register">' .
+        '<div class="hotel-search"><label for="hotel-search-input">Hotel</label>' .
+        '<input id="hotel-search-input" name="q" type="search" maxlength="60" autocomplete="off"' .
+        ' placeholder="Digite o nome do hotel, por exemplo Mira" value="' . e($term) . '">' .
+        '<small>Digite pelo menos 3 letras ou números para buscar.</small>' .
+        '<ul id="hotel-search-results" class="hotel-search-results" aria-label="Hotéis encontrados"' .
+        (!$results['hotels'] ? ' hidden' : '') . '>';
+    foreach ($results['hotels'] as $hotel) {
+        echo '<li><a href="' . e(customerRegistrationPath($hotel['slug'])) . '">' . e($hotel['name']) . '</a></li>';
+    }
+    echo '</ul><p id="hotel-search-status" role="status" aria-live="polite">' .
+        ($limited ? 'Muitas buscas. Tente novamente mais tarde.' : ($term !== '' && !$results['hotels'] ? 'Nenhum hotel encontrado.' :
+        ($results['has_more'] ? 'Há mais resultados. Refine a busca.' : ''))) . '</p></div>';
+    button('Buscar hotel');
+    formEnd();
+    echo '<script src="assets/hotel-search.js" defer></script>';
     echo '<p><a href="?page=login">Acesso da equipe do hotel</a></p></section></div></main>';
     publicFooter();
     echo '</body></html>';

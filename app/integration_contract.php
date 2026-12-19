@@ -7,9 +7,9 @@ function integrationContracts(): array
     $id = ['type'=>'integer','minimum'=>1];
     $money = ['type'=>'integer','minimum'=>1,'maximum'=>999999999,'description'=>'Valor em centavos de real.'];
     $date = ['type'=>'string','format'=>'date','description'=>'Data AAAA-MM-DD.'];
-    $customer = ['type'=>'object','properties'=>['external_id'=>$str(120),'name'=>$str(120),'cpf'=>$str(20),
+    $customer = ['type'=>'object','additionalProperties'=>false,'properties'=>['external_id'=>$str(120),'name'=>$str(120),'cpf'=>$str(20),
         'email'=>['type'=>'string','format'=>'email','maxLength'=>254],'phone'=>$str(30)],'required'=>['external_id']];
-    $object = static fn(array $properties, array $required) => ['type'=>'object','properties'=>$properties,'required'=>$required];
+    $object = static fn(array $properties, array $required) => ['type'=>'object','additionalProperties'=>false,'properties'=>$properties,'required'=>$required];
     $ref = ['customer_id'=>$id,'customer'=>$customer];
     $withCustomer = static fn(array $schema) => $schema + ['anyOf'=>[['required'=>['customer_id']],['required'=>['customer']]]];
     return [
@@ -35,7 +35,13 @@ function integrationContracts(): array
         'redeem'=>['scope'=>'redeem:write','title'=>'Utilizar cashback','description'=>'Debita saldo. Use um request_id estável para repetir a mesma operação com segurança.',
             'schema'=>$object(['customer_id'=>$id,'cashback_cents'=>$money,'purchase_cents'=>$money,'reference'=>$str(120),
                 'request_id'=>$str(150)],['customer_id','cashback_cents','purchase_cents','reference','request_id']),
-            'example'=>['customer_id'=>1,'cashback_cents'=>1000,'purchase_cents'=>10000,'reference'=>'Compra 123','request_id'=>'compra:123']]
+            'example'=>['customer_id'=>1,'cashback_cents'=>1000,'purchase_cents'=>10000,'reference'=>'Compra 123','request_id'=>'compra:123']],
+        'validate'=>['scope'=>'integration:validate','title'=>'Validar dados de integração',
+            'description'=>'Verifica a estrutura do JSON sem gravar dados. Exige também a permissão da operação informada. Regras de negócio e registros existentes são verificados somente no envio.',
+            'schema'=>$object(['action'=>['type'=>'string','enum'=>['customer','reservation','checkout','review','balance','redeem']],
+                'payload'=>['type'=>'object','description'=>'Dados da operação a validar.']], ['action','payload']),
+            'example'=>['action'=>'checkout','payload'=>['status'=>'checked_out','stay_id'=>'estadia:123','customer_id'=>1,
+                'total_cents'=>100000,'stay_type'=>'Hospedagem','checkout_date'=>'2026-12-17']]]
     ];
 }
 

@@ -353,6 +353,7 @@ function platformPost(PDO $db, ?array $admin): never
 
 function runPlatform(PDO $db): void
 {
+    if (($_GET['page'] ?? '') === 'hotel_search') handlePublicHotelSearch($db);
     sessionStart();
     $admin = platformSessionUser($db);
     if ($_SERVER['REQUEST_METHOD'] === 'POST') platformPost($db, $admin);
