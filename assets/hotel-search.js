@@ -5,6 +5,7 @@
     const input = document.getElementById('hotel-search-input');
     const list = document.getElementById('hotel-search-results');
     const status = document.getElementById('hotel-search-status');
+    form.querySelector('button[type="submit"]').hidden = true;
     let timer, controller, generation = 0, active = -1;
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
