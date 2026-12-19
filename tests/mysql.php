@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once dirname(__DIR__) . '/app/tenancy.php';
+require_once dirname(__DIR__) . '/app/customer_registration.php';
 require_once dirname(__DIR__) . '/app/worker.php';
 require_once dirname(__DIR__) . '/app/reports.php';
 
@@ -52,6 +53,13 @@ try {
     $ok(count(reviewInsights($da, date('Y-m-d'))['recent']) === 1, 'Análise incorreta.');
     $db = activateTenant($b, $platform);
     $ok((int) queryOne($db, 'SELECT COUNT(*) AS n FROM customers')['n'] === 0, 'Dados cruzados.');
+    registerPublicCustomer($da, ['name'=>'Cliente Público','email'=>'publico@example.com','consent'=>'1']);
+    registerPublicCustomer($da, ['name'=>'Alterado','email'=>'PUBLICO@example.com','consent'=>'1','email_opt_in'=>'1']);
+    $publicCustomer = queryOne($da, 'SELECT * FROM customers WHERE email=?', ['publico@example.com']);
+    $ok($publicCustomer && $publicCustomer['name'] === 'Cliente Público' && (int) $publicCustomer['email_opt_in'] === 0 &&
+        (int) queryOne($da, 'SELECT COUNT(*) AS n FROM customers WHERE LOWER(email)=?', ['publico@example.com'])['n'] === 1,
+        'Cadastro público duplicado ou alterado.');
+    $ok(!queryOne($db, 'SELECT id FROM customers WHERE email=?', ['publico@example.com']), 'Cadastro público cruzou hotéis.');
     $ok(count(matchingTenantAccounts($platform, 'a@example.com', 'senha-hotel-teste', '127.0.0.1')) === 1, 'Login falhou.');
     $ok(password_verify('senha-master-teste', queryOne($platform, 'SELECT password_hash FROM platform_users WHERE id=?', [$admin])['password_hash']), 'Master inválido.');
     changeSubscription($platform, $b['id'], 'suspend', $admin);
