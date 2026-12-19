@@ -347,6 +347,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             break;
         case 'integrations':
             titleBlock('Integração PMS', 'Receba reservas, checkouts e avaliações pela API.');
+            renderIntegrationTokens();
             echo '<section class="panel narrow"><h2>Chave de acesso</h2><p class="muted">' .
                 ($settings['api_key_hash'] ? 'Chave ativa.' : 'Nenhuma chave ativa.') . '</p>';
             if (isset($_SESSION['new_api_key'])) {
