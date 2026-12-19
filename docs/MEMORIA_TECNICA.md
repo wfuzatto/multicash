@@ -143,3 +143,9 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - O diagnóstico somente de leitura na hospedagem reproduziu o erro SQL 1064 na consulta de cashback. O alias `generated` conflita com uma palavra reservada do MySQL.
 - A consulta usa agora `credit_total` e `redeem_total` e mantém os campos públicos `generated` e `used` no retorno PHP. O teste HTTP MySQL cobre a abertura do dashboard após o login do hotel.
 - O [run 50387436291](https://github.com/wfuzatto/multicash/actions/runs/50387436291) concluiu a validação e a publicação. O [diagnóstico posterior](https://github.com/wfuzatto/multicash/actions/runs/50388618706) renderizou o dashboard dos dois hotéis ativos sem erros e removeu o endpoint temporário.
+
+## Cadastro público de clientes
+
+- A rota `?page=customer_register` lista hotéis com assinatura ativa. O link `?tenant=...&page=customer_register` abre o formulário do hotel e está disponível no painel de Clientes.
+- O envio usa CSRF e limitação de tentativas por endereço. Nome e e-mail são obrigatórios, e o telefone é opcional. As autorizações de e-mail e WhatsApp são independentes e começam desmarcadas.
+- A transação evita duplicidade por e-mail no mesmo hotel. Um cadastro repetido não altera dados, não revela o link privado e não concede saldo. A posse dos contatos não é verificada automaticamente.
