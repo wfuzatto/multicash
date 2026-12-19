@@ -138,6 +138,8 @@ try {
     verifyMulti($status === 200 && str_contains($html, 'hotel-search-input') && !str_contains($html, $a['slug']) &&
         !str_contains($html, $b['slug']) && !str_contains($html, 'Hotel Águas') && !str_contains($html, 'Hotel Serra'),
         'A página inicial expôs a lista de hotéis.');
+    verifyMulti((bool) preg_match('~assets/marketing\.css\?v=\d+~', $html) &&
+        (bool) preg_match('~assets/hotel-search\.js\?v=\d+~', $html), 'Recursos públicos sem versão.');
     [$status,$script] = multiHttp('assets/hotel-search.js', $guest);
     verifyMulti($status === 200 && str_contains($script, 'AbortController'), 'JavaScript da busca indisponível.');
     [$status,$body] = multiHttp('?page=hotel_search&q=Serra', $guest);

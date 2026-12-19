@@ -109,7 +109,7 @@ function renderCustomerHotelSelection(PDO $platform, ?array $notice): void
         ($results['has_more'] ? 'Há mais resultados. Refine a busca.' : ''))) . '</p></div>';
     button('Buscar hotel');
     formEnd();
-    echo '<script src="assets/hotel-search.js" defer></script>';
+    echo '<script src="' . e(publicAssetUrl('hotel-search.js')) . '" defer></script>';
     echo '<p><a href="?page=login">Acesso da equipe do hotel</a></p></section></div></main>';
     publicFooter();
     echo '</body></html>';
