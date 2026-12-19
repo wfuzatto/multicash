@@ -72,7 +72,7 @@ function handleMcp(PDO $db, array $token): never
         foreach ($contracts as $action => $contract) {
             if (!integrationAllows($token, $contract['scope'])) continue;
             $tools[] = ['name'=>'cashplus_' . $action,'description'=>$contract['title'] . '. ' . $contract['description'],
-                'inputSchema'=>$contract['schema'],'annotations'=>['readOnlyHint'=>$action === 'balance',
+                'inputSchema'=>$contract['schema'],'annotations'=>['readOnlyHint'=>in_array($action, ['balance','validate'], true),
                     'destructiveHint'=>$action === 'redeem','idempotentHint'=>true,'openWorldHint'=>false]];
         }
         mcpReply($id, ['tools'=>$tools]);
