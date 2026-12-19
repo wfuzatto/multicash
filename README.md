@@ -53,6 +53,8 @@ Ambientes anteriores mantêm acesso integral como plano legado. E-mails novos s�
 
 ### Cadastro de hotéis e clientes
 
+Entrar, cadastrar hotel e cadastrar cliente compartilham a mesma página e o mesmo cartão. As abas e a seleção do hotel mudam o conteúdo por JavaScript e CSS, sem recarregar a página. Os links diretos continuam disponíveis e os formulários são processados no servidor.
+
 Em `?page=register`, o responsável cadastra o hotel, escolhe o plano e aguarda a aprovação da plataforma. O acesso da equipe fica em `?page=login`.
 
 Em `?page=customer_register`, o cliente digita pelo menos 3 letras ou números do nome do hotel ativo e seleciona uma sugestão. A página não carrega a lista completa. A busca retorna até 8 resultados por consulta e limita tentativas por endereço. Sem JavaScript, o botão Buscar hotel apresenta as sugestões na página. O cliente informa nome, e-mail e, se desejar, WhatsApp. O cadastro exige concordância e permite autorizar cada canal separadamente. Em **Clientes**, a equipe também pode copiar o link de cadastro direto do hotel.
