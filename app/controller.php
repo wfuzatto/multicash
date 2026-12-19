@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/views.php';
 require_once __DIR__ . '/customer_registration.php';
+require_once __DIR__ . '/integration_tokens.php';
 
 const PAGES = ['dashboard','customers','customer','checkout','redeem','transactions','stays','program','rules',
     'rule','categories','notifications','notice','channels','outbox','surveys','draws','draw','campaigns','campaign',
@@ -145,7 +146,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             exit;
         }
         $adminActions = ['settings','category','rule','toggle','channels','notice','meta_submit','meta_sync',
-            'api_rotate','api_revoke','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
+        'api_rotate','api_revoke','integration_token_create','integration_token_revoke','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
             'review_save','review_import'];
         if (in_array($action, $adminActions, true) && $user['role'] !== 'admin') {
             http_response_code(403);
@@ -275,6 +276,16 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                     $_SESSION['new_api_key'] = $key;
                 }
                 flash($key === null ? 'Chave revogada.' : 'Nova chave criada. Copie agora.');
+                go('integrations');
+            case 'integration_token_create':
+                $tenant = TenantContext::get();
+                $token = createIntegrationToken(platformDatabase(), $tenant['id'], $_POST['token_name'] ?? '', $_POST['scopes'] ?? [], $uid);
+                $_SESSION['new_integration_token'] = ['tenant_id'=>$tenant['id'],'user_id'=>$uid,'token'=>$token];
+                flash('Token criado. Copie agora.');
+                go('integrations');
+            case 'integration_token_revoke':
+                revokeIntegrationToken(platformDatabase(), TenantContext::get()['id'], $_POST['token_id'] ?? '');
+                flash('Token revogado.');
                 go('integrations');
             case 'user':
                 createManagedUser(platformDatabase(), $db, TenantContext::get(), $_POST, $uid);
