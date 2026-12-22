@@ -4,7 +4,7 @@
 
 - [x] Usar tabelas operacionais compartilhadas com `tenant_id`, índices e referências por hotel.
 - [x] Validar migração, isolamento, recuperação de falhas e backup em MariaDB local, inclusive com TLS.
-- [ ] Confirmar a publicação e a migração na hospedagem.
+- [x] Confirmar a publicação e a migração na hospedagem. O [run 51168566186](https://github.com/wfuzatto/multicash/actions/runs/51168566186) concluiu a publicação FTP. A página inicial e o painel do Hotel Fazenda Vista Alegre abriram por HTTPS.
 - [ ] Excluir as tabelas arquivadas após autorização e backup verificado.
 
 ## Recuperação de tokens de integração
@@ -77,7 +77,7 @@ A entrega usa PHP e MySQL com registro central e tabelas operacionais compartilh
 - [x] Implementar os quatro pilares, os fluxos operacionais e a interface web.
 - [x] Validar regras, API, páginas e migrações com testes automatizados.
 - [x] Disponibilizar a apresentação comercial, o login separado e a gestão de solicitações de demonstração.
-- [x] Implementar cadastro multitenant, isolamento por banco e chave, acesso por e-mail e aprovação central do plano.
+- [x] Implementar cadastro multitenant, isolamento por hotel e chave, acesso por e-mail e aprovação central do plano.
 - [x] Implementar conector agendável do Desbravador e testes locais de mapeamento e validação.
 - [x] Rastrear os vínculos disponíveis no backup T1 e disponibilizar sincronização autenticada de clientes.
 - [ ] Conferir as definições originais dos três processos exportados e validar os gatilhos e regras de negócio.

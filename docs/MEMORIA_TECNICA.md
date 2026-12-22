@@ -8,6 +8,7 @@
 - `app/mysql-archive.php` cria um backup cifrado e autenticado das tabelas antigas antes da exclusão. A restauração por CLI recusa sobrescrever tabelas existentes. O procedimento está em `README.md`.
 - `tests/mysql-shared-migration.php` verifica a migração de dois hotéis com IDs coincidentes, isolamento, limpeza, rejeição de chave incorreta e restauração. O teste usa uma base local vazia dedicada.
 - A validação local executou 27 testes de domínio, 82 verificações HTTP, 102 verificações multitenant e 36 verificações MySQL. Os testes de migração e TLS com impressão digital também passaram.
+- O [run 51168566186](https://github.com/wfuzatto/multicash/actions/runs/51168566186) concluiu a publicação FTP. A página inicial e o dashboard do Hotel Fazenda Vista Alegre abriram por HTTPS com dados existentes. A limpeza das tabelas arquivadas aguarda confirmação do administrador.
 - O SQLite legado mantém arquivos separados por hotel.
 
 ## Página única de acesso e cadastro

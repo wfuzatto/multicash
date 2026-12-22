@@ -11,7 +11,7 @@ Plataforma web multitenant de fidelidade para hotéis, com cashback, clientes, p
 5. O administrador central aprova o plano em **Administração da plataforma**. Depois da aprovação, a equipe entra com e-mail e senha. Ajuste percentuais, limites, validade e URL pública em Regras de cashback. O padrão inicial é 5%, resgate mínimo de R$ 10, máximo de R$ 500 e validade de 12 meses.
 6. Configure os canais e a tarefa agendada antes de ativar notificações. Em produção, use HTTPS e restrinja o acesso ao painel à equipe autorizada.
 
-O XAMPP é o ambiente local de desenvolvimento e testes. Use o MySQL local para testes e uma base separada na Locaweb para produção. O registro central e as tabelas de cada empresa ficam no MySQL configurado, com prefixos independentes. As chaves de proteção permanecem em `storage/tenants/`.
+O XAMPP é o ambiente local de desenvolvimento e testes. Use o MySQL local para testes e uma base separada na Locaweb para produção. O registro central e os dados dos hotéis ficam no MySQL configurado. As tabelas operacionais usam `tenant_id` para identificar cada hotel. As chaves de proteção permanecem em `storage/tenants/`.
 
 ## Configurar MySQL
 
