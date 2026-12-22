@@ -17,7 +17,7 @@ Cadastro de clientes, pesquisa de satisfação, crédito manual, resgate de balc
 | Interface no navegador | Cadastro, busca, crédito e resgate de teste aprovados |
 | Conexão Meta | Troca de token e validação de conta simuladas |
 
-A verificação no navegador encontrou e corrigiu a ausência do ícone do painel e a referência longa no extrato de resgate.
+A verificação no navegador encontrou e corrigiu a ausência do ícone do painel e a referência longa no extrato de resgate. O CI identificou que a versão publicada verificava alteração de contato apenas na pré-chegada. A verificação foi estendida a todos os eventos.
 
 A suíte MySQL inclui atualização de um hotel da versão anterior, preservação de clientes, busca e crédito manual. O smoke HTTP cobre as páginas do painel, a edição da pesquisa, o portal, crédito, resgate e a API existente.
 
