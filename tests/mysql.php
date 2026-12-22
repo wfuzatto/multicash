@@ -52,6 +52,21 @@ try {
     $da = activateTenant($a, $platform);
     $service = new Loyalty($da, 1);
     $customer = $service->saveCustomer(['name'=>'Cliente A','email'=>'cliente@example.com']);
+    // Exercise the additive tenant upgrade through the same entry point as a request.
+    $da->nativeExec('ALTER TABLE ' . mysqlIdentifier($da->prefix() . 'customers') . ' DROP COLUMN sex');
+    foreach (['survey_intro','survey_question','survey_comment_label','wa_app_id','wa_config_id','wa_app_secret'] as $column) {
+        $da->nativeExec('ALTER TABLE ' . mysqlIdentifier($da->prefix() . 'settings') . ' DROP COLUMN ' . mysqlIdentifier($column));
+    }
+    $da->prepare('UPDATE cp_schema_versions SET version=1 WHERE scope=?')->execute([$da->scope()]);
+    $da = activateTenant($a, $platform);
+    $service = new Loyalty($da, 1);
+    $ok(mysqlSchemaReady($da) && queryOne($da, 'SELECT name,sex FROM customers WHERE id=?', [$customer])['name'] === 'Cliente A' &&
+        queryOne($da, 'SELECT survey_question FROM settings WHERE id=1')['survey_question'] !== '', 'Migração do hotel perdeu dados.');
+    $ok(resolveCustomerLookup($da, 'Cliente A') === $customer && customerLookupRows($da, 'Cliente')[0]['id'] === $customer,
+        'Busca de cliente MySQL falhou.');
+    $manual = $service->manualCredit($customer, 1000, 'Ajuste', 'mysql:manual');
+    $ok($manual === $service->manualCredit($customer, 1000, 'Ajuste', 'mysql:manual'), 'Crédito manual duplicado.');
+    $service->reverse($manual);
     $stay = $service->checkout($customer, 'RES-1', 100000, 'Hospedagem', date('Y-m-d'));
     $ok((int) $stay['credit_cents'] === 5000 && $service->balance($customer) === 5000, 'Crédito incorreto.');
     $ok((int) $service->checkout($customer, 'RES-1', 100000, 'hospedagem', date('Y-m-d'))['id'] === (int) $stay['id'], 'Checkout duplicado.');
@@ -71,8 +86,8 @@ try {
     revokeIntegrationToken($platform, $b['id'], $integrationRecord['id']);
     $ok(!integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $integrationToken]), 'Revogação MySQL falhou.');
     $ok((int) queryOne($db, 'SELECT COUNT(*) AS n FROM customers')['n'] === 0, 'Dados cruzados.');
-    registerPublicCustomer($da, ['name'=>'Cliente Público','email'=>'publico@example.com','consent'=>'1']);
-    registerPublicCustomer($da, ['name'=>'Alterado','email'=>'PUBLICO@example.com','consent'=>'1','email_opt_in'=>'1']);
+    registerPublicCustomer($da, ['name'=>'Cliente Público','cpf'=>'52998224725','sex'=>'feminino','email'=>'publico@example.com','consent'=>'1']);
+    registerPublicCustomer($da, ['name'=>'Alterado','cpf'=>'52998224725','sex'=>'feminino','email'=>'PUBLICO@example.com','consent'=>'1','email_opt_in'=>'1']);
     $publicCustomer = queryOne($da, 'SELECT * FROM customers WHERE email=?', ['publico@example.com']);
     $ok($publicCustomer && $publicCustomer['name'] === 'Cliente Público' && (int) $publicCustomer['email_opt_in'] === 0 &&
         (int) queryOne($da, 'SELECT COUNT(*) AS n FROM customers WHERE LOWER(email)=?', ['publico@example.com'])['n'] === 1,
