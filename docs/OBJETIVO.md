@@ -8,6 +8,7 @@
 - [x] Simplificar o uso de cashback por nome ou CPF e valor, respeitando os limites aplicáveis.
 - [x] Organizar a configuração de e-mail e WhatsApp e oferecer conexão pela Meta.
 - [x] Executar testes locais de aplicação, HTTP, isolamento e MySQL com dados de teste.
+- [x] Publicar as correções na Locaweb e conferir as páginas públicas por HTTPS. O [run 50950608968](https://github.com/wfuzatto/multicash/actions/runs/50950608968) concluiu a publicação com verificação FTP.
 - [ ] Validar a conexão real da Meta com um aplicativo habilitado e credenciais do hotel.
 - [ ] Executar o teste real do PMS após a validação da publicação.
 
