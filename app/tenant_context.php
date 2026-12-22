@@ -92,7 +92,7 @@ function tenantFeatureFor(string $name): ?string
     if (in_array($name, ['notifications','notice','channels','whatsapp_connect','meta_connect_settings','meta_connect_complete','outbox','meta_submit','meta_sync','retry'], true)) return 'relationship';
     if (in_array($name, ['surveys','survey_settings','survey_settings_save','reviews','review','review_save','review_import','survey'], true)) return 'engagement';
     if (in_array($name, ['reservations','reservation','reservation_save','integrations','api_rotate','api_revoke','api',
-        'integration_token_create','integration_token_revoke'], true)) return 'pms';
+        'integration_token_create','integration_token_revoke','integration_token_reveal'], true)) return 'pms';
     if (in_array($name, ['draws','draw','campaigns','campaign','rewards','reward','reward_redeem','vouchers',
         'reward_save','voucher_use','voucher_cancel'], true)) return 'advanced';
     return null;

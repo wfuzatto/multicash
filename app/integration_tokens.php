@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/integration_contract.php';
+require_once __DIR__ . '/notifications.php';
 
 class IntegrationForbidden extends RuntimeException {}
 class IntegrationNotFound extends RuntimeException {}
@@ -26,6 +27,51 @@ function integrationAllows(array $token, string $scope): bool
     return is_array($scopes) && in_array($scope, $scopes, true);
 }
 
+function integrationTokenKey(string $tenantId, bool $create): string
+{
+    if ($tenantId === 'legacy') {
+        $path = null;
+    } else {
+        if (!preg_match('/^[a-f0-9]{32}$/D', $tenantId)) throw new RuntimeException('Hotel inválido.');
+        $dir = tenantStoragePath();
+        if ($create && !is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
+            throw new RuntimeException('Armazenamento de chaves indisponível.');
+        }
+        $path = $dir . '/' . $tenantId . '.key';
+    }
+    return hash_hkdf('sha256', loadSecretKey($path, $create), SODIUM_CRYPTO_SECRETBOX_KEYBYTES,
+        'cashplus/integration-token/v1/' . $tenantId);
+}
+
+function integrationTokenRecord(PDO $platform, string $tenantId, mixed $id): array
+{
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) {
+        throw new ValidationException('Token inválido.');
+    }
+    $row = queryOne($platform, 'SELECT id,token_hash,token_ciphertext FROM platform_integration_tokens
+        WHERE id=? AND tenant_id=? AND revoked_at IS NULL', [$id,$tenantId]);
+    if (!$row) throw new ValidationException('Token indisponível.');
+    if (empty($row['token_ciphertext'])) {
+        throw new ValidationException('Este token antigo não pode ser recuperado. Crie um novo token.');
+    }
+    return $row;
+}
+
+function revealIntegrationToken(PDO $platform, string $tenantId, mixed $id): string
+{
+    $row = integrationTokenRecord($platform, $tenantId, $id);
+    $token = openSecret($row['token_ciphertext'], integrationTokenKey($tenantId, false));
+    if (!preg_match('/^cpint_[a-f0-9]{64}$/D', $token) || !hash_equals($row['token_hash'], hash('sha256', $token))) {
+        throw new RuntimeException('Não foi possível recuperar o token.');
+    }
+    return $token;
+}
+
+function queueIntegrationTokenReveal(string $tenantId, int $userId, string $id): void
+{
+    $_SESSION['integration_token_reveal'] = ['tenant_id'=>$tenantId,'user_id'=>$userId,'id'=>$id];
+}
+
 function createIntegrationToken(PDO $platform, string $tenantId, mixed $name, mixed $requested, int $actor): string
 {
     $name = inputText($name, 100);
@@ -37,10 +83,11 @@ function createIntegrationToken(PDO $platform, string $tenantId, mixed $name, mi
     $scopes = array_values(array_unique($requested));
     $id = bin2hex(random_bytes(16));
     $token = 'cpint_' . bin2hex(random_bytes(32));
-    atomic($platform, function () use ($platform,$tenantId,$name,$scopes,$actor,$id,$token): void {
-        executeSql($platform, 'INSERT INTO platform_integration_tokens(id,tenant_id,name,token_hash,token_suffix,scopes,created_by,created_at)
-            VALUES (?,?,?,?,?,?,?,?)', [$id,$tenantId,$name,hash('sha256',$token),substr($token,-4),
-            json_encode($scopes, JSON_THROW_ON_ERROR),$actor,utcNow()]);
+    $ciphertext = sealSecret($token, integrationTokenKey($tenantId, true));
+    atomic($platform, function () use ($platform,$tenantId,$name,$scopes,$actor,$id,$token,$ciphertext): void {
+        executeSql($platform, 'INSERT INTO platform_integration_tokens(id,tenant_id,name,token_hash,token_suffix,scopes,created_by,created_at,token_ciphertext)
+            VALUES (?,?,?,?,?,?,?,?,?)', [$id,$tenantId,$name,hash('sha256',$token),substr($token,-4),
+            json_encode($scopes, JSON_THROW_ON_ERROR),$actor,utcNow(),$ciphertext]);
         platformAudit($platform, null, 'integration.token_create', $tenantId . ':' . $id);
     });
     return $token;
@@ -60,15 +107,22 @@ function renderIntegrationTokens(): void
 {
     $tenant = TenantContext::get();
     if (!$tenant) return;
-    $rows = queryRows(platformDatabase(), 'SELECT id,name,token_suffix,scopes,created_at,revoked_at FROM platform_integration_tokens
+    $platform = platformDatabase();
+    $rows = queryRows($platform, 'SELECT id,name,token_suffix,scopes,created_at,revoked_at,token_ciphertext FROM platform_integration_tokens
         WHERE tenant_id=? ORDER BY created_at DESC', [$tenant['id']]);
     echo '<section class="panel"><h2>Tokens de integração</h2><p class="muted">Crie um token separado para cada plataforma e selecione apenas as permissões necessárias.</p>';
-    if (isset($_SESSION['new_integration_token'])) {
-        $new = $_SESSION['new_integration_token'];
-        unset($_SESSION['new_integration_token']);
-        if (($new['tenant_id'] ?? '') === $tenant['id'] && ($new['user_id'] ?? null) === (int) ($_SESSION['uid'] ?? 0)) {
-            field('new_integration_token', 'Copie o token agora', $new['token'], 'text', ['readonly'=>true,'autocomplete'=>'off']);
-            echo '<p class="muted">Este token será exibido apenas uma vez.</p>';
+    if (isset($_SESSION['integration_token_reveal'])) {
+        $request = $_SESSION['integration_token_reveal'];
+        unset($_SESSION['integration_token_reveal']);
+        if (($request['tenant_id'] ?? '') === $tenant['id'] && ($request['user_id'] ?? null) === (int) ($_SESSION['uid'] ?? 0)) {
+            try {
+                $token = revealIntegrationToken($platform, $tenant['id'], $request['id'] ?? null);
+                field('new_integration_token', 'Token de integração', $token, 'text', ['readonly'=>true,'autocomplete'=>'off','spellcheck'=>'false']);
+                echo '<button type="button" class="secondary" data-copy-integration-token>Copiar token</button>' .
+                    '<span class="muted" role="status" data-copy-token-status></span>';
+            } catch (RuntimeException $e) {
+                echo '<p class="muted">Não foi possível recuperar este token. Verifique a chave de proteção ou crie outro.</p>';
+            }
         }
     }
     formStart('integration_token_create', 'integrations');
@@ -85,7 +139,14 @@ function renderIntegrationTokens(): void
     foreach ($rows as $row) {
         echo '<div class="panel"><strong>' . e($row['name']) . '</strong> · …' . e($row['token_suffix']) .
             ' · ' . ($row['revoked_at'] ? 'Revogado' : 'Ativo') . '<p class="muted">' . e($row['scopes']) . '</p>';
-        if (!$row['revoked_at']) actionButton('integration_token_revoke', 'integrations', 'Revogar token', null, ['token_id'=>$row['id']], true);
+        if (!$row['revoked_at']) {
+            if (!empty($row['token_ciphertext'])) {
+                actionButton('integration_token_reveal', 'integrations', 'Mostrar token', null, ['token_id'=>$row['id']]);
+            } else {
+                echo '<p class="muted">Token antigo sem cópia recuperável. Crie um novo para poder mostrá-lo.</p>';
+            }
+            actionButton('integration_token_revoke', 'integrations', 'Revogar token', null, ['token_id'=>$row['id']], true);
+        }
         echo '</div>';
     }
     echo '<p><a href="?page=integration_docs">Abrir documentação da API e MCP</a></p></section>';

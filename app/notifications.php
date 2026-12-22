@@ -96,7 +96,11 @@ function queueNotification(PDO $db, string $event, string $key, array $customer,
 
 function secretKey(): string
 {
-    $tenantPath = tenantKeyPath();
+    return loadSecretKey(tenantKeyPath());
+}
+
+function loadSecretKey(?string $tenantPath, bool $create = true): string
+{
     $provided = $tenantPath === null ? getenv('CASHPLUS_SECRET_KEY') : false;
     if ($provided !== false && $provided !== '') {
         $key = base64_decode($provided, true);
@@ -106,7 +110,7 @@ function secretKey(): string
         return $key;
     }
     $path = $tenantPath ?? dirname(__DIR__) . '/storage/secret.key';
-    if (!is_file($path)) {
+    if ($create && !is_file($path)) {
         $handle = @fopen($path, 'x');
         if ($handle !== false) {
             $key = random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
@@ -122,16 +126,16 @@ function secretKey(): string
     return $key;
 }
 
-function sealSecret(string $value): string
+function sealSecret(string $value, ?string $key = null): string
 {
     if ($value === '') {
         return '';
     }
     $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    return base64_encode($nonce . sodium_crypto_secretbox($value, $nonce, secretKey()));
+    return base64_encode($nonce . sodium_crypto_secretbox($value, $nonce, $key ?? secretKey()));
 }
 
-function openSecret(string $value): string
+function openSecret(string $value, ?string $key = null): string
 {
     if ($value === '') {
         return '';
@@ -141,7 +145,7 @@ function openSecret(string $value): string
         throw new RuntimeException('Segredo inválido.');
     }
     $plain = sodium_crypto_secretbox_open(substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
-        substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), secretKey());
+        substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES), $key ?? secretKey());
     if ($plain === false) {
         throw new RuntimeException('Não foi possível abrir o segredo.');
     }

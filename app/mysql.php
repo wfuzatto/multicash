@@ -209,7 +209,18 @@ function mysqlSchemaReady(CashplusMysql $db): bool
     if (!$exists) return false;
     $q = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
     $q->execute([$db->scope()]);
-    return (int) $q->fetchColumn() === 2;
+    return (int) $q->fetchColumn() === ($db->scope() === 'platform' ? 3 : 2);
+}
+
+function mysqlEnsureIntegrationTokenCiphertext(CashplusMysql $db): void
+{
+    $table = $db->prefix() . 'platform_integration_tokens';
+    $q = $db->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?');
+    $q->execute([$table, 'token_ciphertext']);
+    if (!(int) $q->fetchColumn()) {
+        $db->nativeExec('ALTER TABLE ' . mysqlIdentifier($table) . ' ADD COLUMN token_ciphertext LONGTEXT NULL');
+    }
 }
 
 function mysqlRemoveNewTenant(string $id): void
@@ -263,7 +274,13 @@ function mysqlInstallSchema(CashplusMysql $db): void
             ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin');
         $version = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
         $version->execute([$db->scope()]);
-        if ($db->scope() !== 'platform' && (int) $version->fetchColumn() === 1) {
+        $currentVersion = (int) $version->fetchColumn();
+        if ($db->scope() === 'platform' && $currentVersion === 2) {
+            mysqlEnsureIntegrationTokenCiphertext($db);
+            $db->prepare('UPDATE cp_schema_versions SET version=3 WHERE scope=?')->execute([$db->scope()]);
+            return;
+        }
+        if ($db->scope() !== 'platform' && $currentVersion === 1) {
             $columns = [
                 'customers' => ['sex' => 'VARCHAR(255) NULL'],
                 'settings' => [
@@ -349,7 +366,8 @@ function mysqlInstallSchema(CashplusMysql $db): void
                 implode(',', array_map('mysqlIdentifier', $cols)) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
             $db->prepare($sql)->execute(array_values($row));
         }
+        if ($db->scope() === 'platform') mysqlEnsureIntegrationTokenCiphertext($db);
         $db->prepare('INSERT INTO cp_schema_versions(scope,version) VALUES (?,?)
-            ON DUPLICATE KEY UPDATE version=VALUES(version)')->execute([$db->scope(), 2]);
+            ON DUPLICATE KEY UPDATE version=VALUES(version)')->execute([$db->scope(), $db->scope() === 'platform' ? 3 : 2]);
     } finally { $db->release(); }
 }

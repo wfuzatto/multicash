@@ -232,7 +232,22 @@ try {
     $record = queryOne($platform, 'SELECT * FROM platform_integration_tokens WHERE token_hash=?', [hash('sha256',$token)]);
     verifyMulti($record && !str_contains(json_encode($record), $token), 'Token armazenado em texto aberto.');
     [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
-    verifyMulti(!str_contains($html, $token), 'Token exibido novamente.');
+    verifyMulti(!str_contains($html, $token) && str_contains($html, 'Mostrar token'), 'Token exposto sem solicitação.');
+    [$status] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB, [
+        'action'=>'integration_token_reveal','csrf'=>multiCsrf($html),'token_id'=>$record['id']]);
+    verifyMulti($status === 303, 'Solicitação de exibição falhou.');
+    [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
+    verifyMulti($status === 200 && str_contains($html, $token), 'Token não pôde ser copiado novamente.');
+    [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
+    verifyMulti(!str_contains($html, $token), 'Token exposto ao recarregar a página.');
+    try { revealIntegrationToken($platform, $a['id'], $record['id']); $crossTenant = true; }
+    catch (ValidationException $e) { $crossTenant = false; }
+    verifyMulti(!$crossTenant, 'Token recuperado por outro hotel.');
+    executeSql($platform, 'UPDATE platform_integration_tokens SET token_ciphertext=NULL WHERE id=?', [$record['id']]);
+    try { revealIntegrationToken($platform, $b['id'], $record['id']); $legacyReadable = true; }
+    catch (ValidationException $e) { $legacyReadable = false; }
+    verifyMulti(!$legacyReadable, 'Token legado sem cifra foi recuperado.');
+    executeSql($platform, 'UPDATE platform_integration_tokens SET token_ciphertext=? WHERE id=?', [$record['token_ciphertext'],$record['id']]);
     $auth = ['Authorization: Bearer ' . $token];
     $client = ['external_id'=>'desbravador:integration-test','name'=>'Cliente Integração'];
     [$status,$body] = multiHttp('api.php/validate', $guest, null, $auth, ['action'=>'customer','payload'=>$client]);
@@ -287,6 +302,9 @@ try {
     [$status,$html] = multiHttp('?page=integration_docs', $guest);
     verifyMulti($status === 200 && str_contains($html, 'Texto para a integração Desbravador'), 'Documentação pública ausente.');
     revokeIntegrationToken($platform, $b['id'], $record['id']);
+    try { revealIntegrationToken($platform, $b['id'], $record['id']); $revokedReadable = true; }
+    catch (ValidationException $e) { $revokedReadable = false; }
+    verifyMulti(!$revokedReadable, 'Token revogado foi revelado.');
     [$status] = multiHttp('api.php/customer', $guest, null, $auth, $client);
     verifyMulti($status === 401, 'Token revogado ainda funciona.');
     [$status,$html] = multiHttp('?page=register&plan=gestao', $cookieNew);

@@ -1,5 +1,11 @@
 # Objetivo do Cashplus
 
+## Recuperação de tokens de integração
+
+- [x] Permitir ao administrador mostrar e copiar novamente tokens novos, com proteção por hotel.
+- [x] Informar a necessidade de criar um novo token quando o anterior só possui hash.
+- [ ] Confirmar a publicação e a exibição na hospedagem.
+
 ## Ajustes solicitados em 21/12/2026
 
 - [x] Disponibilizar edição dos textos e prazo da pesquisa em Pesquisas.

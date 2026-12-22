@@ -411,6 +411,15 @@ return array (
             'dflt_value' => NULL,
             'pk' => 0,
           ),
+          9 => 
+          array (
+            'cid' => 9,
+            'name' => 'token_ciphertext',
+            'type' => 'TEXT',
+            'notnull' => 0,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
         ),
         'indexes' => 
         array (

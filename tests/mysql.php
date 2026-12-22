@@ -78,9 +78,20 @@ try {
     $ok(hotelMetrics($da, date('Y-m-d'))['generated'] === 5000, 'Métricas incorretas.');
     $ok(count(reviewInsights($da, date('Y-m-d'))['recent']) === 1, 'Análise incorreta.');
     $db = activateTenant($b, $platform);
+    $oldToken = createIntegrationToken($platform, $b['id'], 'Token legado', ['customer:write'], $admin);
+    $platform->nativeExec('ALTER TABLE ' . mysqlIdentifier($platform->prefix() . 'platform_integration_tokens') . ' DROP COLUMN token_ciphertext');
+    $platform->nativeExec("UPDATE cp_schema_versions SET version=2 WHERE scope='platform'");
+    mysqlInstallSchema($platform);
+    $oldRecord = integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $oldToken]);
+    $ok(mysqlSchemaReady($platform) && $oldRecord && $oldRecord['token_ciphertext'] === null, 'Migração do token legado falhou.');
+    try { revealIntegrationToken($platform, $b['id'], $oldRecord['id']); $oldReadable = true; }
+    catch (ValidationException $e) { $oldReadable = false; }
+    $ok(!$oldReadable, 'Token legado não deveria ser recuperável.');
     $integrationToken = createIntegrationToken($platform, $b['id'], 'Teste', ['customer:write','integration:validate'], $admin);
     $integrationRecord = integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $integrationToken]);
     $ok($integrationRecord && integrationAllows($integrationRecord, 'customer:write') && !integrationAllows($integrationRecord, 'redeem:write'), 'Escopos MySQL incorretos.');
+    $ok(revealIntegrationToken($platform, $b['id'], $integrationRecord['id']) === $integrationToken &&
+        !str_contains($integrationRecord['token_ciphertext'], $integrationToken), 'Recuperação segura do token MySQL falhou.');
     $validation = integrationExecute($db, 'validate', ['action'=>'customer','payload'=>['external_id'=>'teste:1','name'=>'Teste']], $integrationRecord);
     $ok($validation['valid'] && !queryOne($db, 'SELECT id FROM customers WHERE external_id=?', ['teste:1']), 'Validação MySQL alterou dados.');
     revokeIntegrationToken($platform, $b['id'], $integrationRecord['id']);

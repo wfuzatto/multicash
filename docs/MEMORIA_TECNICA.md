@@ -185,3 +185,10 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A configuração SMTP, as mensagens por evento, o consentimento e a fila permanecem separados. O teste local usa respostas simuladas da Meta e não envia mensagens.
 - O [run 50950608968](https://github.com/wfuzatto/multicash/actions/runs/50950608968) aprovou os testes e a publicação por FTP com conferência SHA-256. As páginas públicas foram abertas por HTTPS. A validação autenticada em produção e o envio real do PMS permanecem pendentes.
 - Evidências locais e limites do QA em [QA_CORRECOES_2026-12-21.md](QA_CORRECOES_2026-12-21.md).
+# Recuperação de tokens de integração
+
+- O token novo conserva o hash SHA-256 para autenticação e uma cópia cifrada com Sodium, usando uma chave derivada da chave privada do hotel.
+- A exibição exige sessão de administrador, solicitação POST com CSRF e vínculo com o hotel. O valor não aparece na listagem até ser solicitado e a auditoria registra somente o identificador.
+- Tokens anteriores armazenados apenas como hash exigem substituição. Tokens revogados não são exibidos. O esquema central SQLite está na versão 5 e o MySQL na versão 3.
+- Os testes multitenant verificam a recuperação, a ausência de exposição automática e o bloqueio de acesso cruzado e de tokens revogados.
+

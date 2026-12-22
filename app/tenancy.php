@@ -21,7 +21,7 @@ function platformDatabase(): PDO
     $db->exec('PRAGMA busy_timeout=5000');
     $db->exec('PRAGMA journal_mode=WAL');
     $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version > 4) throw new RuntimeException('Versão da plataforma incompatível.');
+    if ($version > 5) throw new RuntimeException('Versão da plataforma incompatível.');
     if ($version === 0) {
         atomic($db, function () use ($db): void {
             if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 0) {
@@ -72,6 +72,13 @@ function platformDatabase(): PDO
         atomic($db, function () use ($db): void {
             if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 3) {
                 $db->exec(file_get_contents(__DIR__ . '/platform-migrate-4.sql'));
+            }
+        });
+    }
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 4) {
+        atomic($db, function () use ($db): void {
+            if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 4) {
+                $db->exec(file_get_contents(__DIR__ . '/platform-migrate-5.sql'));
             }
         });
     }

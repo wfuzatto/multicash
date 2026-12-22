@@ -1,4 +1,20 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const copyToken = document.querySelector('[data-copy-integration-token]');
+    if (copyToken) {
+        copyToken.addEventListener('click', async () => {
+            const input = document.querySelector('[name="new_integration_token"]');
+            const status = document.querySelector('[data-copy-token-status]');
+            if (!input) return;
+            try {
+                await navigator.clipboard.writeText(input.value);
+                if (status) status.textContent = 'Token copiado.';
+            } catch (error) {
+                input.focus();
+                input.select();
+                if (status) status.textContent = 'Selecione e copie o token.';
+            }
+        });
+    }
     const lookup = document.querySelector('[data-customer-lookup]');
     if (lookup) {
         const list = document.getElementById('customer-matches');

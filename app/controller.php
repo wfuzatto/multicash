@@ -146,7 +146,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             exit;
         }
         $adminActions = ['settings','category','rule','toggle','channels','notice','meta_submit','meta_sync',
-        'api_rotate','api_revoke','integration_token_create','integration_token_revoke','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
+        'api_rotate','api_revoke','integration_token_create','integration_token_revoke','integration_token_reveal','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
             'review_save','review_import','survey_settings_save','manual_credit','meta_connect_settings','meta_connect_complete'];
         if (in_array($action, $adminActions, true) && $user['role'] !== 'admin') {
             http_response_code(403);
@@ -298,9 +298,18 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go('integrations');
             case 'integration_token_create':
                 $tenant = TenantContext::get();
-                $token = createIntegrationToken(platformDatabase(), $tenant['id'], $_POST['token_name'] ?? '', $_POST['scopes'] ?? [], $uid);
-                $_SESSION['new_integration_token'] = ['tenant_id'=>$tenant['id'],'user_id'=>$uid,'token'=>$token];
-                flash('Token criado. Copie agora.');
+                $platform = platformDatabase();
+                $token = createIntegrationToken($platform, $tenant['id'], $_POST['token_name'] ?? '', $_POST['scopes'] ?? [], $uid);
+                $record = queryOne($platform, 'SELECT id FROM platform_integration_tokens WHERE token_hash=? AND tenant_id=?',
+                    [hash('sha256', $token),$tenant['id']]);
+                if ($record) queueIntegrationTokenReveal($tenant['id'], $uid, $record['id']);
+                flash('Token criado.');
+                go('integrations');
+            case 'integration_token_reveal':
+                $tenant = TenantContext::get();
+                $record = integrationTokenRecord(platformDatabase(), $tenant['id'], $_POST['token_id'] ?? null);
+                queueIntegrationTokenReveal($tenant['id'], $uid, $record['id']);
+                auditEvent($db, $uid, 'integration.token_reveal', ['token_id'=>$record['id']]);
                 go('integrations');
             case 'integration_token_revoke':
                 revokeIntegrationToken(platformDatabase(), TenantContext::get()['id'], $_POST['token_id'] ?? '');
