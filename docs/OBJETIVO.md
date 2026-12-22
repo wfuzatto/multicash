@@ -1,5 +1,16 @@
 # Objetivo do Cashplus
 
+## Ajustes solicitados em 21/12/2026
+
+- [x] Disponibilizar edição dos textos e prazo da pesquisa em Pesquisas.
+- [x] Simplificar o cadastro com CPF obrigatório e seleção de sexo.
+- [x] Disponibilizar crédito manual com registro no extrato e estorno.
+- [x] Simplificar o uso de cashback por nome ou CPF e valor, respeitando os limites aplicáveis.
+- [x] Organizar a configuração de e-mail e WhatsApp e oferecer conexão pela Meta.
+- [x] Executar testes locais de aplicação, HTTP, isolamento e MySQL com dados de teste.
+- [ ] Validar a conexão real da Meta com um aplicativo habilitado e credenciais do hotel.
+- [ ] Executar o teste real do PMS após a validação da publicação.
+
 ## Estado do objetivo
 
 **Em andamento até a aceitação em produção.** A implementação local e o espelho são etapas do projeto. Cada nova instrução amplia o escopo e a execução continua a partir do estado registrado. A conclusão exige evidências de funcionamento na hospedagem.
@@ -31,9 +42,11 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Múltiplos hotéis | Cada cadastro cria um ambiente com banco, chave, usuários, integrações, portal e fila próprios. O login usa e-mail e senha, sem código de hotel. A administração central aprova o plano escolhido, recusa, suspende ou reativa o acesso. Os recursos respeitam o plano aprovado. |
 | Planos | O administrador central edita nome, descrição, preço e disponibilidade dos planos. O cadastro seleciona um plano e permanece pendente até a aprovação. Cobrança automática e verificação de e-mail dependem de evolução posterior. |
 | Desbravador | Disponibilizar conector agendável para checkouts por consulta PostgreSQL somente leitura, com simulação, envio autenticado e referências idempotentes. Validar o mapeamento com a base real antes de habilitar o envio. |
-| Continuidade | O banco existente é incorporado como hotel `principal` sem mover dados ou invalidar os links e integrações legados. Solicitações comerciais existentes são copiadas para a administração central. |
+| Complementos Desbravador | Rastrear os processos existentes com evidências, mapear cadastro, pontuação e conversão para o Cashplus e validar em ambiente interno antes de qualquer envio. |
 | Cadastro público de clientes | Permitir que o cliente escolha um hotel ativo ou use seu link direto, registre seus dados e autorize cada canal separadamente, sem alterar cadastros existentes. |
+| Continuidade | O banco existente é incorporado como hotel `principal` sem mover dados ou invalidar os links e integrações legados. Solicitações comerciais existentes são copiadas para a administração central. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |
+| Cadastro público de clientes | Permitir que o cliente escolha um hotel ativo ou use seu link direto, registre seus dados e autorize cada canal separadamente, sem alterar cadastros existentes. |
 | Integrações externas | Disponibilizar REST e MCP com tokens independentes por hotel e plataforma, escopos, revogação, documentação pública e roteiro de integração Desbravador. |
 | Divisão visual dos cadastros | Exibir Hotel e Cliente em cartões de navegação responsivos nas telas públicas de cadastro. |
 | Página única de acesso | Reunir login e os dois cadastros no mesmo cartão responsivo, com troca de formulário e seleção de hotel sem recarga. Preservar links diretos e envio pelo servidor. |
@@ -52,6 +65,8 @@ A entrega usa PHP e MySQL com registro central e tabelas isoladas por hotel. O X
 - [x] Disponibilizar a apresentação comercial, o login separado e a gestão de solicitações de demonstração.
 - [x] Implementar cadastro multitenant, isolamento por banco e chave, acesso por e-mail e aprovação central do plano.
 - [x] Implementar conector agendável do Desbravador e testes locais de mapeamento e validação.
+- [x] Rastrear os vínculos disponíveis no backup T1 e disponibilizar sincronização autenticada de clientes.
+- [ ] Conferir as definições originais dos três processos exportados e validar os gatilhos e regras de negócio.
 - [ ] Validar a consulta de checkout com a base real do Desbravador e habilitar a tarefa após aprovação operacional.
 - [x] Validar acesso cruzado, API, portal, migração legada e worker com hotéis independentes em testes automatizados.
 - [x] Manter código e documentação no espelho GitHub com publicação automatizada.
@@ -102,6 +117,7 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 - [x] Validar a conexão TLS com o MySQL da Locaweb e ativar a migração na base `multicash`.
 - [x] Conferir o acesso do administrador master na base migrada.
 - [ ] Confirmar a impressão digital do certificado MySQL com o provedor por canal independente.
+
 
 ## Dashboard do hotel em MySQL
 
