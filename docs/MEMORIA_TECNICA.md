@@ -171,5 +171,15 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 ## Cadastro público de clientes
 
 - A rota `?page=customer_register` busca hotéis com assinatura ativa por nome, com até 8 sugestões por consulta. O link `?tenant=...&page=customer_register` abre o formulário do hotel e está disponível no painel de Clientes.
-- O envio usa CSRF e limitação de tentativas por endereço. Nome e e-mail são obrigatórios, e o telefone é opcional. As autorizações de e-mail e WhatsApp são independentes e começam desmarcadas.
-- A transação evita duplicidade por e-mail no mesmo hotel. Um cadastro repetido não altera dados, não revela o link privado e não concede saldo. A posse dos contatos não é verificada automaticamente.
+- O envio usa CSRF e limitação de tentativas por endereço. Nome, CPF, sexo e e-mail são obrigatórios, e o telefone é opcional. A opção Prefiro não informar está disponível. As autorizações de e-mail e WhatsApp são independentes e começam desmarcadas.
+- A transação evita duplicidade por CPF ou e-mail no mesmo hotel. Um cadastro repetido não altera dados, não revela o link privado e não concede saldo. A posse dos contatos não é verificada automaticamente.
+
+## Correções operacionais em 21/12/2026
+
+- O esquema SQLite passou à versão 7 e o escopo de hotel no MySQL à versão 2. A migração acrescenta campos sem substituir os dados existentes.
+- O cadastro manual e público exige CPF válido e seleção de sexo. O recebimento pelo PMS continua aceitando registros legados sem esses campos.
+- A edição da pesquisa usa configurações por hotel. Os textos são exibidos no portal com escape HTML e a escala de NPS permanece de 0 a 10.
+- O crédito manual usa lotes, auditoria e chave idempotente. O resgate de balcão verifica saldo e limites absolutos. Quando há limite percentual inferior a 100%, o valor da compra é exigido pela integração.
+- A conexão WhatsApp usa o login incorporado da Meta. O código é trocado no servidor, o token e as permissões são validados e o número é conferido na conta autorizada. O segredo e o token ficam cifrados. A conexão desativa os modelos até sincronização e aprovação.
+- A configuração SMTP, as mensagens por evento, o consentimento e a fila permanecem separados. O teste local usa respostas simuladas da Meta e não envia mensagens.
+- Evidências locais e limites do QA em [QA_CORRECOES_2026-12-21.md](QA_CORRECOES_2026-12-21.md).
