@@ -181,5 +181,6 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A edição da pesquisa usa configurações por hotel. Os textos são exibidos no portal com escape HTML e a escala de NPS permanece de 0 a 10.
 - O crédito manual usa lotes, auditoria e chave idempotente. O resgate de balcão verifica saldo e limites absolutos. Quando há limite percentual inferior a 100%, o valor da compra é exigido pela integração.
 - A conexão WhatsApp usa o login incorporado da Meta. O código é trocado no servidor, o token e as permissões são validados e o número é conferido na conta autorizada. O segredo e o token ficam cifrados. A conexão desativa os modelos até sincronização e aprovação.
+- O worker confere o contato atual para todos os eventos antes de enviar. Mensagens destinadas ao contato anterior são descartadas.
 - A configuração SMTP, as mensagens por evento, o consentimento e a fila permanecem separados. O teste local usa respostas simuladas da Meta e não envia mensagens.
 - Evidências locais e limites do QA em [QA_CORRECOES_2026-12-21.md](QA_CORRECOES_2026-12-21.md).
