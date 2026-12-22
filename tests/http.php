@@ -131,7 +131,7 @@ try {
     $csrf = csrfFrom($html);
     foreach (['customers','customer','checkout','redeem','transactions','stays','reservations','reservation','reviews','review','program','rules','rule',
         'categories','notifications','channels','outbox','surveys','draws','draw','campaigns','campaign',
-        'rewards','reward','reward_redeem','vouchers','reports','integrations','users','account','audit'] as $page) {
+        'rewards','reward','reward_redeem','vouchers','reports','integrations','users','account','audit','survey_settings','credit','whatsapp_connect'] as $page) {
         [$status,$html] = requestTest('?page=' . $page);
         checkHttp($status === 200 && str_contains($html, '</html>') && !str_contains($html, 'Não foi possível abrir o Cashplus'),
             'Falha na página ' . $page);
@@ -151,7 +151,7 @@ try {
         "SELECT enabled FROM notification_templates WHERE event='credit' AND channel='whatsapp'")['enabled'] === 0,
         'WhatsApp foi ativado sem aprovação.');
     [$status] = requestTest('/', ['action' => 'customer','csrf' => $csrf,'_return' => 'customer',
-        'name' => 'Cliente Teste','email' => 'cliente@example.com','phone' => '35999991234']);
+        'name' => 'Cliente Teste','cpf'=>'52998224725','sex'=>'feminino','email' => 'cliente@example.com','phone' => '35999991234']);
     checkHttp($status === 303, 'Cadastro falhou.');
     $db = connectDatabase($path);
     $customer = queryOne($db, "SELECT * FROM customers WHERE name='Cliente Teste'");
@@ -167,6 +167,16 @@ try {
         'stay_id' => $stay['id'],'score' => '10']);
     checkHttp($status === 303 && queryOne($db, 'SELECT id FROM surveys') !== null, 'Pesquisa falhou.');
     $key = rotateApiKey($db, 1, false);
+    [$status] = requestTest('?api=customer', null, ['Authorization: Bearer errado'], '{}');
+    checkHttp($status === 401, 'Sincronização não bloqueou chave inválida.');
+    $pmsCustomer = ['external_id'=>'desbravador:1:987','name'=>'Cliente PMS','email'=>'pms@example.com'];
+    [$status,$body] = requestTest('?api=customer', null, ['Authorization: Bearer ' . $key], json_encode($pmsCustomer));
+    checkHttp($status === 200 && !empty(json_decode($body, true)['customer_id']), 'Cadastro PMS falhou.');
+    $pmsId = json_decode($body, true)['customer_id'];
+    $pmsCustomer['name'] = 'Cliente PMS atualizado';
+    [$status,$body] = requestTest('?api=customer', null, ['Authorization: Bearer ' . $key], json_encode($pmsCustomer));
+    checkHttp($status === 200 && json_decode($body, true)['customer_id'] === $pmsId &&
+        queryOne($db, 'SELECT name FROM customers WHERE id=?', [$pmsId])['name'] === $pmsCustomer['name'], 'Atualização PMS falhou.');
     [$status,$body] = requestTest('?api=reservation', null, ['Authorization: Bearer ' . $key], json_encode([
         'external_id' => 'PMS-RES-1','customer_id' => (int) $customer['id'],
         'arrival_date' => date('Y-m-d'),'status' => 'confirmed']));
@@ -176,6 +186,15 @@ try {
     checkHttp($status === 200 && queryOne($db, 'SELECT id FROM external_reviews') !== null, 'Avaliação API falhou.');
     [$status,$html] = requestTest('?page=reviews');
     checkHttp($status === 200 && str_contains($html, 'Quarto limpo') && str_contains($html, 'Limpeza'), 'Análise não exibida.');
+    [$status,$body] = requestTest('?page=customer_lookup&q=Cliente%20Teste');
+    checkHttp($status === 200 && json_decode($body, true)[0]['name'] === 'Cliente Teste', 'Busca de cliente falhou.');
+    [$status] = requestTest('/', ['action'=>'survey_settings_save','csrf'=>$csrf,'_return'=>'survey_settings',
+        'survey_intro'=>'Sua experiência','survey_question'=>'Você recomenda?','survey_comment_label'=>'Comentário',
+        'survey_delay_hours'=>'12']);
+    checkHttp($status === 303 && queryOne($db, 'SELECT survey_question FROM settings WHERE id=1')['survey_question'] === 'Você recomenda?',
+        'Edição da pesquisa falhou.');
+    [$status,$html] = requestTest('?portal=' . $customer['portal_token']);
+    checkHttp($status === 200 && str_contains($html, 'Sua experiência'), 'Pesquisa editada ausente no portal.');
     [$status] = requestTest('?api=balance', null, ['Authorization: Bearer errado'], '{}');
     checkHttp($status === 401, 'API não bloqueou chave inválida.');
     [$status,$body] = requestTest('?api=balance', null, ['Authorization: Bearer ' . $key],
@@ -191,6 +210,12 @@ try {
         'customer_id' => (int) $customer['id'],'cashback_cents' => 1000,'purchase_cents' => 10000,
         'reference' => 'Compra API','request_id' => 'api-test-1']));
     checkHttp($status === 200 && (new Loyalty($db))->balance((int) $customer['id']) === 5000, 'Resgate API falhou.');
+    [$status] = requestTest('/', ['action'=>'manual_credit','csrf'=>$csrf,'_return'=>'credit',
+        'customer_lookup'=>'52998224725','cashback'=>'20.00','reason'=>'Ajuste de teste','request_key'=>'manual-http']);
+    checkHttp($status === 303 && (new Loyalty($db))->balance((int) $customer['id']) === 7000, 'Crédito manual falhou.');
+    [$status] = requestTest('/', ['action'=>'redeem','csrf'=>$csrf,'_return'=>'redeem',
+        'customer_lookup'=>'52998224725','cashback'=>'10.00','request_key'=>'redeem-http']);
+    checkHttp($status === 303 && (new Loyalty($db))->balance((int) $customer['id']) === 6000, 'Resgate de balcão falhou.');
     [$status,$html] = requestTest('/');
     checkHttp($status === 200 && str_contains($html, 'Abrir painel'), 'Apresentação autenticada não oferece acesso ao painel.');
     [$status] = requestTest('?page=login');
