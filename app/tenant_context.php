@@ -35,22 +35,19 @@ function tenantDatabaseExists(array $tenant, ?PDO $platform = null): bool
 {
     if (!mysqlConfigured()) return is_file(tenantDatabasePath($tenant));
     $id = mysqlTenantId($tenant['id']);
-    if ($platform instanceof CashplusMysql) {
-        $q = $platform->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
-        $q->execute(['tenant:' . $id]);
-        return in_array((int) $q->fetchColumn(), [1,2], true);
-    }
-    $db = mysqlOpen('tenant:' . $id);
-    $q = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
-    $q->execute(['tenant:' . $id]);
-    return in_array((int) $q->fetchColumn(), [1,2], true);
+    $db = $platform instanceof CashplusMysql ? $platform : mysqlOpen('platform');
+    $q = $db->nativeQuery('SELECT COUNT(*) FROM cp_s_settings WHERE tenant_id=' . $db->quote($id));
+    return (int) $q->fetchColumn() === 1;
 }
 
 function tenantDatabase(array $tenant, bool $create = false): PDO
 {
     if (!mysqlConfigured()) return connectDatabase(tenantDatabasePath($tenant));
     $db = mysqlOpen('tenant:' . mysqlTenantId($tenant['id']));
-    if ($create) mysqlInstallSchema($db);
+    if ($create) {
+        mysqlInstallSchema($db);
+        mysqlSeedSharedTenant($db);
+    }
     elseif (!mysqlSchemaReady($db)) {
         if (!tenantDatabaseExists($tenant)) throw new RuntimeException('Banco da empresa indisponível.');
         mysqlInstallSchema($db);

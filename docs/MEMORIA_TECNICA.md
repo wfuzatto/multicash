@@ -1,5 +1,15 @@
 # Memória técnica do Cashplus
 
+## Tabelas compartilhadas no MySQL
+
+- O MySQL usa `cp_p_*` para a plataforma e `cp_s_*` para todos os hotéis. O identificador `tenant_id` integra as chaves primárias, índices únicos e referências entre tabelas operacionais.
+- `app/mysql-shared.php` aplica o escopo às consultas, gravações e junções do adaptador. Os bloqueios de escrita continuam separados por hotel.
+- A atualização congela as tabelas antigas com uma renomeação para `cp_a_*`, copia os registros em transação e verifica hashes, contagens e referências. A cópia antiga permanece disponível até a limpeza autorizada.
+- `app/mysql-archive.php` cria um backup cifrado e autenticado das tabelas antigas antes da exclusão. A restauração por CLI recusa sobrescrever tabelas existentes. O procedimento está em `README.md`.
+- `tests/mysql-shared-migration.php` verifica a migração de dois hotéis com IDs coincidentes, isolamento, limpeza, rejeição de chave incorreta e restauração. O teste usa uma base local vazia dedicada.
+- A validação local executou 27 testes de domínio, 82 verificações HTTP, 102 verificações multitenant e 36 verificações MySQL. Os testes de migração e TLS com impressão digital também passaram.
+- O SQLite legado mantém arquivos separados por hotel.
+
 ## Página única de acesso e cadastro
 
 - `app/public_auth.php` reúne os formulários Entrar, Hotel e Cliente no mesmo cartão. As rotas existentes abrem a aba correspondente e aceitam os mesmos envios ao servidor.

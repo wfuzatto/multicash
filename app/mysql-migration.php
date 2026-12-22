@@ -22,7 +22,7 @@ function mysqlCopyScope(PDO $source, CashplusMysql $target, array $schema): arra
         $target->beginTransaction();
         try {
             foreach (array_keys($schema['tables']) as $table) {
-                $target->nativeExec('DELETE FROM ' . mysqlIdentifier($target->prefix() . $table));
+                $target->exec('DELETE FROM ' . $table);
             }
             foreach ($schema['tables'] as $table => $definition) {
                 $columns = $definition['columns'];
@@ -61,8 +61,10 @@ function mysqlCopyScope(PDO $source, CashplusMysql $target, array $schema): arra
             $parent = mysqlIdentifier($target->prefix() . $fk['table']);
             $column = mysqlIdentifier($fk['column']);
             $key = mysqlIdentifier($fk['target']);
-            $n = $target->nativeQuery("SELECT COUNT(*) FROM $child c LEFT JOIN $parent p ON c.$column=p.$key
-                WHERE c.$column IS NOT NULL AND p.$key IS NULL")->fetchColumn();
+            $scope = $target->scope() === 'platform' ? '' : ' AND c.tenant_id=' . $target->quote(substr($target->scope(), 7));
+            $join = $target->scope() === 'platform' ? '' : ' AND c.tenant_id=p.tenant_id';
+            $n = $target->nativeQuery("SELECT COUNT(*) FROM $child c LEFT JOIN $parent p ON c.$column=p.$key $join
+                WHERE c.$column IS NOT NULL AND p.$key IS NULL $scope")->fetchColumn();
             if ((int) $n !== 0) throw new RuntimeException('Referência inválida em ' . $table . '.');
         }
     } finally { $target->nativeExec('SET FOREIGN_KEY_CHECKS=1'); }
@@ -139,6 +141,20 @@ function migrateCashplusToMysql(bool $activate = false): array
         if ($created) {
             try {
                 $remaining = $target->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+                // The destination was empty before this migration acquired its lock.
+                // Remove only the shared tables created by this interrupted import.
+                if ($migrationLock) {
+                    $target->nativeExec('SET FOREIGN_KEY_CHECKS=0');
+                    try {
+                        foreach (array_keys((require __DIR__ . '/mysql-schema.php')['tenant']['tables']) as $name) {
+                            $target->nativeExec('DROP TABLE IF EXISTS ' . mysqlIdentifier('cp_s_' . $name));
+                        }
+                        if (in_array('cp_schema_versions', $remaining, true)) {
+                            $target->nativeExec("DELETE FROM cp_schema_versions WHERE scope IN ('shared_schema','shared_data')");
+                        }
+                    } finally { $target->nativeExec('SET FOREIGN_KEY_CHECKS=1'); }
+                    $remaining = $target->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
+                }
                 if (in_array('cp_schema_versions', $remaining, true) &&
                     (int) $target->nativeQuery('SELECT COUNT(*) FROM cp_schema_versions')->fetchColumn() === 0 &&
                     count(array_filter($remaining, static fn($t) => str_starts_with(strtolower($t), 'cp_'))) === 1) {

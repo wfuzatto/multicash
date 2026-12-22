@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/mysql-pinned.php';
+require_once __DIR__ . '/mysql-shared.php';
 
 // Configuration is kept outside version control. An invalid MySQL configuration
 // must fail closed so the application never silently writes to a different DB.
@@ -58,7 +59,7 @@ final class CashplusMysql extends PDO
     private string $lockName;
     private ?CashplusPinnedMysql $wire = null;
 
-    public function __construct(private string $scope, array $config)
+    public function __construct(private string $scope, array $config, private bool $legacy = false)
     {
         $host = (string) ($config['host'] ?? '');
         $name = (string) ($config['database'] ?? '');
@@ -69,11 +70,15 @@ final class CashplusMysql extends PDO
             throw new RuntimeException('Configuração MySQL incompleta.');
         }
         if ($scope === 'platform') $this->prefix = 'cp_p_';
-        elseif (str_starts_with($scope, 'tenant:')) $this->prefix = 'cp_t_' . mysqlTenantId(substr($scope, 7)) . '_';
+        elseif (str_starts_with($scope, 'tenant:')) {
+            $id = mysqlTenantId(substr($scope, 7));
+            $this->prefix = $legacy ? 'cp_t_' . $id . '_' : 'cp_s_';
+        }
         else throw new RuntimeException('Escopo MySQL inválido.');
         $schema = require __DIR__ . '/mysql-schema.php';
         $this->tables = $schema[$scope === 'platform' ? 'platform' : 'tenant']['tables'];
-        $this->lockName = 'cashplus:' . substr(hash('sha256', $name . ':' . $this->prefix), 0, 48);
+        $this->lockName = 'cashplus:' . substr(hash('sha256', $name . ':' .
+            ($scope === 'platform' ? 'cp_p_' : 'cp_t_' . substr($scope, 7) . '_')), 0, 48);
         $tls = filter_var($config['tls'] ?? !in_array(strtolower($host), ['localhost','127.0.0.1','::1'], true), FILTER_VALIDATE_BOOLEAN);
         if (!empty($config['pin'])) {
             if (!$tls) throw new RuntimeException('TLS é obrigatório com impressão digital.');
@@ -109,6 +114,7 @@ final class CashplusMysql extends PDO
     private string $prefix;
     public function prefix(): string { return $this->prefix; }
     public function scope(): string { return $this->scope; }
+    public function legacy(): bool { return $this->legacy; }
     public function nativeExec(string $sql): int|false
     {
         if (!$this->wire) return parent::exec($sql);
@@ -118,6 +124,10 @@ final class CashplusMysql extends PDO
     {
         if (!$this->wire) return parent::query($sql);
         $stmt = new CashplusPinnedStatement($this->wire, $sql); $stmt->execute(); return $stmt;
+    }
+    public function nativePrepare(string $sql): PDOStatement|false
+    {
+        return $this->wire ? new CashplusPinnedStatement($this->wire, $sql) : parent::prepare($sql);
     }
     public function beginTransaction(): bool { return $this->wire ? $this->wire->transaction('START TRANSACTION') : parent::beginTransaction(); }
     public function commit(): bool { return $this->wire ? $this->wire->transaction('COMMIT') : parent::commit(); }
@@ -143,6 +153,8 @@ final class CashplusMysql extends PDO
 
     private function translate(string $sql): string
     {
+        $shared = $this->scope !== 'platform' && !$this->legacy;
+        if ($shared) $sql = mysqlSharedSql($sql, substr($this->scope, 7), $this->tables);
         $sql = str_replace(['INSERT OR IGNORE INTO','INSERT OR REPLACE INTO',
             "datetime('now','-1 day')", "date(l.created_at,'-3 hours')", 'AS TEXT)',
             'ON CONFLICT(source,external_id) DO UPDATE SET'],
@@ -156,13 +168,13 @@ REGEX;
         $expect = false;
         $previous = '';
         $reserved = ['event','comment','since','original','condition','rank','groups','read','write','window','rows'];
-        return preg_replace_callback($pattern, function (array $m) use (&$expect, &$previous, $reserved): string {
+        return preg_replace_callback($pattern, function (array $m) use (&$expect, &$previous, $reserved, $shared): string {
             $token = $m[0];
             if (ctype_space($token)) return $token;
             $word = strtolower($token);
             if ($expect) {
                 $expect = false;
-                if (isset($this->tables[$word])) {
+                if (!$shared && isset($this->tables[$word])) {
                     $previous = $word;
                     return '`' . $this->prefix . $word . '`';
                 }
@@ -207,9 +219,10 @@ function mysqlSchemaReady(CashplusMysql $db): bool
     $exists = $db->nativeQuery("SELECT COUNT(*) FROM information_schema.TABLES
         WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='cp_schema_versions'")->fetchColumn();
     if (!$exists) return false;
-    $q = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
-    $q->execute([$db->scope()]);
-    return (int) $q->fetchColumn() === ($db->scope() === 'platform' ? 3 : 2);
+    $shared = $db->scope() !== 'platform' && !$db->legacy();
+    $q = $db->nativeQuery('SELECT version FROM cp_schema_versions WHERE scope=' .
+        $db->quote($shared ? 'shared_schema' : $db->scope()));
+    return (int) $q->fetchColumn() === ($shared ? 1 : ($db->scope() === 'platform' ? 3 : 2));
 }
 
 function mysqlEnsureIntegrationTokenCiphertext(CashplusMysql $db): void
@@ -232,6 +245,16 @@ function mysqlRemoveNewTenant(string $id): void
 function mysqlRemoveNewScope(string $scope): void
 {
     $db = mysqlOpen($scope);
+    if ($scope !== 'platform') {
+        // Shared tables belong to every hotel. Remove only the unfinished hotel.
+        if (!mysqlSchemaReady($db)) return;
+        $db->nativeExec('SET FOREIGN_KEY_CHECKS=0');
+        try {
+            $schema = (require __DIR__ . '/mysql-schema.php')['tenant']['tables'];
+            foreach (array_keys($schema) as $table) $db->exec('DELETE FROM ' . $table);
+        } finally { $db->nativeExec('SET FOREIGN_KEY_CHECKS=1'); }
+        return;
+    }
     $db->acquire();
     try {
         $schema = (require __DIR__ . '/mysql-schema.php')[$scope === 'platform' ? 'platform' : 'tenant']['tables'];
@@ -266,6 +289,10 @@ function mysqlWriteConfig(array $config): void
 
 function mysqlInstallSchema(CashplusMysql $db): void
 {
+    if ($db->scope() !== 'platform' && !$db->legacy()) {
+        mysqlInstallSharedSchema($db);
+        return;
+    }
     if (mysqlSchemaReady($db)) return;
     $db->acquire();
     try {

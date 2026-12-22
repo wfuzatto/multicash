@@ -5,6 +5,7 @@ require_once __DIR__ . '/tenancy.php';
 require_once __DIR__ . '/controller.php';
 require_once __DIR__ . '/integration_docs.php';
 require_once __DIR__ . '/public_auth.php';
+require_once __DIR__ . '/mysql-archive.php';
 
 function platformGo(string $page): never
 {
@@ -138,6 +139,18 @@ function renderPlatformPanel(PDO $db, array $user, ?array $notice): void
         '<h1>Administração</h1><p>Olá, ' . e($user['name']) . '.</p></div>';
     flashView($notice);
     actionButton('platform_logout', 'platform', 'Sair da plataforma');
+    if ($db instanceof CashplusMysql) {
+        $archives = mysqlArchiveTables($db);
+        if ($archives) {
+            echo '<section class="m-auth-card"><h2>Arquivos da migração</h2><p>' . count($archives) .
+                ' tabelas antigas foram preservadas. A exclusão cria e verifica um backup cifrado em storage.</p>';
+            formStart('platform_archive_remove', 'platform');
+            field('confirmation', 'Digite EXCLUIR para confirmar', '', 'text', ['required'=>true,'autocomplete'=>'off']);
+            button('Criar backup e excluir tabelas antigas', 'secondary');
+            formEnd();
+            echo '</section>';
+        }
+    }
     echo '<div class="m-platform-stats">';
     foreach (['pending_activation'=>'Aguardando aprovação','active'=>'Ativos','suspended'=>'Suspensos','rejected'=>'Não aprovados'] as $status => $label) {
         echo '<div><span>' . e($label) . '</span><strong>' . (int) ($counts[$status] ?? 0) . '</strong></div>';
@@ -298,6 +311,18 @@ function platformPost(PDO $db, ?array $admin): never
             session_regenerate_id(true);
             $_SESSION['csrf'] = bin2hex(random_bytes(32));
             platformGo('platform_login');
+        }
+        if ($action === 'platform_archive_remove') {
+            if (!$db instanceof CashplusMysql || ($_POST['confirmation'] ?? '') !== 'EXCLUIR') {
+                throw new ValidationException('Confirmação inválida.');
+            }
+            if (function_exists('set_time_limit')) @set_time_limit(0);
+            ignore_user_abort(true);
+            $directory = getenv('CASHPLUS_ARCHIVE_DIR') ?: dirname(__DIR__) . '/storage';
+            $path = mysqlArchiveRemove($db, $directory, mysqlArchiveKey());
+            platformAudit($db, (int) $admin['id'], 'platform_archive_remove', $path ? basename($path) : 'empty');
+            flash($path ? 'Backup verificado e tabelas antigas excluídas. Arquivo ' . basename($path) : 'Nenhuma tabela antiga encontrada.');
+            platformGo('platform');
         }
         if ($action === 'subscription_change') {
             $id = is_string($_POST['tenant_id'] ?? null) ? $_POST['tenant_id'] : '';

@@ -187,7 +187,13 @@ O banco, as sessões e as credenciais locais permanecem fora do Git e nunca são
 
 Faça backup da base MySQL e de `storage/` com acesso restrito. Preserve as chaves dos hotéis e a configuração privada. Para instalações SQLite legadas, pare o Apache e o worker antes de copiar os bancos e arquivos WAL/SHM. Teste a restauração conjunta.
 
-A instalação MySQL usa tabelas com prefixos independentes por hotel e um registro central. Para múltiplos servidores, compartilhe as chaves por meio de armazenamento protegido. Antes de publicar, valide HTTPS, acesso aos arquivos privados, backups, credenciais, consentimentos e regras comerciais e legais dos sorteios. Não exponha os bancos ou as chaves pela web.
+No MySQL, os registros dos hotéis usam um único conjunto de tabelas `cp_s_*`, com `tenant_id` em cada registro. O cadastro central usa `cp_p_*`. Índices e referências incluem o hotel para manter o isolamento. O SQLite legado continua usando um arquivo por hotel.
+
+Na atualização, as tabelas `cp_t_*` são renomeadas para `cp_a_*` e copiadas para a estrutura compartilhada. A migração compara os dados e verifica referências antes de liberar o acesso. O administrador da plataforma pode excluir os arquivos antigos em **Arquivos da migração**. A operação cria e verifica primeiro um backup cifrado em `storage/`. Preserve também `storage/secret.key` ou a chave fornecida em `CASHPLUS_SECRET_KEY`, além das chaves dos hotéis.
+
+Para verificar o backup no servidor, use `php bin/mysql-archive.php --verify arquivo.cpa`. Para restaurar as tabelas arquivadas, configure uma base MySQL de recuperação e use `php bin/mysql-archive.php --restore arquivo.cpa --confirm`. A restauração recusa tabelas de destino existentes e não substitui os dados compartilhados. O diretório pode ser definido por `CASHPLUS_ARCHIVE_DIR`.
+
+Para múltiplos servidores, compartilhe as chaves por meio de armazenamento protegido. Antes de publicar, valide HTTPS, acesso aos arquivos privados, backups, credenciais, consentimentos e regras comerciais e legais dos sorteios. Não exponha os bancos ou as chaves pela web.
 
 ## Acesso master em produção
 

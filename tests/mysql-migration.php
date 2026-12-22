@@ -62,7 +62,7 @@ try {
     $raw->nativeExec('SET FOREIGN_KEY_CHECKS=0');
     try {
         foreach ($raw->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
-            if (preg_match('/^cp_(?:p_|t_(?:[a-f0-9]{32}|legacy)_|schema_versions$)/D', $table)) {
+            if (preg_match('/^cp_(?:p_|s_|[ta]_(?:[a-f0-9]{32}|legacy)_|schema_versions$)/D', $table)) {
                 $raw->nativeExec('DROP TABLE ' . mysqlIdentifier($table));
             }
         }

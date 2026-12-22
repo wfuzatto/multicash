@@ -17,7 +17,8 @@ function deploymentFiles(array $tracked): array
     foreach (['.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','index.php','app/schema.sql',
         'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
         'app/desbravador.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
-        'app/mysql-migration.php','app/mysql-pinned.php','bin/mysql-configure.php','bin/mysql-migrate.php'] as $required) {
+        'app/mysql-migration.php','app/mysql-pinned.php','app/mysql-shared.php','app/mysql-archive.php',
+        'bin/mysql-configure.php','bin/mysql-migrate.php','bin/mysql-archive.php'] as $required) {
         if (!in_array($required, $files, true)) throw new RuntimeException('Manifesto de publicação incompleto.');
     }
     usort($files, static function (string $a, string $b): int {
@@ -25,7 +26,7 @@ function deploymentFiles(array $tracked): array
             if ($p === '.htaccess') return 0;
             if (str_ends_with($p, '/.htaccess')) return 1;
             if (str_ends_with($p, '.sql')) return 2;
-            if ($p === 'app/mysql-pinned.php') return 2;
+            if (in_array($p, ['app/mysql-pinned.php','app/mysql-shared.php'], true)) return 2;
             if (str_starts_with($p, 'app/integration_') || $p === 'app/mcp.php') return 3;
             if (in_array($p, ['api.php','mcp.php','openapi.php'], true)) return 8;
             if (in_array($p, ['app/mysql-schema.php','app/mysql.php'], true)) return 3;
@@ -220,6 +221,52 @@ function uploadFtp(array $config, string $path, $stream, int $size): void
     }
 }
 
+// Check a specific file without treating connection or permission failures as absence.
+function deploymentRemoteFile(array $config, string $path): ?string
+{
+    $handle = ftpHandle($config, $config['base'] . $path);
+    $body = curl_exec($handle);
+    $error = curl_errno($handle);
+    curl_close($handle);
+    if ($body !== false) return $body;
+    if ($error === 78) return null;
+    throw new RuntimeException('Não foi possível verificar o arquivo remoto ' . $path . '. ' . ftpError($error));
+}
+
+function beginSharedDeployment(array $config): ?string
+{
+    $flag = deploymentRemoteFile($config, 'storage/maintenance.flag');
+    if ($flag !== null) {
+        // A failed upload can be resumed without reopening a partially updated site.
+        if (preg_match('/^cashplus-shared-v1:[a-f0-9]{48}$/D', $flag)) return $flag;
+        throw new RuntimeException('A manutenção já está ativa. Verifique o estado antes de publicar.');
+    }
+    if (deploymentRemoteFile($config, 'app/mysql-shared.php') !== null) return null;
+    $token = 'cashplus-shared-v1:' . bin2hex(random_bytes(24));
+    $stream = fopen('php://temp', 'w+b');
+    if (!$stream) throw new RuntimeException('Não foi possível iniciar a manutenção.');
+    try {
+        fwrite($stream, $token);
+        rewind($stream);
+        uploadFtp($config, 'storage/maintenance.flag', $stream, strlen($token));
+    } finally { fclose($stream); }
+    return $token;
+}
+
+function endSharedDeployment(array $config, ?string $token): void
+{
+    if ($token === null) return;
+    $flag = deploymentRemoteFile($config, 'storage/maintenance.flag');
+    if ($flag === null || !hash_equals($token, $flag)) {
+        throw new RuntimeException('O marcador de manutenção mudou. Verifique o servidor.');
+    }
+    $handle = ftpHandle($config, $config['base']);
+    curl_setopt_array($handle, [CURLOPT_NOBODY=>true, CURLOPT_POSTQUOTE=>['DELE storage/maintenance.flag']]);
+    $ok = curl_exec($handle) !== false;
+    curl_close($handle);
+    if (!$ok) throw new RuntimeException('Não foi possível encerrar a manutenção.');
+}
+
 function verifySite(string $base): void
 {
     foreach (['' => [200], 'storage/cashplus.sqlite' => [403,404], 'storage/mysql-config.php' => [403,404], 'app/schema.sql' => [403,404],
@@ -270,6 +317,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
         verifyFtpTarget($config);
         verifyFtpWebRoute($config, $route);
         echo "Correspondência entre pasta FTP e URL pública confirmada.\n";
+        // The first shared-schema deployment must not serve a mixed application.
+        // On failure, leave maintenance active until the partial upload is repaired.
+        $maintenance = beginSharedDeployment($config);
         foreach ($files as $path) {
             $local = $root . '/' . $path;
             if (!is_file($local) || is_link($local)) throw new RuntimeException('Arquivo inválido ' . $path);
@@ -292,6 +342,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                 fclose($stream);
             }
         }
+        endSharedDeployment($config, $maintenance);
         verifySite($route);
         if ($config['site'] !== '') {
             verifySite($config['site']);

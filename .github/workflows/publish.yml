@@ -61,6 +61,7 @@ jobs:
         run: |
           php tests/mysql.php
           php tests/mysql-migration.php
+          php tests/mysql-shared-migration.php
       - name: Validar TLS com certificado fixado
         run: |
           set -eu
@@ -85,6 +86,7 @@ jobs:
           php tests/mysql-pin.php
           php tests/mysql.php
           php tests/mysql-migration.php
+          php tests/mysql-shared-migration.php
 
   publish:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

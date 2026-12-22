@@ -1,5 +1,12 @@
 # Objetivo do Cashplus
 
+## Estrutura compartilhada do MySQL
+
+- [x] Usar tabelas operacionais compartilhadas com `tenant_id`, índices e referências por hotel.
+- [x] Validar migração, isolamento, recuperação de falhas e backup em MariaDB local, inclusive com TLS.
+- [ ] Confirmar a publicação e a migração na hospedagem.
+- [ ] Excluir as tabelas arquivadas após autorização e backup verificado.
+
 ## Recuperação de tokens de integração
 
 - [x] Permitir ao administrador mostrar e copiar novamente tokens novos, com proteção por hotel.
@@ -46,7 +53,7 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Métricas | Visitas por pessoa, frequência, valor gasto, cashback gerado e utilizado, retorno e ROI estimado de campanhas. |
 | Organização | Navegação por operação, programa, relacionamento e gestão, com formulários claros e cadastro de dados essenciais. |
 | Apresentação comercial | Página pública responsiva para apresentar o produto, com solicitação de demonstração e acesso a uma página de login separada. A equipe consulta e gerencia os contatos comerciais no painel. |
-| Múltiplos hotéis | Cada cadastro cria um ambiente com banco, chave, usuários, integrações, portal e fila próprios. O login usa e-mail e senha, sem código de hotel. A administração central aprova o plano escolhido, recusa, suspende ou reativa o acesso. Os recursos respeitam o plano aprovado. |
+| Múltiplos hotéis | No MySQL, os dados operacionais compartilham tabelas com `tenant_id`, índices e referências por hotel. Chaves, usuários, integrações, portal e fila permanecem isolados. O login usa e-mail e senha, sem código de hotel. A administração central aprova o plano escolhido, recusa, suspende ou reativa o acesso. |
 | Planos | O administrador central edita nome, descrição, preço e disponibilidade dos planos. O cadastro seleciona um plano e permanece pendente até a aprovação. Cobrança automática e verificação de e-mail dependem de evolução posterior. |
 | Desbravador | Disponibilizar conector agendável para checkouts por consulta PostgreSQL somente leitura, com simulação, envio autenticado e referências idempotentes. Validar o mapeamento com a base real antes de habilitar o envio. |
 | Complementos Desbravador | Rastrear os processos existentes com evidências, mapear cadastro, pontuação e conversão para o Cashplus e validar em ambiente interno antes de qualquer envio. |
@@ -63,7 +70,7 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 
 ## Limites de implantação
 
-A entrega usa PHP e MySQL com registro central e tabelas isoladas por hotel. O XAMPP é usado para desenvolvimento e testes. O GitHub Actions publica por FTP na Locaweb. SQLite permanece disponível para migração de instalações legadas. Integrações externas dependem de credenciais, aprovação de modelos, tarefa agendada e conexão com o PMS do hotel. O procedimento está em `README.md`.
+A entrega usa PHP e MySQL com registro central e tabelas operacionais compartilhadas por `tenant_id`. O XAMPP é usado para desenvolvimento e testes. O GitHub Actions publica por FTP na Locaweb. SQLite permanece disponível para migração de instalações legadas. Integrações externas dependem de credenciais, aprovação de modelos, tarefa agendada e conexão com o PMS do hotel. O procedimento está em `README.md`.
 
 ## Plano de conclusão
 

@@ -52,16 +52,12 @@ try {
     $da = activateTenant($a, $platform);
     $service = new Loyalty($da, 1);
     $customer = $service->saveCustomer(['name'=>'Cliente A','email'=>'cliente@example.com']);
-    // Exercise the additive tenant upgrade through the same entry point as a request.
-    $da->nativeExec('ALTER TABLE ' . mysqlIdentifier($da->prefix() . 'customers') . ' DROP COLUMN sex');
-    foreach (['survey_intro','survey_question','survey_comment_label','wa_app_id','wa_config_id','wa_app_secret'] as $column) {
-        $da->nativeExec('ALTER TABLE ' . mysqlIdentifier($da->prefix() . 'settings') . ' DROP COLUMN ' . mysqlIdentifier($column));
-    }
-    $da->prepare('UPDATE cp_schema_versions SET version=1 WHERE scope=?')->execute([$da->scope()]);
-    $da = activateTenant($a, $platform);
-    $service = new Loyalty($da, 1);
-    $ok(mysqlSchemaReady($da) && queryOne($da, 'SELECT name,sex FROM customers WHERE id=?', [$customer])['name'] === 'Cliente A' &&
-        queryOne($da, 'SELECT survey_question FROM settings WHERE id=1')['survey_question'] !== '', 'Migração do hotel perdeu dados.');
+    $dbB = activateTenant($b, $platform);
+    $ok($da->prefix() === $dbB->prefix() && !queryOne($dbB, 'SELECT id FROM customers WHERE id=?', [$customer]),
+        'Estrutura compartilhada ou isolamento incorreto.');
+    executeSql($dbB, 'UPDATE customers SET name=? WHERE id=? OR id=?', ['Alterado', $customer, $customer]);
+    $ok(queryOne($da, 'SELECT name FROM customers WHERE id=?', [$customer])['name'] === 'Cliente A',
+        'Atualização atravessou hotéis.');
     $ok(resolveCustomerLookup($da, 'Cliente A') === $customer && customerLookupRows($da, 'Cliente')[0]['id'] === $customer,
         'Busca de cliente MySQL falhou.');
     $manual = $service->manualCredit($customer, 1000, 'Ajuste', 'mysql:manual');
@@ -157,9 +153,38 @@ try {
         str_contains($html, 'Faturamento por mês'), 'Dashboard HTTP MySQL falhou.');
     [$status,$html] = $request('?tenant=' . $a['slug'] . '&page=customers', $cookie);
     $ok($status === 200 && str_contains($html, 'Cliente A'), 'Consulta HTTP de clientes falhou.');
+    // Exercise the remaining tenant workflows on the shared schema.
+    $uid = (int) queryOne($da, 'SELECT id FROM users LIMIT 1')['id'];
+    $service->survey($customer, (int) $stay['id'], 9, 'Ótimo');
+    $ok((int) queryOne($da, 'SELECT COUNT(*) AS n FROM surveys')['n'] === 1 &&
+        (int) queryOne($dbB, 'SELECT COUNT(*) AS n FROM surveys')['n'] === 0, 'Pesquisa cruzou hotéis.');
+    executeSql($da, 'UPDATE settings SET points_per_real=2 WHERE id=1');
+    $service->checkout($customer, 'RES-PONTOS', 100000, 'Hospedagem', date('Y-m-d'));
+    $ok(pointBalance($da, $customer) === 2000, 'Pontos MySQL incorretos.');
+    savePointReward($da, ['name'=>'Café','cost'=>'1500','stock'=>'1'], $uid, null);
+    $rewardId = (int) queryOne($da, 'SELECT id FROM point_rewards WHERE name=?', ['Café'])['id'];
+    $voucher = redeemPointReward($da, $customer, $rewardId, 'reward:mysql:1', $uid);
+    changeVoucher($da, $voucher['code'], true, $uid);
+    $ok(pointBalance($da, $customer) === 2000 && !queryOne($dbB, 'SELECT id FROM point_rewards LIMIT 1'),
+        'Voucher ou isolamento de pontos incorreto.');
+    $pms = integrationSyncCustomer($da, ['external_id'=>'pms:mysql:1','name'=>'Pessoa PMS','email'=>'pms@example.com']);
+    executeSql($da, 'UPDATE customers SET email_opt_in=1 WHERE id=?', [$pms]);
+    executeSql($da, "UPDATE notification_templates SET enabled=1 WHERE event='prearrival' AND channel='email'");
+    saveReservation($da, ['external_id'=>'pms:res:1','customer_id'=>$pms,'arrival_date'=>date('Y-m-d'),'status'=>'confirmed']);
+    queueScheduled($da);
+    $ok(processOutbox($da, 100, static fn() => null)['sent'] >= 1 &&
+        (int) queryOne($dbB, 'SELECT COUNT(*) AS n FROM reservations')['n'] === 0, 'Fila ou reserva cruzou hotéis.');
+    foreach (['UPDATE customers SET tenant_id=? WHERE id=?', 'SELECT * FROM customers; DELETE FROM customers'] as $sql) {
+        $rejected = false;
+        try { $da->prepare($sql); } catch (RuntimeException $e) { $rejected = true; }
+        $ok($rejected, 'Consulta reservada foi aceita.');
+    }
     echo "MySQL, $checks verificações aprovadas.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, 'MySQL falhou: ' . $e->getMessage() . PHP_EOL);
+    if (getenv('CASHPLUS_TEST_TRACE') === '1') {
+        foreach ($e->getTrace() as $f) fwrite(STDERR, ($f['file'] ?? '') . ':' . ($f['line'] ?? '') . ' ' . ($f['function'] ?? '') . PHP_EOL);
+    }
     $exit = 1;
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
@@ -167,7 +192,7 @@ try {
     $raw->nativeExec('SET FOREIGN_KEY_CHECKS=0');
     try {
         foreach ($raw->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
-            if (preg_match('/^cp_(?:p_|t_(?:[a-f0-9]{32}|legacy)_|schema_versions$)/D', $table)) {
+            if (preg_match('/^cp_(?:p_|s_|[ta]_(?:[a-f0-9]{32}|legacy)_|schema_versions$)/D', $table)) {
                 $raw->nativeExec('DROP TABLE ' . mysqlIdentifier($table));
             }
         }

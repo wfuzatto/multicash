@@ -8,6 +8,7 @@ function platformDatabase(): PDO
     if (mysqlConfigured()) {
         $db = mysqlOpen('platform');
         mysqlInstallSchema($db);
+        mysqlEnsureSharedTenants($db);
         return $db;
     }
     $path = platformPath();

@@ -110,7 +110,8 @@ def main():
     root = Path(__file__).resolve().parent.parent
     with FtpServer(("127.0.0.1", 0), FtpHandler) as server:
         server.home = "/home/test"
-        server.files, server.dirs, server.commands = {}, {"/", "/home", "/home/test", "/public_html", "/public_html/cashplus"}, []
+        server.files, server.dirs, server.commands = {}, {"/", "/home", "/home/test", "/public_html",
+            "/public_html/cashplus", "/public_html/cashplus/app", "/public_html/cashplus/storage"}, []
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         php = r'''
@@ -118,6 +119,13 @@ def main():
         $c = deploymentConfig(['FTP_SERVER'=>'127.0.0.1', 'FTP_PORT'=>$argv[2],
             'FTP_USERNAME'=>'test', 'FTP_PASSWORD'=>'test', 'FTP_PATH'=>'/public_html/cashplus', 'FTP_PROTOCOL'=>'ftp']);
         verifyFtpTarget($c);
+        $maintenance = beginSharedDeployment($c);
+        if (!$maintenance || beginSharedDeployment($c) !== $maintenance) exit(2);
+        try { endSharedDeployment($c, 'invalid'); exit(3); } catch (RuntimeException $e) {}
+        endSharedDeployment($c, $maintenance);
+        $s = fopen('php://temp', 'w+b'); fwrite($s, 'shared'); rewind($s);
+        uploadFtp($c, 'app/mysql-shared.php', $s, 6); fclose($s);
+        if (beginSharedDeployment($c) !== null) exit(4);
         foreach (['index.php'=>'Cashplus app/admin.php', 'app/schema.sql'=>'CREATE TABLE test'] as $path=>$body) {
             $s = fopen('php://temp', 'w+b');
             fwrite($s, $body); rewind($s);
@@ -128,7 +136,9 @@ def main():
         try:
             subprocess.run([sys.argv[1] if len(sys.argv) > 1 else "php", "-r", php,
                             str(root / ".github/scripts/deploy.php"), str(server.server_address[1])], check=True, timeout=45)
-            assert server.files == {"/public_html/cashplus/index.php": b"Cashplus app/admin.php", "/public_html/cashplus/app/schema.sql": b"CREATE TABLE test"}
+            assert server.files == {"/public_html/cashplus/index.php": b"Cashplus app/admin.php",
+                "/public_html/cashplus/app/schema.sql": b"CREATE TABLE test",
+                "/public_html/cashplus/app/mysql-shared.php": b"shared"}
             assert "AUTH" not in server.commands
         finally:
             server.shutdown()
