@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/customer_tools.php';
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/rewards.php';
 
@@ -54,9 +55,9 @@ final class Loyalty
         return (int) queryOne($this->db, 'SELECT COALESCE(SUM(remaining),0) AS n FROM lots WHERE customer_id=?', [$customer])['n'];
     }
 
-    private function creditLocked(int $customer, int $cents, string $description, string $day): int
+    private function creditLocked(int $customer, int $cents, string $description, string $day, ?string $key = null): int
     {
-        $ledger = $this->entry($customer, 'credit', $cents, $description);
+        $ledger = $this->entry($customer, 'credit', $cents, $description, $key);
         $months = (int) $this->settings()['validity_months'];
         $start = new DateTimeImmutable($day . ' 23:59:59', new DateTimeZone('America/Sao_Paulo'));
         $target = $start->modify('first day of this month')->modify('+' . $months . ' months');
@@ -78,6 +79,7 @@ final class Loyalty
     {
         $name = inputText($data['name'] ?? '', 120);
         $cpf = cpfNumber(inputText($data['cpf'] ?? '', 20, false));
+        $sex = customerSex($data['sex'] ?? '', false);
         $email = inputText($data['email'] ?? '', 254, false);
         $phone = phoneNumber(inputText($data['phone'] ?? '', 30, false));
         $external = inputText($data['external_id'] ?? '', 120, false);
@@ -88,7 +90,7 @@ final class Loyalty
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new ValidationException('E-mail inválido.');
         }
-        return atomic($this->db, function () use ($name,$cpf,$email,$phone,$external,$category,$emailOpt,$waOpt,$referrer,$id): int {
+        return atomic($this->db, function () use ($name,$cpf,$sex,$email,$phone,$external,$category,$emailOpt,$waOpt,$referrer,$id): int {
             if ($category !== null && !queryOne($this->db, 'SELECT id FROM categories WHERE id=? AND active=1', [$category])) {
                 throw new ValidationException('Categoria indisponível.');
             }
@@ -97,16 +99,16 @@ final class Loyalty
                     throw new ValidationException('CPF ou identificador do PMS já cadastrado.');
                 }
             }
-            $values = [$name,$cpf ?: null,$email ?: null,$phone ?: null,$external ?: null,$category,$emailOpt,$waOpt];
+            $values = [$name,$cpf ?: null,$email ?: null,$phone ?: null,$external ?: null,$category,$emailOpt,$waOpt,$sex];
             if ($id !== null) {
                 $this->customer($id);
-                executeSql($this->db, 'UPDATE customers SET name=?,cpf=?,email=?,phone=?,external_id=?,category_id=?,email_opt_in=?,wa_opt_in=? WHERE id=?', [...$values,$id]);
+                executeSql($this->db, 'UPDATE customers SET name=?,cpf=?,email=?,phone=?,external_id=?,category_id=?,email_opt_in=?,wa_opt_in=?,sex=COALESCE(?,sex) WHERE id=?', [...$values,$id]);
                 auditEvent($this->db, $this->userId, 'customer.update', ['id' => $id]);
                 return $id;
             }
             $person = $referrer === null ? null : $this->customer($referrer);
-            executeSql($this->db, 'INSERT INTO customers(name,cpf,email,phone,external_id,category_id,email_opt_in,wa_opt_in,referred_by,portal_token,created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)', [...$values,$referrer,bin2hex(random_bytes(32)),utcNow()]);
+            executeSql($this->db, 'INSERT INTO customers(name,cpf,email,phone,external_id,category_id,email_opt_in,wa_opt_in,sex,referred_by,portal_token,created_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [...$values,$referrer,bin2hex(random_bytes(32)),utcNow()]);
             $id = (int) $this->db->lastInsertId();
             $settings = $this->settings();
             if ($person && (int) $settings['referral_cents'] > 0) {
@@ -191,11 +193,36 @@ final class Loyalty
         });
     }
 
-    public function redeem(int $customer, int $cents, int $purchase, string $reference, string $key): int
+    public function manualCredit(int $customer, int $cents, string $reason, string $key): int
+    {
+        $reason = inputText($reason, 120);
+        $key = inputText($key, 180);
+        if ($cents < 1 || $cents > 999999999) throw new ValidationException('Valor de crédito inválido.');
+        return atomic($this->db, function () use ($customer,$cents,$reason,$key): int {
+            $person = $this->customer($customer);
+            $old = queryOne($this->db, 'SELECT * FROM ledger WHERE request_key=?', [$key]);
+            $description = 'Crédito manual: ' . $reason;
+            if ($old) {
+                if ($old['kind'] !== 'credit' || (int) $old['customer_id'] !== $customer ||
+                    (int) $old['cents'] !== $cents || $old['description'] !== $description) {
+                    throw new ValidationException('Chave já utilizada com outros dados.');
+                }
+                return (int) $old['id'];
+            }
+            $this->expireLocked($customer);
+            $id = $this->creditLocked($customer, $cents, $description, date('Y-m-d'), $key);
+            queueNotification($this->db, 'credit', 'manual-credit:' . $id, $person,
+                notificationVars($this->settings(), $person, $this->available($customer), ['valor' => brMoney($cents)]));
+            auditEvent($this->db, $this->userId, 'cashback.manual_credit', ['ledger_id' => $id]);
+            return $id;
+        });
+    }
+
+    public function redeem(int $customer, int $cents, ?int $purchase, string $reference, string $key): int
     {
         $reference = inputText($reference, 120);
         $key = inputText($key, 180);
-        if ($cents < 1 || $purchase < 1 || $purchase > 999999999 || $cents > $purchase) {
+        if ($cents < 1 || $cents > 999999999 || ($purchase !== null && ($purchase < 1 || $purchase > 999999999 || $cents > $purchase))) {
             throw new ValidationException('Valor de resgate ou compra inválido.');
         }
         return atomic($this->db, function () use ($customer,$cents,$purchase,$reference,$key): int {
@@ -203,7 +230,7 @@ final class Loyalty
             $existing = queryOne($this->db, 'SELECT * FROM ledger WHERE request_key=?', [$key]);
             if ($existing) {
                 if ($existing['kind'] !== 'redeem' || (int) $existing['customer_id'] !== $customer ||
-                    (int) $existing['cents'] !== -$cents || (int) $existing['purchase_cents'] !== $purchase ||
+                    (int) $existing['cents'] !== -$cents || (int) $existing['purchase_cents'] !== ($purchase ?? 0) ||
                     $existing['description'] !== 'Resgate ' . $reference) {
                     throw new ValidationException('Chave já utilizada com outros dados.');
                 }
@@ -218,11 +245,15 @@ final class Loyalty
             if ((int) $settings['max_redeem_cents'] > 0 && $cents > (int) $settings['max_redeem_cents']) {
                 throw new ValidationException('O resgate excede o limite por operação.');
             }
-            $cap = intdiv($purchase * (int) $settings['purchase_limit_bps'], 10000);
-            if ((int) $settings['purchase_limit_bps'] > 0 && $cents > $cap) {
+            $limit = (int) $settings['purchase_limit_bps'];
+            if ($purchase === null && $limit > 0 && $limit < 10000) {
+                throw new ValidationException('A regra percentual exige o valor da compra. Use a integração com esse valor.');
+            }
+            $cap = $purchase === null ? 0 : intdiv($purchase * $limit, 10000);
+            if ($purchase !== null && $limit > 0 && $cents > $cap) {
                 throw new ValidationException('O resgate excede o percentual permitido da compra.');
             }
-            $id = $this->entry($customer, 'redeem', -$cents, 'Resgate ' . $reference, $key, null, $purchase);
+            $id = $this->entry($customer, 'redeem', -$cents, 'Resgate ' . $reference, $key, null, $purchase ?? 0);
             $left = $cents;
             foreach (queryRows($this->db, 'SELECT * FROM lots WHERE customer_id=? AND remaining>0 ORDER BY expires_at,id', [$customer]) as $lot) {
                 $take = min($left, (int) $lot['remaining']);
