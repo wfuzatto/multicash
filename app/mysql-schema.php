@@ -1332,7 +1332,7 @@ return array (
           3 => 
           array (
             'cid' => 3,
-            'name' => 'email',
+            'name' => 'sex',
             'type' => 'TEXT',
             'notnull' => 0,
             'dflt_value' => NULL,
@@ -1341,7 +1341,7 @@ return array (
           4 => 
           array (
             'cid' => 4,
-            'name' => 'phone',
+            'name' => 'email',
             'type' => 'TEXT',
             'notnull' => 0,
             'dflt_value' => NULL,
@@ -1350,16 +1350,16 @@ return array (
           5 => 
           array (
             'cid' => 5,
-            'name' => 'email_opt_in',
-            'type' => 'INTEGER',
-            'notnull' => 1,
-            'dflt_value' => '0',
+            'name' => 'phone',
+            'type' => 'TEXT',
+            'notnull' => 0,
+            'dflt_value' => NULL,
             'pk' => 0,
           ),
           6 => 
           array (
             'cid' => 6,
-            'name' => 'wa_opt_in',
+            'name' => 'email_opt_in',
             'type' => 'INTEGER',
             'notnull' => 1,
             'dflt_value' => '0',
@@ -1368,17 +1368,17 @@ return array (
           7 => 
           array (
             'cid' => 7,
-            'name' => 'referred_by',
+            'name' => 'wa_opt_in',
             'type' => 'INTEGER',
-            'notnull' => 0,
-            'dflt_value' => NULL,
+            'notnull' => 1,
+            'dflt_value' => '0',
             'pk' => 0,
           ),
           8 => 
           array (
             'cid' => 8,
-            'name' => 'external_id',
-            'type' => 'TEXT',
+            'name' => 'referred_by',
+            'type' => 'INTEGER',
             'notnull' => 0,
             'dflt_value' => NULL,
             'pk' => 0,
@@ -1386,8 +1386,8 @@ return array (
           9 => 
           array (
             'cid' => 9,
-            'name' => 'category_id',
-            'type' => 'INTEGER',
+            'name' => 'external_id',
+            'type' => 'TEXT',
             'notnull' => 0,
             'dflt_value' => NULL,
             'pk' => 0,
@@ -1395,15 +1395,24 @@ return array (
           10 => 
           array (
             'cid' => 10,
-            'name' => 'portal_token',
-            'type' => 'TEXT',
-            'notnull' => 1,
+            'name' => 'category_id',
+            'type' => 'INTEGER',
+            'notnull' => 0,
             'dflt_value' => NULL,
             'pk' => 0,
           ),
           11 => 
           array (
             'cid' => 11,
+            'name' => 'portal_token',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          12 => 
+          array (
+            'cid' => 12,
             'name' => 'created_at',
             'type' => 'TEXT',
             'notnull' => 1,
@@ -1468,6 +1477,7 @@ return array (
         'auto' => true,
         'checks' => 
         array (
+          0 => 'sex IS NULL OR sex IN (\'feminino\',\'masculino\',\'outro\',\'nao_informar\')',
         ),
       ),
       'draw_members' => 
@@ -2636,88 +2646,88 @@ return array (
           8 => 
           array (
             'cid' => 8,
+            'name' => 'survey_intro',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'Conte como foi sua estadia.\'',
+            'pk' => 0,
+          ),
+          9 => 
+          array (
+            'cid' => 9,
+            'name' => 'survey_question',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'Qual a chance de recomendar o hotel?\'',
+            'pk' => 0,
+          ),
+          10 => 
+          array (
+            'cid' => 10,
+            'name' => 'survey_comment_label',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'Comentário opcional\'',
+            'pk' => 0,
+          ),
+          11 => 
+          array (
+            'cid' => 11,
             'name' => 'inactive_days',
             'type' => 'INTEGER',
             'notnull' => 1,
             'dflt_value' => '365',
             'pk' => 0,
           ),
-          9 => 
+          12 => 
           array (
-            'cid' => 9,
+            'cid' => 12,
             'name' => 'prearrival_days',
             'type' => 'INTEGER',
             'notnull' => 1,
             'dflt_value' => '2',
             'pk' => 0,
           ),
-          10 => 
+          13 => 
           array (
-            'cid' => 10,
+            'cid' => 13,
             'name' => 'points_per_real',
             'type' => 'INTEGER',
             'notnull' => 1,
             'dflt_value' => '0',
             'pk' => 0,
           ),
-          11 => 
+          14 => 
           array (
-            'cid' => 11,
+            'cid' => 14,
             'name' => 'referral_cents',
             'type' => 'INTEGER',
             'notnull' => 1,
             'dflt_value' => '0',
             'pk' => 0,
           ),
-          12 => 
+          15 => 
           array (
-            'cid' => 12,
+            'cid' => 15,
             'name' => 'public_url',
             'type' => 'TEXT',
             'notnull' => 1,
             'dflt_value' => '\'http://localhost/cashplus/\'',
             'pk' => 0,
           ),
-          13 => 
+          16 => 
           array (
-            'cid' => 13,
+            'cid' => 16,
             'name' => 'api_key_hash',
             'type' => 'TEXT',
             'notnull' => 0,
             'dflt_value' => NULL,
             'pk' => 0,
           ),
-          14 => 
-          array (
-            'cid' => 14,
-            'name' => 'smtp_host',
-            'type' => 'TEXT',
-            'notnull' => 1,
-            'dflt_value' => '\'\'',
-            'pk' => 0,
-          ),
-          15 => 
-          array (
-            'cid' => 15,
-            'name' => 'smtp_port',
-            'type' => 'INTEGER',
-            'notnull' => 1,
-            'dflt_value' => '587',
-            'pk' => 0,
-          ),
-          16 => 
-          array (
-            'cid' => 16,
-            'name' => 'smtp_mode',
-            'type' => 'TEXT',
-            'notnull' => 1,
-            'dflt_value' => '\'starttls\'',
-            'pk' => 0,
-          ),
           17 => 
           array (
             'cid' => 17,
-            'name' => 'smtp_user',
+            'name' => 'smtp_host',
             'type' => 'TEXT',
             'notnull' => 1,
             'dflt_value' => '\'\'',
@@ -2726,25 +2736,25 @@ return array (
           18 => 
           array (
             'cid' => 18,
-            'name' => 'smtp_secret',
-            'type' => 'TEXT',
+            'name' => 'smtp_port',
+            'type' => 'INTEGER',
             'notnull' => 1,
-            'dflt_value' => '\'\'',
+            'dflt_value' => '587',
             'pk' => 0,
           ),
           19 => 
           array (
             'cid' => 19,
-            'name' => 'mail_from',
+            'name' => 'smtp_mode',
             'type' => 'TEXT',
             'notnull' => 1,
-            'dflt_value' => '\'\'',
+            'dflt_value' => '\'starttls\'',
             'pk' => 0,
           ),
           20 => 
           array (
             'cid' => 20,
-            'name' => 'wa_phone_id',
+            'name' => 'smtp_user',
             'type' => 'TEXT',
             'notnull' => 1,
             'dflt_value' => '\'\'',
@@ -2753,7 +2763,7 @@ return array (
           21 => 
           array (
             'cid' => 21,
-            'name' => 'wa_waba_id',
+            'name' => 'smtp_secret',
             'type' => 'TEXT',
             'notnull' => 1,
             'dflt_value' => '\'\'',
@@ -2762,7 +2772,7 @@ return array (
           22 => 
           array (
             'cid' => 22,
-            'name' => 'wa_version',
+            'name' => 'mail_from',
             'type' => 'TEXT',
             'notnull' => 1,
             'dflt_value' => '\'\'',
@@ -2771,7 +2781,61 @@ return array (
           23 => 
           array (
             'cid' => 23,
+            'name' => 'wa_phone_id',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'\'',
+            'pk' => 0,
+          ),
+          24 => 
+          array (
+            'cid' => 24,
+            'name' => 'wa_waba_id',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'\'',
+            'pk' => 0,
+          ),
+          25 => 
+          array (
+            'cid' => 25,
+            'name' => 'wa_version',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'\'',
+            'pk' => 0,
+          ),
+          26 => 
+          array (
+            'cid' => 26,
             'name' => 'wa_secret',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'\'',
+            'pk' => 0,
+          ),
+          27 => 
+          array (
+            'cid' => 27,
+            'name' => 'wa_app_id',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'\'',
+            'pk' => 0,
+          ),
+          28 => 
+          array (
+            'cid' => 28,
+            'name' => 'wa_config_id',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => '\'\'',
+            'pk' => 0,
+          ),
+          29 => 
+          array (
+            'cid' => 29,
+            'name' => 'wa_app_secret',
             'type' => 'TEXT',
             'notnull' => 1,
             'dflt_value' => '\'\'',
@@ -3305,6 +3369,9 @@ return array (
           'purchase_limit_bps' => 10000,
           'validity_months' => 12,
           'survey_delay_hours' => 24,
+          'survey_intro' => 'Conte como foi sua estadia.',
+          'survey_question' => 'Qual a chance de recomendar o hotel?',
+          'survey_comment_label' => 'Comentário opcional',
           'inactive_days' => 365,
           'prearrival_days' => 2,
           'points_per_real' => 0,
@@ -3321,6 +3388,9 @@ return array (
           'wa_waba_id' => '',
           'wa_version' => '',
           'wa_secret' => '',
+          'wa_app_id' => '',
+          'wa_config_id' => '',
+          'wa_app_secret' => '',
         ),
       ),
       'notification_templates' => 
@@ -3331,7 +3401,7 @@ return array (
           'channel' => 'email',
           'enabled' => 0,
           'subject' => 'Seu cashback foi creditado',
-          'body' => 'Olá, {nome}. Sua estadia gerou {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}',
+          'body' => 'Olá, {nome}. Você recebeu {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}',
           'template_name' => '',
           'language' => 'pt_BR',
           'status' => 'draft',
@@ -3342,7 +3412,7 @@ return array (
           'channel' => 'whatsapp',
           'enabled' => 0,
           'subject' => 'Seu cashback foi creditado',
-          'body' => 'Olá, {nome}. Sua estadia gerou {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}',
+          'body' => 'Olá, {nome}. Você recebeu {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}',
           'template_name' => '',
           'language' => 'pt_BR',
           'status' => 'draft',
