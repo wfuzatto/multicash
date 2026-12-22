@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/app/admin.php';
 require_once dirname(__DIR__) . '/app/worker.php';
 require_once dirname(__DIR__) . '/app/reports.php';
 require_once dirname(__DIR__) . '/app/commercial.php';
+require_once dirname(__DIR__) . '/app/integration_operations.php';
 
 $passed = 0;
 $failed = 0;
@@ -64,6 +65,29 @@ testCase('cadastro e duplicidade', function () {
     invalid(fn() => $s->saveCustomer(['name' => 'Outro', 'cpf' => '52998224725']));
     $s->saveCustomer(['name' => 'Nome atualizado', 'cpf' => '52998224725'], $id);
     same('Nome atualizado', queryOne($db, 'SELECT name FROM customers WHERE id=?', [$id])['name']);
+});
+
+testCase('sincronização de cliente PMS sem crédito ou consentimento implícito', function () {
+    [$db,$service,$existing] = fixture();
+    $id = integrationSyncCustomer($db, ['external_id'=>'desbravador:1:20','name'=>'Pessoa Teste',
+        'email'=>'pessoa@example.com','email_opt_in'=>1,'wa_opt_in'=>1]);
+    $row = queryOne($db, 'SELECT * FROM customers WHERE id=?', [$id]);
+    same(0, (int) $row['email_opt_in']);
+    same(0, (int) $row['wa_opt_in']);
+    same($id, integrationSyncCustomer($db, ['external_id'=>'desbravador:1:20','name'=>'Pessoa Teste']));
+    executeSql($db, 'UPDATE customers SET email_opt_in=1,wa_opt_in=1,phone=? WHERE id=?', ['5535999991234',$id]);
+    integrationSyncCustomer($db, ['external_id'=>'desbravador:1:20','name'=>'Nome alterado','email'=>'novo@example.com']);
+    $row = queryOne($db, 'SELECT * FROM customers WHERE id=?', [$id]);
+    same('Nome alterado', $row['name']);
+    same('5535999991234', $row['phone']);
+    same(0, (int) $row['email_opt_in']);
+    same(1, (int) $row['wa_opt_in']);
+    invalid(fn() => integrationSyncCustomer($db, ['external_id'=>'desbravador:1:20','cpf'=>'52998224725']));
+    invalid(fn() => integrationSyncCustomer($db, ['external_id'=>'desbravador:1:21']));
+    invalid(fn() => integrationSyncCustomer($db, ['external_id'=>'desbravador:1:20','email'=>'invalido']));
+    integrationSyncCustomer($db, ['external_id'=>'desbravador:1:20','cpf'=>'11144477735']);
+    invalid(fn() => integrationSyncCustomer($db, ['external_id'=>'desbravador:1:20','cpf'=>'12345678909']));
+    same(0, (int) queryOne($db, 'SELECT COUNT(*) AS n FROM ledger')['n']);
 });
 testCase('checkout idempotente e saldo', function () {
     [$db,$s,$id] = fixture();
@@ -186,6 +210,18 @@ testCase('consentimento impede envio e pode ser revogado', function () {
     same('skipped', queryOne($db, 'SELECT status FROM outbox')['status']);
     $s->checkout($id, 'R2', 100000, 'A', date('Y-m-d'));
     same(2, (int) queryOne($db, "SELECT COUNT(*) AS n FROM outbox WHERE status='skipped'")['n']);
+});
+
+testCase('contato alterado impede envio antigo mesmo após novo consentimento', function () {
+    [$db,$service] = fixture();
+    $id = integrationSyncCustomer($db, ['external_id'=>'pms:1','name'=>'Pessoa','email'=>'antigo@example.com']);
+    executeSql($db, 'UPDATE customers SET email_opt_in=1 WHERE id=?', [$id]);
+    executeSql($db, "UPDATE notification_templates SET enabled=1 WHERE event='credit' AND channel='email'");
+    $service->checkout($id, 'PMS-STA1', 100000, 'Hotel', date('Y-m-d'));
+    integrationSyncCustomer($db, ['external_id'=>'pms:1','email'=>'novo@example.com']);
+    executeSql($db, 'UPDATE customers SET email_opt_in=1 WHERE id=?', [$id]);
+    same(0, processOutbox($db, 10, fn() => null)['sent']);
+    same('skipped', queryOne($db, "SELECT status FROM outbox WHERE channel='email'")['status']);
 });
 testCase('migração preserva o histórico e bloqueia envios antigos', function () {
     $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -343,10 +379,14 @@ testCase('migração da versão 5 preserva o programa', function () {
     try {
         $db = connectDatabase($path);
         createUser($db, ['name' => 'Admin','email' => 'admin@example.com','password' => 'senha-de-teste-123'], null, true);
-        $db->exec('DROP TABLE commercial_requests; PRAGMA user_version=5;');
+        $db->exec('ALTER TABLE customers DROP COLUMN sex;
+            ALTER TABLE settings DROP COLUMN survey_intro; ALTER TABLE settings DROP COLUMN survey_question;
+            ALTER TABLE settings DROP COLUMN survey_comment_label; ALTER TABLE settings DROP COLUMN wa_app_id;
+            ALTER TABLE settings DROP COLUMN wa_config_id; ALTER TABLE settings DROP COLUMN wa_app_secret;
+            DROP TABLE commercial_requests; PRAGMA user_version=5;');
         $db = null;
         $db = connectDatabase($path);
-        same(6, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        same(7, (int) $db->query('PRAGMA user_version')->fetchColumn());
         same('Admin', queryOne($db, 'SELECT name FROM users')['name']);
         same(0, count(queryRows($db, 'SELECT * FROM commercial_requests')));
     } finally {
@@ -354,5 +394,6 @@ testCase('migração da versão 5 preserva o programa', function () {
         foreach ([$path, $path . '-wal', $path . '-shm'] as $file) if (is_file($file)) @unlink($file);
     }
 });
+require_once __DIR__ . '/corrections.php';
 echo "\n$passed aprovados, $failed falhas.\n";
 exit($failed ? 1 : 0);
