@@ -191,4 +191,5 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A exibição exige sessão de administrador, solicitação POST com CSRF e vínculo com o hotel. O valor não aparece na listagem até ser solicitado e a auditoria registra somente o identificador.
 - Tokens anteriores armazenados apenas como hash exigem substituição. Tokens revogados não são exibidos. O esquema central SQLite está na versão 5 e o MySQL na versão 3.
 - Os testes multitenant verificam a recuperação, a ausência de exposição automática e o bloqueio de acesso cruzado e de tokens revogados.
+- O [run 51160846413](https://github.com/wfuzatto/multicash/actions/runs/51160846413) concluiu os testes com MySQL e a publicação FTP. A página autenticada mostrou a orientação para o token legado.
 

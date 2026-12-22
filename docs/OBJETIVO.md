@@ -4,7 +4,7 @@
 
 - [x] Permitir ao administrador mostrar e copiar novamente tokens novos, com proteção por hotel.
 - [x] Informar a necessidade de criar um novo token quando o anterior só possui hash.
-- [ ] Confirmar a publicação e a exibição na hospedagem.
+- [x] Confirmar a publicação e a exibição na hospedagem. O [run 51160846413](https://github.com/wfuzatto/multicash/actions/runs/51160846413) concluiu a validação e a publicação. A página do hotel exibiu o aviso para o token legado.
 
 ## Ajustes solicitados em 21/12/2026
 
