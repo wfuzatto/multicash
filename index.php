@@ -5,7 +5,11 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
-header("Content-Security-Policy: default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+$metaPage = ($_GET['page'] ?? '') === 'whatsapp_connect';
+$csp = $metaPage
+    ? "default-src 'self'; script-src 'self' https://connect.facebook.net https://www.facebook.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.facebook.com https://*.fbcdn.net; connect-src 'self' https://*.facebook.com https://*.facebook.net; frame-src https://*.facebook.com; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    : "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+header('Content-Security-Policy: ' . $csp);
 header('Cache-Control: no-store');
 
 try {
