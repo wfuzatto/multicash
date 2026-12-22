@@ -25,4 +25,4 @@ A suíte MySQL inclui atualização de um hotel da versão anterior, preservaç�
 
 Não houve envio de mensagens, login real na Meta nem envio real do PMS. O login Meta depende de aplicativo habilitado, HTTPS e permissões. O teste real de SMTP e WhatsApp depende das credenciais e dos modelos aprovados. O resgate sem valor de compra fica indisponível quando há uma regra percentual entre 0% e 100%.
 
-A validação da publicação e a aceitação do PMS devem ser registradas após o deploy.
+O [run 50950608968](https://github.com/wfuzatto/multicash/actions/runs/50950608968) concluiu a validação e a publicação por FTP com conferência SHA-256. As páginas públicas de login e cadastro e o arquivo JavaScript da conexão foram abertos por HTTPS em [multicash.inf.br](https://multicash.inf.br/). A variável de URL HTTPS estava vazia no workflow. A conferência das páginas públicas por HTTPS foi feita no navegador. O teste real do PMS permanece pendente.
