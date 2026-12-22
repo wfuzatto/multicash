@@ -165,7 +165,7 @@ try {
     verifyMulti($status === 200 && str_contains($html, 'Hotel Águas') && str_contains($html, 'name="email_opt_in"'), 'Formulário do hotel ausente.');
     $guestCsrf = multiCsrf($html);
     $registration = ['action'=>'customer_self_register','csrf'=>$guestCsrf,'name'=>'Cliente Público',
-        'email'=>'publico@example.com','phone'=>'35999991234','consent'=>'1','wa_opt_in'=>'1',
+        'cpf'=>'52998224725','sex'=>'feminino','email'=>'publico@example.com','phone'=>'35999991234','consent'=>'1','wa_opt_in'=>'1',
         'external_id'=>'injetado','referred_by'=>'1','category_id'=>'1'];
     [$status] = multiHttp($registrationA, $guest, array_merge($registration, ['csrf'=>'inválido']));
     verifyMulti($status === 403, 'Cadastro público aceitou CSRF inválido.');

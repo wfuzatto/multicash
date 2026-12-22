@@ -38,9 +38,12 @@ function tenantDatabaseExists(array $tenant, ?PDO $platform = null): bool
     if ($platform instanceof CashplusMysql) {
         $q = $platform->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
         $q->execute(['tenant:' . $id]);
-        return (int) $q->fetchColumn() === 1;
+        return in_array((int) $q->fetchColumn(), [1,2], true);
     }
-    return mysqlSchemaReady(mysqlOpen('tenant:' . $id));
+    $db = mysqlOpen('tenant:' . $id);
+    $q = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
+    $q->execute(['tenant:' . $id]);
+    return in_array((int) $q->fetchColumn(), [1,2], true);
 }
 
 function tenantDatabase(array $tenant, bool $create = false): PDO
@@ -48,7 +51,10 @@ function tenantDatabase(array $tenant, bool $create = false): PDO
     if (!mysqlConfigured()) return connectDatabase(tenantDatabasePath($tenant));
     $db = mysqlOpen('tenant:' . mysqlTenantId($tenant['id']));
     if ($create) mysqlInstallSchema($db);
-    elseif (!mysqlSchemaReady($db)) throw new RuntimeException('Banco da empresa indisponível.');
+    elseif (!mysqlSchemaReady($db)) {
+        if (!tenantDatabaseExists($tenant)) throw new RuntimeException('Banco da empresa indisponível.');
+        mysqlInstallSchema($db);
+    }
     return $db;
 }
 
@@ -83,8 +89,8 @@ function tenantAllows(string $feature): bool
 
 function tenantFeatureFor(string $name): ?string
 {
-    if (in_array($name, ['notifications','notice','channels','outbox','meta_submit','meta_sync','retry'], true)) return 'relationship';
-    if (in_array($name, ['surveys','reviews','review','review_save','review_import','survey'], true)) return 'engagement';
+    if (in_array($name, ['notifications','notice','channels','whatsapp_connect','meta_connect_settings','meta_connect_complete','outbox','meta_submit','meta_sync','retry'], true)) return 'relationship';
+    if (in_array($name, ['surveys','survey_settings','survey_settings_save','reviews','review','review_save','review_import','survey'], true)) return 'engagement';
     if (in_array($name, ['reservations','reservation','reservation_save','integrations','api_rotate','api_revoke','api',
         'integration_token_create','integration_token_revoke'], true)) return 'pms';
     if (in_array($name, ['draws','draw','campaigns','campaign','rewards','reward','reward_redeem','vouchers',

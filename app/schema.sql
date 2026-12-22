@@ -7,6 +7,9 @@ CREATE TABLE settings (
     purchase_limit_bps INTEGER NOT NULL DEFAULT 10000 CHECK (purchase_limit_bps BETWEEN 0 AND 10000),
     validity_months INTEGER NOT NULL DEFAULT 12 CHECK (validity_months BETWEEN 1 AND 120),
     survey_delay_hours INTEGER NOT NULL DEFAULT 24 CHECK (survey_delay_hours BETWEEN 0 AND 720),
+    survey_intro TEXT NOT NULL DEFAULT 'Conte como foi sua estadia.',
+    survey_question TEXT NOT NULL DEFAULT 'Qual a chance de recomendar o hotel?',
+    survey_comment_label TEXT NOT NULL DEFAULT 'Comentário opcional',
     inactive_days INTEGER NOT NULL DEFAULT 365 CHECK (inactive_days BETWEEN 1 AND 3650),
     prearrival_days INTEGER NOT NULL DEFAULT 2 CHECK (prearrival_days BETWEEN 0 AND 30),
     points_per_real INTEGER NOT NULL DEFAULT 0 CHECK (points_per_real>=0),
@@ -22,7 +25,10 @@ CREATE TABLE settings (
     wa_phone_id TEXT NOT NULL DEFAULT '',
     wa_waba_id TEXT NOT NULL DEFAULT '',
     wa_version TEXT NOT NULL DEFAULT '',
-    wa_secret TEXT NOT NULL DEFAULT ''
+    wa_secret TEXT NOT NULL DEFAULT '',
+    wa_app_id TEXT NOT NULL DEFAULT '',
+    wa_config_id TEXT NOT NULL DEFAULT '',
+    wa_app_secret TEXT NOT NULL DEFAULT ''
 );
 INSERT INTO settings(id) VALUES (1);
 CREATE TABLE users (
@@ -44,6 +50,7 @@ CREATE TABLE customers (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     cpf TEXT UNIQUE,
+    sex TEXT CHECK (sex IS NULL OR sex IN ('feminino','masculino','outro','nao_informar')),
     email TEXT,
     phone TEXT,
     email_opt_in INTEGER NOT NULL DEFAULT 0,
@@ -204,7 +211,7 @@ CREATE TABLE vouchers (
     created_at TEXT NOT NULL
 );
 INSERT INTO notification_templates(event,channel,subject,body)
-SELECT 'credit',channel,'Seu cashback foi creditado','Olá, {nome}. Sua estadia gerou {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}'
+SELECT 'credit',channel,'Seu cashback foi creditado','Olá, {nome}. Você recebeu {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}'
 FROM (SELECT 'email' AS channel UNION ALL SELECT 'whatsapp');
 INSERT INTO notification_templates(event,channel,subject,body)
 SELECT 'redeem',channel,'Cashback utilizado','Olá, {nome}. Você utilizou {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}'
@@ -262,4 +269,4 @@ CREATE TABLE commercial_requests (
     contacted_at TEXT
 );
 CREATE INDEX commercial_requests_email ON commercial_requests(email,created_at);
-PRAGMA user_version=6;
+PRAGMA user_version=7;

@@ -86,8 +86,7 @@ function processOutbox(PDO $db, int $limit = 50, ?callable $sender = null): arra
                     ['Autorização removida antes do envio.', $job['id']]);
                 continue;
             }
-            if (($payload['event'] ?? '') === 'prearrival' &&
-                $job['recipient'] !== ($customer[$job['channel'] === 'email' ? 'email' : 'phone'] ?? '')) {
+            if ($job['recipient'] !== ($customer[$job['channel'] === 'email' ? 'email' : 'phone'] ?? '')) {
                 executeSql($db, "UPDATE outbox SET status='skipped',lease_until=NULL,last_error='Contato alterado.' WHERE id=?", [$job['id']]);
                 continue;
             }

@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/desk_settings.php';
+require_once __DIR__ . '/meta_connect.php';
+
 function renderManagement(PDO $db, array $settings, array $user, string $page, ?int $id): void
 {
     switch ($page) {
@@ -146,8 +149,13 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             formEnd();
             echo '</section>';
             break;
+        case 'whatsapp_connect':
+            renderWhatsAppConnect($settings);
+            break;
         case 'channels':
-            titleBlock('Canais de envio', 'Configure SMTP e a API oficial do WhatsApp Business.');
+            titleBlock('Canais de envio', 'Configure os canais e ative as mensagens em Notificações.');
+            echo '<section class="panel"><h2>Configuração dos envios automáticos</h2><ol><li>Configure o SMTP ou conecte o WhatsApp Business.</li><li>Em Notificações, personalize e ative cada evento e canal.</li><li>O cliente precisa autorizar o canal. A tarefa agendada processa a fila.</li></ol>';
+            echo '<div class="actions">'; linkButton('whatsapp_connect', 'Conectar WhatsApp'); linkButton('notifications', 'Configurar notificações', null, [], 'secondary'); linkButton('outbox', 'Ver fila', null, [], 'secondary'); echo '</div></section>';
             echo '<section class="panel narrow">';
             formStart('channels', 'channels');
             echo '<h2>E-mail</h2>';
@@ -158,7 +166,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             field('smtp_secret', 'Senha SMTP nova', '', 'password', ['autocomplete' => 'new-password']);
             checkField('clear_smtp', 'Apagar senha SMTP armazenada');
             field('mail_from', 'E-mail remetente', $settings['mail_from'], 'email');
-            echo '<h2>WhatsApp Business</h2>';
+            echo '<h2>WhatsApp Business</h2><p class="muted">Conecte pela página de login ou informe as credenciais da API Cloud abaixo.</p>';
             field('wa_phone_id', 'ID do número de telefone', $settings['wa_phone_id']);
             field('wa_waba_id', 'ID da conta WhatsApp Business', $settings['wa_waba_id']);
             field('wa_version', 'Versão Graph configurada na Meta', $settings['wa_version'], 'text', ['placeholder' => 'vXX.X']);
@@ -185,7 +193,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
                 echo '</tr>';
             }
             tableClose();
-            echo '<p class="muted">Os envios são processados pela tarefa agendada. Configure as credenciais em Canais de envio.</p>';
+            echo '<p class="muted">Os envios são processados pela tarefa agendada. Configure as credenciais em <a href="' . e(linkTo('channels')) . '">Canais de envio</a>. WhatsApp exige um modelo aprovado pela Meta.</p>';
             break;
         case 'notice':
             $event = is_string($_GET['event'] ?? null) ? $_GET['event'] : '';
@@ -236,8 +244,22 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             if (!$rows) tableEmpty(7);
             tableClose();
             break;
+        case 'survey_settings':
+            titleBlock('Editar pesquisa de satisfação', 'Personalize os textos exibidos no portal do cliente.');
+            echo '<section class="panel narrow">';
+            formStart('survey_settings_save', 'survey_settings');
+            field('survey_intro', 'Título da pesquisa', $settings['survey_intro'], 'text', ['required'=>true,'maxlength'=>160]);
+            field('survey_question', 'Pergunta de recomendação', $settings['survey_question'], 'text', ['required'=>true,'maxlength'=>160]);
+            field('survey_comment_label', 'Rótulo do comentário', $settings['survey_comment_label'], 'text', ['required'=>true,'maxlength'=>160]);
+            field('survey_delay_hours', 'Enviar convite após quantas horas do checkout', $settings['survey_delay_hours'], 'number', ['required'=>true,'min'=>0,'max'=>720]);
+            echo '<p class="muted">A nota de recomendação permanece de 0 a 10 para o cálculo do NPS. O novo prazo vale para os próximos convites.</p>';
+            button('Salvar pesquisa');
+            formEnd();
+            echo '</section>';
+            break;
         case 'surveys':
             titleBlock('Pesquisas de satisfação', 'Respostas recebidas pelo portal após a estadia.');
+            if ($user['role'] === 'admin') { echo '<div class="toolbar">'; linkButton('survey_settings', 'Editar pesquisa'); echo '</div>'; }
             $rows = queryRows($db, 'SELECT v.*,c.name,s.external_id FROM surveys v JOIN stays s ON s.id=v.stay_id
                 JOIN customers c ON c.id=s.customer_id ORDER BY v.id DESC LIMIT 200');
             tableOpen(['Data','Cliente','Estadia','Nota','Comentário']);

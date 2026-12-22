@@ -26,6 +26,7 @@ function renderDashboard(PDO $db, array $settings, array $user): void
     echo '</div><div class="actions">';
     linkButton('checkout', 'Registrar checkout');
     linkButton('redeem', 'Usar cashback', null, [], 'secondary');
+    if ($admin) linkButton('credit', 'Adicionar cashback', null, [], 'secondary');
     echo '</div></div><div class="metrics">';
     $cards = [
         ['Faturamento',brMoney($m['revenue']),'Estadias no período'],
@@ -141,14 +142,16 @@ function renderCustomer(PDO $db, array $settings, ?int $id, array $user): void
     echo '<div class="columns"><section class="panel">';
     formStart('customer', 'customer', $id);
     field('name', 'Nome completo', $c['name'] ?? '', 'text', ['required' => true, 'maxlength' => 120]);
-    field('cpf', 'CPF opcional', $c['cpf'] ?? '', 'text', ['maxlength' => 20, 'inputmode' => 'numeric']);
+    customerIdentityFields($c);
     field('email', 'E-mail', $c['email'] ?? '', 'email', ['maxlength' => 254]);
     field('phone', 'WhatsApp com DDD', $c['phone'] ?? '', 'tel', ['maxlength' => 30]);
+    echo '<details><summary>Dados adicionais</summary>';
     selectField('category_id', 'Categoria', categoryOptions($db, 'Sem categoria'), $c['category_id'] ?? '');
     field('external_id', 'Identificador no PMS opcional', $c['external_id'] ?? '', 'text', ['maxlength' => 120]);
     checkField('email_opt_in', 'Cliente autorizou mensagens por e-mail', (bool) ($c['email_opt_in'] ?? false));
     checkField('wa_opt_in', 'Cliente autorizou mensagens pelo WhatsApp', (bool) ($c['wa_opt_in'] ?? false));
     if (!$id && tenantAllows('advanced')) selectField('referred_by', 'Indicado por', customerOptions($db, 'Sem indicação'));
+    echo '</details>';
     button('Salvar cliente');
     formEnd();
     echo '</section><section class="panel">';
@@ -156,6 +159,9 @@ function renderCustomer(PDO $db, array $settings, ?int $id, array $user): void
         $balance = (new Loyalty($db))->balance($id);
         echo '<h2>Carteira</h2><div class="balance-card"><span>Saldo disponível</span><strong>' . e(brMoney($balance)) .
             '</strong><small>' . e(pointBalance($db, $id)) . ' pontos</small></div>';
+        if ($user['role'] === 'admin') {
+            echo '<p>'; linkButton('credit', 'Adicionar cashback', null, ['customer'=>$id], 'secondary'); echo '</p>';
+        }
         $url = tenantPortalUrl($settings['public_url'], $c['portal_token']);
         field('portal_link', 'Link privado do portal', $url, 'text', ['readonly' => true]);
         echo '<div class="actions"><a class="secondary" href="' . e($url) . '" target="_blank" rel="noopener noreferrer">Abrir portal</a>';
@@ -164,7 +170,7 @@ function renderCustomer(PDO $db, array $settings, ?int $id, array $user): void
         }
         echo '</div><p class="muted">O link permite consultar o saldo. Compartilhe apenas com o cliente.</p>';
     } else {
-        echo '<h2>Cadastro simples</h2><p class="muted">O nome é obrigatório. E-mail e telefone permitem enviar notificações.</p>';
+        echo '<h2>Cadastro simples</h2><p class="muted">Nome, CPF e sexo são obrigatórios. E-mail e telefone permitem enviar notificações.</p>';
     }
     echo '</section></div>';
     if ($id) {
@@ -179,11 +185,11 @@ function renderOperation(PDO $db, string $page): void
 {
     $checkout = $page === 'checkout';
     titleBlock($checkout ? 'Registrar checkout' : 'Usar cashback',
-        $checkout ? 'O crédito é liberado automaticamente após registrar a saída.' : 'Registre o uso do saldo em uma nova compra.');
+        $checkout ? 'O crédito é liberado automaticamente após registrar a saída.' : 'Informe o cliente e o valor de cashback a utilizar.');
     echo '<section class="panel narrow">';
     formStart($page, $page);
-    selectField('customer_id', 'Cliente', customerOptions($db), is_string($_GET['customer'] ?? null) ? $_GET['customer'] : '', ['required' => true]);
     if ($checkout) {
+        selectField('customer_id', 'Cliente', customerOptions($db), is_string($_GET['customer'] ?? null) ? $_GET['customer'] : '', ['required' => true]);
         field('stay_id', 'Identificador único da estadia', '', 'text', ['required' => true, 'maxlength' => 120]);
         field('stay_type', 'Tipo de estadia', 'Hospedagem', 'text', ['required' => true, 'maxlength' => 80, 'list' => 'stay-types']);
         echo '<datalist id="stay-types"><option value="Hospedagem"><option value="Day use"><option value="Pacote"></datalist>';
@@ -198,18 +204,34 @@ function renderOperation(PDO $db, string $page): void
         }
     } else {
         hiddenField('request_key', bin2hex(random_bytes(24)));
-        field('purchase', 'Valor da compra atual (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);
+        customerLookupField($db, optionalId($_GET['customer'] ?? null));
         field('cashback', 'Cashback a utilizar (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);
-        field('reference', 'Referência da compra', '', 'text', ['required' => true, 'maxlength' => 120]);
+        echo '<p class="muted">O saldo e os limites por resgate são verificados. Regras percentuais inferiores a 100% exigem uma integração com o valor da compra.</p>';
     }
     button($checkout ? 'Registrar e creditar' : 'Confirmar uso');
     formEnd();
     echo '</section>';
 }
 
+
+function renderManualCredit(PDO $db): void
+{
+    titleBlock('Adicionar cashback', 'Credite um valor diretamente na carteira do cliente.');
+    echo '<section class="panel narrow">';
+    formStart('manual_credit', 'credit');
+    hiddenField('request_key', bin2hex(random_bytes(24)));
+    customerLookupField($db, optionalId($_GET['customer'] ?? null));
+    field('cashback', 'Valor do crédito (R$)', '', 'number', ['required'=>true,'min'=>'0.01','step'=>'0.01']);
+    field('reason', 'Motivo do crédito', '', 'text', ['required'=>true,'maxlength'=>120]);
+    button('Confirmar crédito');
+    formEnd();
+    echo '<p class="muted">A validade segue as regras do programa. O crédito aparece no extrato e pode ser estornado.</p></section>';
+}
+
 function renderTransactions(PDO $db, array $user): void
 {
     titleBlock('Extrato', 'Créditos, usos, vencimentos e estornos de cashback.');
+    if ($user['role'] === 'admin') { echo '<div class="toolbar">'; linkButton('credit', 'Adicionar cashback'); linkButton('redeem', 'Usar cashback', null, [], 'secondary'); echo '</div>'; }
     $rows = queryRows($db, 'SELECT l.*,c.name,EXISTS(SELECT 1 FROM ledger r WHERE r.reversal_of=l.id) AS reversed
         FROM ledger l JOIN customers c ON c.id=l.customer_id ORDER BY l.id DESC LIMIT 200');
     echo '<div class="panel">';

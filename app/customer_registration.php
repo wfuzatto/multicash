@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/customer_tools.php';
+
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/validation.php';
 
@@ -60,6 +62,8 @@ function registerPublicCustomer(PDO $db, array $data): void
         throw new ValidationException('Confirme o cadastro dos seus dados no programa do hotel.');
     }
     $name = inputText($data['name'] ?? '', 120);
+    $cpf = cpfNumber(inputText($data['cpf'] ?? '', 20));
+    $sex = customerSex($data['sex'] ?? '');
     $email = strtolower(inputText($data['email'] ?? '', 254));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new ValidationException('E-mail inválido.');
     $phone = phoneNumber(inputText($data['phone'] ?? '', 30, false));
@@ -67,11 +71,11 @@ function registerPublicCustomer(PDO $db, array $data): void
     $waOpt = ($data['wa_opt_in'] ?? '') === '1' ? 1 : 0;
     if ($waOpt && $phone === '') throw new ValidationException('Informe o telefone para autorizar o WhatsApp.');
 
-    atomic($db, function () use ($db,$name,$email,$phone,$emailOpt,$waOpt): void {
+    atomic($db, function () use ($db,$name,$cpf,$sex,$email,$phone,$emailOpt,$waOpt): void {
         // An anonymous request must never change or reveal an existing customer's account.
-        if (queryOne($db, 'SELECT id FROM customers WHERE LOWER(email)=? LIMIT 1', [$email])) return;
-        executeSql($db, 'INSERT INTO customers(name,email,phone,email_opt_in,wa_opt_in,portal_token,created_at)
-            VALUES (?,?,?,?,?,?,?)', [$name,$email,$phone ?: null,$emailOpt,$waOpt,bin2hex(random_bytes(32)),utcNow()]);
+        if (queryOne($db, 'SELECT id FROM customers WHERE LOWER(email)=? OR cpf=? LIMIT 1', [$email,$cpf])) return;
+        executeSql($db, 'INSERT INTO customers(name,cpf,sex,email,phone,email_opt_in,wa_opt_in,portal_token,created_at)
+            VALUES (?,?,?,?,?,?,?,?,?)', [$name,$cpf,$sex,$email,$phone ?: null,$emailOpt,$waOpt,bin2hex(random_bytes(32)),utcNow()]);
         auditEvent($db, null, 'customer.self_register', ['id'=>(int) $db->lastInsertId()]);
     });
 }
@@ -137,6 +141,7 @@ function renderPublicCustomerFields(?array $tenant): void
     $path = $tenant ? customerRegistrationPath($tenant['slug']) : '?page=customer_register';
     formStart('customer_self_register', 'customer_register', null, false, $path);
     field('name', 'Nome completo', '', 'text', ['required'=>true,'maxlength'=>120,'autocomplete'=>'name']);
+    customerIdentityFields([]);
     field('email', 'E-mail', '', 'email', ['required'=>true,'maxlength'=>254,'autocomplete'=>'email']);
     field('phone', 'WhatsApp com DDD (opcional)', '', 'tel', ['maxlength'=>30,'autocomplete'=>'tel']);
     echo '<label class="check"><input type="checkbox" name="consent" value="1" required>' .

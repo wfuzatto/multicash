@@ -57,15 +57,16 @@ Entrar, cadastrar hotel e cadastrar cliente compartilham a mesma página e o mes
 
 Em `?page=register`, o responsável cadastra o hotel, escolhe o plano e aguarda a aprovação da plataforma. O acesso da equipe fica em `?page=login`.
 
-Em `?page=customer_register`, o cliente digita pelo menos 3 letras ou números do nome do hotel ativo e seleciona uma sugestão. A página não carrega a lista completa. A busca retorna até 8 resultados por consulta e limita tentativas por endereço. Sem JavaScript, o botão Buscar hotel apresenta as sugestões na página. O cliente informa nome, e-mail e, se desejar, WhatsApp. O cadastro exige concordância e permite autorizar cada canal separadamente. Em **Clientes**, a equipe também pode copiar o link de cadastro direto do hotel.
+Em `?page=customer_register`, o cliente digita pelo menos 3 letras ou números do nome do hotel ativo e seleciona uma sugestão. A página não carrega a lista completa. A busca retorna até 8 resultados por consulta e limita tentativas por endereço. Sem JavaScript, o botão Buscar hotel apresenta as sugestões na página. O cliente informa nome, CPF, sexo, e-mail e, se desejar, WhatsApp. A opção de sexo inclui Prefiro não informar. O cadastro exige concordância e permite autorizar cada canal separadamente. Em **Clientes**, a equipe também pode copiar o link de cadastro direto do hotel.
 
-O cadastro público não altera registros existentes com o mesmo e-mail e não concede saldo. Para consultar uma carteira existente, o cliente solicita à equipe do hotel o link privado do portal. O cadastro público não verifica a posse do e-mail ou telefone.
+O cadastro público não altera registros existentes com o mesmo CPF ou e-mail e não concede saldo. Para consultar uma carteira existente, o cliente solicita à equipe do hotel o link privado do portal. O cadastro público não verifica a posse do e-mail ou telefone.
 
 A apresentação pública está na raiz do site. O login da equipe fica em `?page=login`. O formulário de demonstração registra nome, hotel, e-mail e telefone opcional após autorização de contato. O administrador da plataforma consulta, marca ou exclui esses pedidos.
 
-- Em Clientes, pesquise por nome, CPF, e-mail ou identificador do PMS. Só o nome é obrigatório no cadastro manual. Registre a autorização de cada canal quando obtida.
+- Em Clientes, pesquise por nome, CPF, e-mail ou identificador do PMS. Nome, CPF e sexo são obrigatórios no cadastro manual. A opção Prefiro não informar está disponível. Registre a autorização de cada canal quando obtida.
 - Em Registrar checkout, informe o identificador único da estadia e o valor elegível. O crédito é liberado no registro da saída. A integração PMS pode registrar a saída pela API.
-- Em Usar cashback, registre a compra e o valor a utilizar. O extrato mostra créditos, usos, vencimentos e estornos. Administradores podem cancelar uma estadia ou estornar uma movimentação elegível.
+- Em Usar cashback, informe o nome ou CPF e o valor a utilizar. O sistema verifica o saldo e os limites por operação. Se a regra percentual da compra estiver entre 0% e 100%, use a API com o valor da compra. Em Adicionar cashback, o administrador informa cliente, valor e motivo. O extrato mostra créditos, usos, vencimentos e estornos. Administradores podem cancelar uma estadia ou estornar uma movimentação elegível.
+- Em Pesquisas, o administrador pode abrir Editar pesquisa para alterar título, pergunta, rótulo do comentário e prazo dos próximos convites. A escala de 0 a 10 permanece para o NPS.
 - Na ficha do cliente, o link privado abre o portal com saldo, extrato e pesquisa de satisfação. Renove o link se ele for exposto.
 - Em Regras por perfil, configure percentuais por categoria, tipo de estadia ou ambos. A regra mais específica prevalece. Pontos e bônus por indicação são opcionais e ficam desativados inicialmente.
 - Em Catálogo de prêmios, cadastre itens em pontos e emita vouchers. Valide ou cancele vouchers na tela correspondente. Pontos são separados do cashback e não expiram.
@@ -76,7 +77,9 @@ A apresentação pública está na raiz do site. O login da equipe fica em `?pag
 
 ## Notificações e tarefa agendada
 
-Em Canais de envio, configure o servidor SMTP com TLS e o remetente. Para WhatsApp, informe o ID do número, o ID da conta WhatsApp Business, a versão da Graph API utilizada e um token com as permissões necessárias. Os segredos são cifrados localmente.
+Em **Canais de envio**, configure o servidor SMTP com TLS, o usuário e o remetente. Para WhatsApp, abra **Conectar WhatsApp** e informe o ID e o segredo do aplicativo Meta, o ID da configuração de login e a versão Graph. Use **Entrar com a Meta** para autorizar a conta empresarial. Também é possível informar manualmente o ID do número, o WABA, a versão e o token em Canais de envio. Os segredos são cifrados no servidor.
+
+A conexão pela Meta exige aplicativo habilitado para WhatsApp Embedded Signup, domínio HTTPS autorizado e as permissões de gerenciamento e mensagens. A Meta pode exigir cadastro do número, configuração de webhooks e outras etapas no painel do aplicativo. Consulte a [documentação oficial da Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/implementation). Após uma nova conexão, os modelos de WhatsApp ficam desativados até nova sincronização e aprovação.
 
 Em Notificações, escolha e-mail e WhatsApp separadamente para cada evento. Edite a mensagem e o assunto do e-mail. Use as variáveis mostradas na tela. Para WhatsApp, salve o nome e o idioma do modelo, envie-o à Meta ou sincronize um modelo existente. Ative o canal após a aprovação. Uma alteração no texto exige nova aprovação do modelo correspondente.
 
@@ -114,6 +117,7 @@ Todos os endpoints recebem POST com `Content-Type: application/json` e `Authoriz
 
 | Endpoint | Corpo JSON | Resultado |
 | --- | --- | --- |
+| `?api=customer` | `external_id`, `name` na criação, `cpf`, `email` e `phone` opcionais | ID do cliente criado ou atualizado |
 | `?api=checkout` | `status` com valor `checked_out`, `stay_id`, `customer_id`, `total_cents`, `stay_type`, `checkout_date` e `campaign_id` opcional | ID da estadia, cliente, crédito em centavos e taxa em pontos-base |
 | `?api=balance` | `customer_id` | Saldo em centavos e pontos |
 | `?api=redeem` | `customer_id`, `cashback_cents`, `purchase_cents`, `reference` e `request_id` | ID da movimentação |
@@ -140,6 +144,8 @@ Exemplo de checkout com cliente já cadastrado.
 Use uma referência única e estável para cada estadia. Repetir o mesmo checkout ou o mesmo `request_id` de resgate com os mesmos dados retorna a operação existente. Dados divergentes são rejeitados. Datas usam `AAAA-MM-DD`. Uma taxa de 5% corresponde a 500 pontos-base. Erros de autenticação retornam 401 e dados inválidos retornam 422. O contrato é genérico e precisa ser conectado ao PMS do hotel.
 
 O conector agendável para Desbravador e os passos de validação estão em [docs/DESBRAVADOR.md](docs/DESBRAVADOR.md).
+
+O rastreamento local da fila e as limitações na identificação dos complementos estão em [docs/DESBRAVADOR_RASTREAMENTO.md](docs/DESBRAVADOR_RASTREAMENTO.md). A sincronização de clientes não concede consentimento. A alteração de um contato remove a autorização do canal correspondente.
 
 ## Análise de avaliações
 
@@ -184,6 +190,8 @@ A instalação MySQL usa tabelas com prefixos independentes por hotel e um regis
 ## Acesso master em produção
 
 O acesso da plataforma fica em `?page=platform_login` e utiliza e-mail e senha. Use uma conexão HTTPS com certificado válido para entrar em produção. O endereço temporário informado ainda apresenta problema de certificado, que deve ser corrigido antes de transmitir credenciais.
+
+
 
 ## Acesso ao painel
 

@@ -1,4 +1,36 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const lookup = document.querySelector('[data-customer-lookup]');
+    if (lookup) {
+        const list = document.getElementById('customer-matches');
+        let timer;
+        let request;
+        lookup.addEventListener('input', () => {
+            clearTimeout(timer);
+            if (request) request.abort();
+            list.replaceChildren();
+            const term = lookup.value.trim();
+            if (term.length < 3) return;
+            timer = setTimeout(async () => {
+                request = new AbortController();
+                const url = new URL(lookup.dataset.customerLookup, window.location.href);
+                url.searchParams.set('q', term);
+                try {
+                    const response = await fetch(url, {signal: request.signal, credentials: 'same-origin'});
+                    if (!response.ok) return;
+                    const matches = await response.json();
+                    if (lookup.value.trim() !== term || !Array.isArray(matches)) return;
+                    for (const match of matches) {
+                        const option = document.createElement('option');
+                        option.value = match.name;
+                        option.label = match.hint;
+                        list.append(option);
+                    }
+                } catch (error) {
+                    if (error.name !== 'AbortError') list.replaceChildren();
+                }
+            }, 250);
+        });
+    }
     const toggle = document.querySelector('.menu-toggle');
     const shell = document.querySelector('.shell');
     if (toggle && shell) {

@@ -209,7 +209,7 @@ function mysqlSchemaReady(CashplusMysql $db): bool
     if (!$exists) return false;
     $q = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
     $q->execute([$db->scope()]);
-    return (int) $q->fetchColumn() === ($db->scope() === 'platform' ? 2 : 1);
+    return (int) $q->fetchColumn() === 2;
 }
 
 function mysqlRemoveNewTenant(string $id): void
@@ -261,6 +261,36 @@ function mysqlInstallSchema(CashplusMysql $db): void
         if (mysqlSchemaReady($db)) return;
         $db->nativeExec('CREATE TABLE IF NOT EXISTS cp_schema_versions (scope VARCHAR(48) PRIMARY KEY, version INT NOT NULL)
             ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin');
+        $version = $db->prepare('SELECT version FROM cp_schema_versions WHERE scope=?');
+        $version->execute([$db->scope()]);
+        if ($db->scope() !== 'platform' && (int) $version->fetchColumn() === 1) {
+            $columns = [
+                'customers' => ['sex' => 'VARCHAR(255) NULL'],
+                'settings' => [
+                    'survey_intro' => "VARCHAR(255) NOT NULL DEFAULT 'Conte como foi sua estadia.'",
+                    'survey_question' => "VARCHAR(255) NOT NULL DEFAULT 'Qual a chance de recomendar o hotel?'",
+                    'survey_comment_label' => "VARCHAR(255) NOT NULL DEFAULT 'Comentário opcional'",
+                    'wa_app_id' => "VARCHAR(255) NOT NULL DEFAULT ''",
+                    'wa_config_id' => "VARCHAR(255) NOT NULL DEFAULT ''",
+                    'wa_app_secret' => "VARCHAR(2048) NOT NULL DEFAULT ''",
+                ],
+            ];
+            foreach ($columns as $table => $definitions) foreach ($definitions as $column => $definition) {
+                $name = $db->prefix() . $table;
+                $q = $db->prepare('SELECT COUNT(*) FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?');
+                $q->execute([$name, $column]);
+                if (!(int) $q->fetchColumn()) {
+                    $db->nativeExec('ALTER TABLE ' . mysqlIdentifier($name) . ' ADD COLUMN ' .
+                        mysqlIdentifier($column) . ' ' . $definition);
+                }
+            }
+            $q = $db->prepare('UPDATE notification_templates SET body=? WHERE event=? AND body=?');
+            $q->execute(['Olá, {nome}. Você recebeu {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}',
+                'credit', 'Olá, {nome}. Sua estadia gerou {valor} de cashback. Saldo disponível {saldo}. Consulte {portal}']);
+            $db->prepare('UPDATE cp_schema_versions SET version=2 WHERE scope=?')->execute([$db->scope()]);
+            return;
+        }
         $schemas = require __DIR__ . '/mysql-schema.php';
         $schema = $schemas[$db->scope() === 'platform' ? 'platform' : 'tenant'];
         $prefix = $db->prefix();
@@ -277,7 +307,7 @@ function mysqlInstallSchema(CashplusMysql $db): void
                 $secret = in_array($c, ['smtp_secret','wa_secret'], true);
                 $type = $isInt ? 'BIGINT' : (($large && !isset($indexed[$c]) && !$pk) ?
                     (($column['dflt_value'] !== null && !$secret) ? 'VARCHAR(2048)' : 'LONGTEXT') :
-                    ('VARCHAR(' . ($c === 'public_url' ? 1024 : ($c === 'template_name' ? 512 : 255)) . ')'));
+                    ('VARCHAR(' . ($c === 'wa_app_secret' ? 2048 : ($c === 'public_url' ? 1024 : ($c === 'template_name' ? 512 : 255))) . ')'));
                 $ci = in_array($name . '.' . $c, ['users.email','platform_users.email','categories.name','tenants.slug','platform_accounts.email'], true);
                 $part = mysqlIdentifier($c) . ' ' . $type . ($ci ? ' COLLATE utf8mb4_unicode_ci' : '');
                 $part .= ($column['notnull'] || $pk) ? ' NOT NULL' : ' NULL';
@@ -320,6 +350,6 @@ function mysqlInstallSchema(CashplusMysql $db): void
             $db->prepare($sql)->execute(array_values($row));
         }
         $db->prepare('INSERT INTO cp_schema_versions(scope,version) VALUES (?,?)
-            ON DUPLICATE KEY UPDATE version=VALUES(version)')->execute([$db->scope(), $db->scope() === 'platform' ? 2 : 1]);
+            ON DUPLICATE KEY UPDATE version=VALUES(version)')->execute([$db->scope(), 2]);
     } finally { $db->release(); }
 }

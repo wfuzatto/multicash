@@ -129,7 +129,7 @@ function flashView(?array $notice): void
 function headHtml(string $title): void
 {
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
-        '<title>' . e($title) . ' · Cashplus</title><link rel="stylesheet" href="assets/app.css">' .
+        '<title>' . e($title) . ' · Cashplus</title><link rel="icon" type="image/svg+xml" href="assets/cashplus.svg"><link rel="stylesheet" href="assets/app.css">' .
         '<script src="assets/app.js" defer></script></head>';
 }
 
@@ -180,13 +180,14 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
     $groups = [
         'Visão geral' => ['dashboard' => 'Dashboard'],
         'Operação' => ['customers' => 'Clientes', 'reservations' => 'Reservas', 'stays' => 'Estadias', 'transactions' => 'Extrato', 'checkout' => 'Registrar checkout',
-            'redeem' => 'Usar cashback', 'rewards' => 'Catálogo de prêmios', 'vouchers' => 'Vouchers'],
+            'redeem' => 'Usar cashback', 'credit' => 'Adicionar cashback', 'rewards' => 'Catálogo de prêmios', 'vouchers' => 'Vouchers'],
         'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisas', 'reviews' => 'Análise de avaliações', 'draws' => 'Sorteios'],
         'Relacionamento' => ['notifications' => 'Notificações', 'campaigns' => 'Campanhas', 'outbox' => 'Fila de envios'],
         'Gestão' => ['reports' => 'Relatórios', 'integrations' => 'Integrações PMS', 'channels' => 'Canais de envio', 'users' => 'Usuários',
             'audit' => 'Auditoria'],
     ];
     $parent = ['customer' => 'customers','rule' => 'rules','notice' => 'notifications','draw' => 'draws',
+        'survey_settings' => 'surveys','whatsapp_connect' => 'channels','credit' => 'transactions',
         'campaign' => 'campaigns','reward' => 'rewards','reward_redeem' => 'rewards','reservation' => 'reservations','review' => 'reviews'];
     $active = $parent[$page] ?? $page;
     headHtml($groups['Visão geral'][$active] ?? 'Painel');
@@ -249,7 +250,7 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
         echo '</tbody></table></div>';
     }
     if (tenantAllows('engagement')) {
-    echo '<h2>Avalie sua estadia</h2>';
+    echo '<h2>' . e($settings['survey_intro']) . '</h2>';
     $pending = array_filter($stays, fn($stay) => $stay['survey_id'] === null);
     if (!$pending) {
         echo '<p class="muted">Nenhuma pesquisa pendente.</p>';
@@ -259,8 +260,8 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
         formStart('survey', 'dashboard');
         hiddenField('portal_token', $customer['portal_token']);
         hiddenField('stay_id', $stay['id']);
-        selectField('score', 'Qual a chance de recomendar o hotel?', ['' => 'Selecione'] + array_combine(range(0, 10), range(0, 10)), '', ['required' => true]);
-        area('comment', 'Comentário opcional', '', ['maxlength' => 1000]);
+        selectField('score', $settings['survey_question'], ['' => 'Selecione'] + array_combine(range(0, 10), range(0, 10)), '', ['required' => true]);
+        area('comment', $settings['survey_comment_label'], '', ['maxlength' => 1000]);
         button('Enviar avaliação');
         formEnd();
         echo '</section>';
@@ -339,6 +340,7 @@ function renderContent(PDO $db, array $settings, array $user, string $page): voi
         case 'customer': renderCustomer($db, $settings, $id, $user); break;
         case 'checkout':
         case 'redeem': renderOperation($db, $page); break;
+        case 'credit': renderManualCredit($db); break;
         case 'transactions': renderTransactions($db, $user); break;
         case 'stays': renderStays($db, $user); break;
         case 'reservations':

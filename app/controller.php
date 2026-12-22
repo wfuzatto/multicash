@@ -8,9 +8,9 @@ require_once __DIR__ . '/integration_tokens.php';
 const PAGES = ['dashboard','customers','customer','checkout','redeem','transactions','stays','program','rules',
     'rule','categories','notifications','notice','channels','outbox','surveys','draws','draw','campaigns','campaign',
     'reports','integrations','users','audit','account','portal','rewards','reward','reward_redeem','vouchers',
-    'reservations','reservation','reviews','review'];
+    'reservations','reservation','reviews','review','survey_settings','credit','customer_lookup','whatsapp_connect'];
 const ADMIN_PAGES = ['program','rules','rule','categories','notifications','notice','channels','outbox','draws','draw',
-    'campaigns','campaign','integrations','users','audit','reward','review'];
+    'campaigns','campaign','integrations','users','audit','reward','review','survey_settings','credit','whatsapp_connect'];
 
 function sessionStart(): void
 {
@@ -147,7 +147,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
         }
         $adminActions = ['settings','category','rule','toggle','channels','notice','meta_submit','meta_sync',
         'api_rotate','api_revoke','integration_token_create','integration_token_revoke','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
-            'review_save','review_import'];
+            'review_save','review_import','survey_settings_save','manual_credit','meta_connect_settings','meta_connect_complete'];
         if (in_array($action, $adminActions, true) && $user['role'] !== 'admin') {
             http_response_code(403);
             exit('Acesso negado.');
@@ -177,6 +177,8 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 flash($count . ' avaliações importadas.');
                 go('reviews');
             case 'customer':
+                cpfNumber(inputText($_POST['cpf'] ?? '', 20));
+                customerSex($_POST['sex'] ?? '');
                 $saved = $service->saveCustomer($_POST, $id);
                 flash('Cliente salvo.');
                 go('customer', $saved);
@@ -198,11 +200,16 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                     optionalId($_POST['campaign_id'] ?? null));
                 flash('Checkout registrado. Cashback de ' . brMoney((int) $stay['credit_cents']) . '.');
                 go('stays');
+            case 'manual_credit':
+                $service->manualCredit(resolveCustomerLookup($db, $_POST['customer_lookup'] ?? ''),
+                    decimalScaled($_POST['cashback'] ?? '', 999999999, false), inputText($_POST['reason'] ?? '', 120),
+                    'manual:' . inputText($_POST['request_key'] ?? '', 64));
+                flash('Cashback creditado.');
+                go('transactions');
             case 'redeem':
-                $service->redeem(inputInt($_POST['customer_id'] ?? '', 1, PHP_INT_MAX),
-                    decimalScaled($_POST['cashback'] ?? '', 999999999, false),
-                    decimalScaled($_POST['purchase'] ?? '', 999999999, false),
-                    inputText($_POST['reference'] ?? '', 120), 'web:' . inputText($_POST['request_key'] ?? '', 64));
+                $service->redeem(resolveCustomerLookup($db, $_POST['customer_lookup'] ?? ''),
+                    decimalScaled($_POST['cashback'] ?? '', 999999999, false), null,
+                    'Balcão', 'web:' . inputText($_POST['request_key'] ?? '', 64));
                 flash('Resgate registrado.');
                 go('transactions');
             case 'reverse':
@@ -243,6 +250,18 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 toggleRecord($db, inputText($_POST['table'] ?? '', 30), inputInt($id ?? '', 1, PHP_INT_MAX), $uid);
                 flash('Status atualizado.');
                 go($return);
+            case 'meta_connect_settings':
+                saveMetaConnectSettings($db, $_POST, $uid);
+                flash('Configuração de conexão salva.');
+                go('whatsapp_connect');
+            case 'meta_connect_complete':
+                completeMetaConnection($db, $_POST, $uid);
+                flash('Conta WhatsApp conectada. Configure os modelos em Notificações.');
+                go('whatsapp_connect');
+            case 'survey_settings_save':
+                saveSurveySettings($db, $_POST, $uid);
+                flash('Pesquisa atualizada.');
+                go('survey_settings');
             case 'channels':
                 saveChannels($db, $_POST, $uid);
                 flash('Canais configurados.');
@@ -398,6 +417,12 @@ function runWeb(PDO $db): void
         return;
     }
     if (!$user) {
+        if ($page === 'customer_lookup') {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo '{"error":"Autenticação necessária."}';
+            return;
+        }
         if ($page !== 'login') go('login');
         $local = localSetupAllowed($_SERVER);
         $remoteSetup = !$local && remoteSetupAvailable($_SERVER);
@@ -406,6 +431,18 @@ function runWeb(PDO $db): void
     }
     if ($page === 'login') {
         go('dashboard');
+    }
+    if ($page === 'customer_lookup') {
+        header('Content-Type: application/json; charset=utf-8');
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') { http_response_code(405); echo '{}'; return; }
+        try {
+            $term = is_string($_GET['q'] ?? null) ? $_GET['q'] : '';
+            echo json_encode(customerLookupRows($db, $term), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        } catch (ValidationException $e) {
+            http_response_code(400);
+            echo '{"error":"Busca inválida."}';
+        }
+        return;
     }
     if (!in_array($page, PAGES, true)) {
         http_response_code(404);
