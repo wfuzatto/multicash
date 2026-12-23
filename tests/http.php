@@ -93,6 +93,10 @@ try {
     [$status,$symbolReverse] = requestTest('/assets/multicash-symbol-reverse.svg');
     checkHttp($status === 200 && str_contains($symbolReverse, '<path') && !str_contains($symbolReverse, '<rect width="64"'),
         'Símbolo isolado para painel indisponível.');
+    [$status,$smallLogo] = requestTest('/assets/multicash-small.webp');
+    checkHttp($status === 200 && substr($smallLogo, 0, 4) === 'RIFF' && substr($smallLogo, 8, 4) === 'WEBP' &&
+        hash('sha256', $smallLogo) === '6960cecc24fa07c68daef8bf9c588fa972878cf1792bbb4e44c0601ce8a5f8e0',
+        'Arquivo original da logo pequena indisponível.');
     [$status] = requestTest('?page=dashboard');
     checkHttp($status === 303, 'Painel público não redirecionou para login.');
     [$status] = requestTest('/', ['action' => 'demo_request','csrf' => 'inválido']);

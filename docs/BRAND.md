@@ -6,8 +6,9 @@ A marca combina hotelaria, fidelidade e retorno. O edifício representa a estadi
 
 ## Arquivos vetoriais
 
-- `assets/multicash.svg` é o símbolo usado como ícone do site e favicon. Ele combina hotel e ciclo de retorno, sem uma caixa quadrada de fundo.
-- `assets/multicash-symbol-reverse.svg` é o símbolo em cores claras para a barra lateral escura do painel.
+- `assets/multicash.svg` é o símbolo vetorial usado como alternativa de favicon.
+- `assets/multicash-small.webp` é o arquivo enviado pelo usuário, copiado byte a byte para a marca pequena do sistema e do favicon.
+- `assets/multicash-symbol-reverse.svg` é uma alternativa vetorial em cores claras para superfícies escuras.
 - `assets/multicash-logo.svg` é o logotipo horizontal para apresentações, documentos e materiais de divulgação.
 - `assets/multicash-logo-reverse.svg` é a versão horizontal com contraste claro para o cabeçalho escuro da página principal.
 

@@ -30,6 +30,7 @@ function publicHead(string $title, bool $indexable = false): void
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
         '<title>' . e($title) . ' · Multicash</title><meta name="description" content="Multicash, plataforma de fidelidade e relacionamento para hotéis.">' .
         ($indexable ? '' : '<meta name="robots" content="noindex,nofollow">') .
+        '<link rel="icon" type="image/webp" href="' . e(publicAssetUrl('multicash-small.webp')) . '">' .
         '<link rel="icon" type="image/svg+xml" href="' . e(publicAssetUrl('multicash.svg')) . '">' .
         '<link rel="stylesheet" href="' . e(publicAssetUrl('app.css')) . '">' .
         '<link rel="stylesheet" href="' . e(publicAssetUrl('marketing.css')) . '">' .
