@@ -168,3 +168,5 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 - [x] Abrir fichas e ações frequentes em uma gaveta lateral para reduzir trocas de contexto. Os formulários continuam usando as validações e ações existentes no servidor.
 - [x] Manter o fluxo da administração da plataforma na mesma página durante as ações de formulário.
 - [x] Validar respostas parciais autenticadas, isolamento multitenant e os testes existentes de domínio, HTTP, MCP, publicação e transporte FTP.
+
+- [x] Restaurar a barra lateral expandida do estilo original, com categorias e links sempre visíveis. O menu móvel continua abrindo por botão, e a navegação continua sem recarga.

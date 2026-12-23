@@ -234,9 +234,10 @@ try {
         str_contains($partialPage['html'] ?? '', 'Pesquisar clientes') && !str_contains($partial, '<!doctype html>'),
         'Resposta parcial da navegação sem recarga falhou.');
     [$status,$customers,$headers] = multiHttp('?tenant=' . $a['slug'] . '&page=customers', $cookieA);
-    verifyMulti($status === 200 && str_contains($customers, '<details class="nav-group"') &&
-        str_contains($customers, 'class="nav-label"') && str_contains($customers, 'aria-label="Menu principal"'),
-        'Menu lateral recolhível ausente.');
+    verifyMulti($status === 200 && str_contains($customers, '<div class="nav-group"><div class="nav-label">') &&
+        !str_contains($customers, '<details class="nav-group"') &&
+        str_contains($customers, 'aria-label="Menu principal"'),
+        'Menu lateral original com seções visíveis ausente.');
     verifyMulti($status === 200 && preg_match('~page=customer&amp;id=([0-9a-f-]{36})~', $customers, $match) === 1,
         'Link de cliente sem UUID. HTTP ' . $status);
     $publicId = $match[1];

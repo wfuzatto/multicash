@@ -221,24 +221,21 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
     echo '<body><div class="shell"><aside class="sidebar" id="sidebar">';
     brand($settings['program_name']);
     echo '<nav aria-label="Menu principal">';
-    $groupIcons = ['Visão geral'=>'◉','Operação'=>'⌂','Programa'=>'✦','Relacionamento'=>'♡','Gestão'=>'⚙'];
     foreach ($groups as $label => $items) {
         $links = '';
-        $containsActive = false;
         foreach ($items as $key => $name) {
             $feature = tenantFeatureFor($key);
             if ($feature && !tenantAllows($feature)) continue;
             if ($user['role'] !== 'admin' && in_array($key, ADMIN_PAGES, true)) continue;
             $isActive = $key === $active;
-            $containsActive = $containsActive || $isActive;
             $links .= '<a' . attrs(['href' => linkTo($key), 'class' => $isActive ? 'active' : null,
-                'aria-current' => $isActive ? 'page' : null, 'title' => $name]) . '><span class="nav-dot"></span><span class="nav-link-text">' . e($name) . '</span></a>';
+                'aria-current' => $isActive ? 'page' : null]) . '><span class="nav-dot"></span>' . e($name) . '</a>';
         }
         if ($links !== '') {
-            echo '<details class="nav-group"' . ($containsActive ? ' open' : '') . '><summary class="nav-label" title="' . e($label) . '"><span class="nav-icon" aria-hidden="true">' . e($groupIcons[$label] ?? '•') . '</span><span class="nav-group-title">' . e($label) . '</span><span class="nav-chevron" aria-hidden="true">⌄</span></summary><div class="nav-links">' . $links . '</div></details>';
+            echo '<div class="nav-group"><div class="nav-label">' . e($label) . '</div>' . $links . '</div>';
         }
     }
-    echo '</nav></aside><div class="workspace"><header class="topbar"><button class="menu-toggle secondary" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Expandir menu"><span aria-hidden="true">☰</span><span class="menu-toggle-label">Menu</span></button>' .
+    echo '</nav></aside><div class="workspace"><header class="topbar"><button class="menu-toggle secondary" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Expandir menu">Menu</button>' .
         '<span class="top-context">Painel do hotel</span><div class="user-menu"><a href="' . e(linkTo('account')) . '">' . e($user['name']) .
         '</a><span class="badge">' . ($user['role'] === 'admin' ? 'Administrador' : 'Operador') . '</span>';
     formStart('logout', 'dashboard');

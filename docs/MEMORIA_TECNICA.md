@@ -237,3 +237,9 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - Rotas frequentes de ficha e ação abrem em uma gaveta lateral nativa. Envio de formulários usa `FormData`, mantém CSRF e autorização do servidor e acompanha redirecionamentos para atualizar o conteúdo. Histórico, voltar/avançar, links externos, downloads e exportações permanecem com o comportamento apropriado.
 - A administração da plataforma atualiza o formulário e a mensagem de resultado sem recarregar a página. A configuração Meta é inicializada novamente quando o conteúdo muda.
 - `tests/multitenant.php` verifica fragmentos do painel e ficha em resposta parcial. Verificações locais em 22/12/2026 passaram com 29 testes de domínio, 82 HTTP, 125 multitenant, integração Desbravador, publicação e os dois testes FTP em loopback.
+
+## Menu lateral restaurado
+
+- O menu voltou ao layout expandido original, com categorias e links em lista vertical permanente. O modo compacto por hover e as categorias recolhíveis foram removidos.
+- Em telas estreitas, o botão Menu abre a lista lateral. Ao escolher uma rota, o menu se fecha e o conteúdo muda sem recarregar a página.
+- A verificação multitenant confirma as seções visíveis e garante que o markup de menu recolhível não retorne.

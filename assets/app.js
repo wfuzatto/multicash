@@ -130,9 +130,6 @@ function setCurrentNavigation(value) {
         if (active) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
     });
-    document.querySelectorAll('.sidebar .nav-group').forEach((group) => {
-        if (group.querySelector('a.active')) group.open = true;
-    });
 }
 
 function parsePanelResponse(response, body) {
@@ -311,6 +308,11 @@ function initializeSingleScreenPanel() {
         if (query.has('export') || query.has('portal') || query.has('api') || query.has('mcp')) return;
         if (!query.has('page')) return;
         event.preventDefault();
+        const shell = document.querySelector('.shell');
+        if (link.closest('.sidebar nav') && shell?.classList.contains('menu-open')) {
+            shell.classList.remove('menu-open');
+            document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+        }
         navigatePanel(url.href);
     });
 
@@ -379,34 +381,32 @@ function initializeSingleScreenPanel() {
 
     const toggle = document.querySelector('.menu-toggle');
     if (toggle) {
-        const isMobile = () => window.matchMedia('(max-width: 800px)').matches;
         const setExpanded = (expanded) => {
             toggle.setAttribute('aria-expanded', String(expanded));
             toggle.setAttribute('aria-label', expanded ? 'Recolher menu' : 'Expandir menu');
         };
         toggle.addEventListener('click', () => {
-            const className = isMobile() ? 'menu-open' : 'nav-expanded';
-            setExpanded(shell.classList.toggle(className));
+            setExpanded(shell.classList.toggle('menu-open'));
         });
         document.addEventListener('click', (event) => {
             if (event.target.closest('.workspace .content') && shell.classList.contains('menu-open')) {
                 shell.classList.remove('menu-open');
                 setExpanded(false);
             }
-            if (!event.target.closest('.sidebar, .menu-toggle') && shell.classList.contains('nav-expanded')) {
-                shell.classList.remove('nav-expanded');
+            if (!event.target.closest('.sidebar, .menu-toggle') && shell.classList.contains('menu-open')) {
+                shell.classList.remove('menu-open');
                 setExpanded(false);
             }
         });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && !document.getElementById('multicash-action-dialog')?.open) {
-                shell.classList.remove('menu-open', 'nav-expanded');
+                shell.classList.remove('menu-open');
                 setExpanded(false);
                 toggle.focus();
             }
         });
         window.addEventListener('resize', () => {
-            shell.classList.remove('menu-open', 'nav-expanded');
+            shell.classList.remove('menu-open');
             setExpanded(false);
         });
     }
