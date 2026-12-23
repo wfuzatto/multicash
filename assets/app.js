@@ -1,22 +1,26 @@
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-integration-token-card]').forEach((card) => {
         const input = card.querySelector('[data-integration-token-value]');
-        const show = card.querySelector('[data-show-integration-token]');
+        const toggleToken = card.querySelector('[data-toggle-integration-token]');
         const copy = card.querySelector('[data-copy-integration-token]');
-        const hide = card.querySelector('[data-hide-integration-token]');
         const status = card.querySelector('[data-copy-token-status]');
-        if (!input || !show || !copy || !hide) return;
+        if (!input || !toggleToken || !copy) return;
         const updateButtons = () => {
             const visible = input.value !== '';
-            show.hidden = visible;
+            toggleToken.textContent = visible ? 'Ocultar token' : 'Mostrar token';
             copy.disabled = !visible;
-            hide.hidden = !visible;
         };
         updateButtons();
-        show.closest('form').addEventListener('submit', async (event) => {
+        toggleToken.closest('form').addEventListener('submit', async (event) => {
             event.preventDefault();
-            show.disabled = true;
             status.textContent = '';
+            if (input.value !== '') {
+                input.value = '';
+                input.defaultValue = '';
+                updateButtons();
+                return;
+            }
+            toggleToken.disabled = true;
             try {
                 const form = event.currentTarget;
                 const response = await fetch(form.getAttribute('action') || window.location.href, {
@@ -25,20 +29,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 if (!response.ok) throw new Error('Falha ao recuperar token.');
                 const result = await response.json();
-                if (typeof result.token !== 'string' || !/^cpint_[a-f0-9]{64}$/.test(result.token)) throw new Error('Token inválido.');
+                if (typeof result.token !== 'string' || !/^cpint_[a-f0-9]{64}$/.test(result.token)) throw new Error('Token inv�lido.');
                 input.value = result.token;
                 updateButtons();
             } catch (error) {
-                status.textContent = 'Não foi possível mostrar o token. Recarregue a página e tente novamente.';
+                status.textContent = 'N�o foi poss�vel mostrar o token. Recarregue a p�gina e tente novamente.';
             } finally {
-                show.disabled = false;
+                toggleToken.disabled = false;
             }
-        });
-        hide.addEventListener('click', () => {
-            input.value = '';
-            input.defaultValue = '';
-            status.textContent = '';
-            updateButtons();
         });
         copy.addEventListener('click', async () => {
             if (!input.value) return;
@@ -87,21 +85,37 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggle = document.querySelector('.menu-toggle');
     const shell = document.querySelector('.shell');
     if (toggle && shell) {
+        const isMobile = () => window.matchMedia('(max-width: 800px)').matches;
+        const setExpanded = (expanded) => {
+            toggle.setAttribute('aria-expanded', String(expanded));
+            toggle.setAttribute('aria-label', expanded ? 'Recolher menu' : 'Expandir menu');
+        };
         toggle.addEventListener('click', () => {
-            const open = shell.classList.toggle('menu-open');
-            toggle.setAttribute('aria-expanded', String(open));
+            const className = isMobile() ? 'menu-open' : 'nav-expanded';
+            const open = shell.classList.toggle(className);
+            setExpanded(open);
         });
         document.addEventListener('click', (event) => {
-            if (shell.classList.contains('menu-open') && !event.target.closest('.sidebar, .menu-toggle')) {
+            const outside = !event.target.closest('.sidebar, .menu-toggle');
+            if (outside && shell.classList.contains('menu-open')) {
                 shell.classList.remove('menu-open');
-                toggle.setAttribute('aria-expanded', 'false');
+                setExpanded(false);
+            }
+            if (outside && shell.classList.contains('nav-expanded')) {
+                shell.classList.remove('nav-expanded');
+                setExpanded(false);
             }
         });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
-                shell.classList.remove('menu-open');
-                toggle.setAttribute('aria-expanded', 'false');
+                shell.classList.remove('menu-open', 'nav-expanded');
+                setExpanded(false);
+                toggle.focus();
             }
+        });
+        window.addEventListener('resize', () => {
+            shell.classList.remove('menu-open', 'nav-expanded');
+            setExpanded(false);
         });
     }
     document.querySelectorAll('[data-confirm]').forEach((button) => {
@@ -113,3 +127,4 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('focus', () => input.select());
     });
 });
+

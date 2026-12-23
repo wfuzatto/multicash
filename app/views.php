@@ -20,13 +20,13 @@ function linkTo(string $page, ?int $id = null, array $extra = []): string
 function localDate(?string $utc, bool $time = true): string
 {
     if (!$utc) {
-        return '—';
+        return '-';
     }
     try {
         return (new DateTimeImmutable($utc, new DateTimeZone('UTC')))
             ->setTimezone(new DateTimeZone('America/Sao_Paulo'))->format($time ? 'd/m/Y H:i' : 'd/m/Y');
     } catch (Throwable $e) {
-        return '—';
+        return '-';
     }
 }
 
@@ -104,7 +104,7 @@ function actionButton(string $action, string $return, string $label, ?int $id = 
     foreach ($hidden as $key => $value) {
         hiddenField($key, $value);
     }
-    button($label, 'secondary small', $confirm ? ['data-confirm' => 'Confirma esta operação?'] : []);
+    button($label, 'secondary small', $confirm ? ['data-confirm' => 'Confirma esta opera��o?'] : []);
     formEnd();
 }
 
@@ -115,7 +115,7 @@ function linkButton(string $page, string $label, ?int $id = null, array $extra =
 
 function titleBlock(string $title, string $description): void
 {
-    echo '<div class="page-title"><div><p class="eyebrow">MULTICASH · FIDELIDADE</p><h1>' . e($title) .
+    echo '<div class="page-title"><div><p class="eyebrow">MULTICASH � FIDELIDADE</p><h1>' . e($title) .
         '</h1><p class="muted">' . e($description) . '</p></div></div>';
 }
 
@@ -129,7 +129,7 @@ function flashView(?array $notice): void
 function headHtml(string $title): void
 {
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
-        '<title>' . e($title) . ' · Multicash</title><link rel="icon" type="image/svg+xml" href="assets/multicash.svg"><link rel="stylesheet" href="assets/app.css">' .
+        '<title>' . e($title) . ' � Multicash</title><link rel="icon" type="image/svg+xml" href="assets/multicash.svg"><link rel="stylesheet" href="assets/app.css">' .
         '<script src="assets/app.js" defer></script></head>';
 }
 
@@ -140,25 +140,25 @@ function brand(string $name): void
 
 function renderAuth(array $settings, ?array $notice, bool $setup, bool $local, ?string $message = null, bool $needsToken = false): void
 {
-    publicHead($setup ? 'Configuração inicial' : 'Entrar');
+    publicHead($setup ? 'Configura��o inicial' : 'Entrar');
     echo '<body class="public-site">';
     publicHeader();
     echo '<main class="m-auth"><div class="m-container m-auth-grid"><section class="m-auth-intro">' .
-        '<p class="m-eyebrow">Acesso da equipe</p><h2>Gestão de fidelidade para hotelaria.</h2>' .
-        '<p>Entre para acompanhar clientes, cashback, comunicações e avaliações do seu programa.</p>' .
-        '<a href="?page=home">← Voltar à apresentação</a></section><section class="m-auth-card">';
+        '<p class="m-eyebrow">Acesso da equipe</p><h2>Gest�o de fidelidade para hotelaria.</h2>' .
+        '<p>Entre para acompanhar clientes, cashback, comunica��es e avalia��es do seu programa.</p>' .
+        '<a href="?page=home"> Voltar � apresenta��o</a></section><section class="m-auth-card">';
     flashView($notice);
     if ($message) {
         echo '<p class="alert error">' . e($message) . '</p>';
     }
     if ($setup && !$local) {
-        echo '<h1>Configuração inicial</h1><p>Crie o administrador no servidor usando o comando de instalação.</p>';
+        echo '<h1>Configura��o inicial</h1><p>Crie o administrador no servidor usando o comando de instala��o.</p>';
     } else {
         echo '<h1>' . ($setup ? 'Configure o administrador' : 'Entrar no painel') . '</h1><p class="muted">' .
-            ($setup ? 'Crie o primeiro acesso à plataforma.' : 'Acesse a gestão do programa de cashback.') . '</p>';
+            ($setup ? 'Crie o primeiro acesso � plataforma.' : 'Acesse a gest�o do programa de cashback.') . '</p>';
         formStart($setup ? 'setup' : 'login', 'dashboard');
         if ($setup) {
-            if ($needsToken) field('setup_token', 'Token de configuração', '', 'password', ['required' => true, 'autocomplete' => 'off']);
+            if ($needsToken) field('setup_token', 'Token de configura��o', '', 'password', ['required' => true, 'autocomplete' => 'off']);
             field('name', 'Nome', '', 'text', ['required' => true, 'maxlength' => 120, 'autocomplete' => 'name']);
         }
         field('email', 'E-mail', '', 'email', ['required' => true, 'autocomplete' => 'username']);
@@ -178,38 +178,40 @@ function renderAuth(array $settings, ?array $notice, bool $setup, bool $local, ?
 function renderPage(PDO $db, array $settings, array $user, string $page, ?array $notice): void
 {
     $groups = [
-        'Visão geral' => ['dashboard' => 'Dashboard'],
-        'Operação' => ['customers' => 'Clientes', 'reservations' => 'Reservas', 'stays' => 'Estadias', 'transactions' => 'Extrato', 'checkout' => 'Registrar checkout',
-            'redeem' => 'Usar cashback', 'credit' => 'Adicionar cashback', 'rewards' => 'Catálogo de prêmios', 'vouchers' => 'Vouchers'],
-        'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisas', 'reviews' => 'Análise de avaliações', 'draws' => 'Sorteios'],
-        'Relacionamento' => ['notifications' => 'Notificações', 'campaigns' => 'Campanhas', 'outbox' => 'Fila de envios'],
-        'Gestão' => ['reports' => 'Relatórios', 'integrations' => 'Integrações PMS', 'channels' => 'Canais de envio', 'users' => 'Usuários',
+        'Vis�o geral' => ['dashboard' => 'Dashboard'],
+        'Opera��o' => ['customers' => 'Clientes', 'reservations' => 'Reservas', 'stays' => 'Estadias', 'transactions' => 'Extrato', 'checkout' => 'Registrar checkout',
+            'redeem' => 'Usar cashback', 'credit' => 'Adicionar cashback', 'rewards' => 'Cat�logo de pr�mios', 'vouchers' => 'Vouchers'],
+        'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisas', 'reviews' => 'An�lise de avalia��es', 'draws' => 'Sorteios'],
+        'Relacionamento' => ['notifications' => 'Notifica��es', 'campaigns' => 'Campanhas', 'outbox' => 'Fila de envios'],
+        'Gest�o' => ['reports' => 'Relat�rios', 'integrations' => 'Integra��es PMS', 'channels' => 'Canais de envio', 'users' => 'Usu�rios',
             'audit' => 'Auditoria'],
     ];
     $parent = ['customer' => 'customers','rule' => 'rules','notice' => 'notifications','draw' => 'draws',
         'survey_settings' => 'surveys','whatsapp_connect' => 'channels','credit' => 'transactions',
         'campaign' => 'campaigns','reward' => 'rewards','reward_redeem' => 'rewards','reservation' => 'reservations','review' => 'reviews'];
     $active = $parent[$page] ?? $page;
-    headHtml($groups['Visão geral'][$active] ?? 'Painel');
+    headHtml($groups['Vis�o geral'][$active] ?? 'Painel');
     echo '<body><div class="shell"><aside class="sidebar" id="sidebar">';
     brand($settings['program_name']);
     echo '<nav aria-label="Menu principal">';
+    $groupIcons = ['Vis�o geral'=>'?','Opera��o'=>'','Programa'=>'?','Relacionamento'=>'?','Gest�o'=>'?'];
     foreach ($groups as $label => $items) {
         $links = '';
+        $containsActive = false;
         foreach ($items as $key => $name) {
             $feature = tenantFeatureFor($key);
             if ($feature && !tenantAllows($feature)) continue;
-            if ($user['role'] !== 'admin' && in_array($key, ADMIN_PAGES, true)) {
-                continue;
-            }
-            $links .= '<a' . attrs(['href' => linkTo($key), 'class' => $key === $active ? 'active' : null,
-                'aria-current' => $key === $active ? 'page' : null]) . '><span class="nav-dot"></span>' . e($name) . '</a>';
+            if ($user['role'] !== 'admin' && in_array($key, ADMIN_PAGES, true)) continue;
+            $isActive = $key === $active;
+            $containsActive = $containsActive || $isActive;
+            $links .= '<a' . attrs(['href' => linkTo($key), 'class' => $isActive ? 'active' : null,
+                'aria-current' => $isActive ? 'page' : null, 'title' => $name]) . '><span class="nav-dot"></span><span class="nav-link-text">' . e($name) . '</span></a>';
         }
         if ($links !== '') {
-            echo '<div class="nav-group"><div class="nav-label">' . e($label) . '</div>' . $links . '</div>';
+            echo '<details class="nav-group"' . ($containsActive ? ' open' : '') . '><summary class="nav-label" title="' . e($label) . '"><span class="nav-icon" aria-hidden="true">' . e($groupIcons[$label] ?? '') . '</span><span class="nav-group-title">' . e($label) . '</span><span class="nav-chevron" aria-hidden="true">?</span></summary><div class="nav-links">' . $links . '</div></details>';
         }
     }
-    echo '</nav></aside><div class="workspace"><header class="topbar"><button class="menu-toggle secondary" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>' .
+    echo '</nav></aside><div class="workspace"><header class="topbar"><button class="menu-toggle secondary" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Expandir menu"><span aria-hidden="true">?</span><span class="menu-toggle-label">Menu</span></button>' .
         '<span class="top-context">Painel do hotel</span><div class="user-menu"><a href="' . e(linkTo('account')) . '">' . e($user['name']) .
         '</a><span class="badge">' . ($user['role'] === 'admin' ? 'Administrador' : 'Operador') . '</span>';
     formStart('logout', 'dashboard');
@@ -218,7 +220,7 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
     echo '</div></header><main class="content">';
     flashView($notice);
     renderContent($db, $settings, $user, $page);
-    echo '</main><footer class="footer">Multicash · Programa de cashback</footer></div></div></body></html>';
+    echo '</main><footer class="footer">Multicash � Programa de cashback</footer></div></div></body></html>';
 }
 
 function renderPortal(PDO $db, array $settings, array $customer, ?array $notice): void
@@ -232,15 +234,15 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
     echo '<body class="portal"><main class="portal-card">';
     brand($settings['program_name']);
     flashView($notice);
-    echo '<p class="eyebrow">PORTAL DO CLIENTE</p><h1>Olá, ' . e(explode(' ', $customer['name'])[0]) . '</h1>' .
-        '<div class="balance-card"><span>Saldo disponível</span><strong>' . e(brMoney($balance)) . '</strong>';
+    echo '<p class="eyebrow">PORTAL DO CLIENTE</p><h1>Ol�, ' . e(explode(' ', $customer['name'])[0]) . '</h1>' .
+        '<div class="balance-card"><span>Saldo dispon�vel</span><strong>' . e(brMoney($balance)) . '</strong>';
     if ($lots) {
-        echo '<small>Próximo vencimento em ' . e(localDate($lots[0]['expires_at'], false)) . '</small>';
+        echo '<small>Pr�ximo vencimento em ' . e(localDate($lots[0]['expires_at'], false)) . '</small>';
     }
     echo '</div><h2>Extrato de cashback</h2>';
     $entries = queryRows($db, 'SELECT kind,cents,created_at FROM ledger WHERE customer_id=? ORDER BY id DESC LIMIT 50', [$id]);
     if (!$entries) {
-        echo '<p class="muted">Ainda não há movimentações.</p>';
+        echo '<p class="muted">Ainda n�o h� movimenta��es.</p>';
     } else {
         echo '<div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Valor</th></tr></thead><tbody>';
         foreach ($entries as $entry) {
@@ -262,19 +264,19 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
         hiddenField('stay_id', $stay['id']);
         selectField('score', $settings['survey_question'], ['' => 'Selecione'] + array_combine(range(0, 10), range(0, 10)), '', ['required' => true]);
         area('comment', $settings['survey_comment_label'], '', ['maxlength' => 1000]);
-        button('Enviar avaliação');
+        button('Enviar avalia��o');
         formEnd();
         echo '</section>';
     }
     }
     if (tenantAllows('advanced')) {
-    echo '<h2>Pontos e prêmios</h2><p>Saldo de pontos <strong>' . e(pointBalance($db, $id)) . '</strong></p>';
+    echo '<h2>Pontos e pr�mios</h2><p>Saldo de pontos <strong>' . e(pointBalance($db, $id)) . '</strong></p>';
     foreach (queryRows($db, "SELECT reward_name,code FROM vouchers WHERE customer_id=? AND status='issued' ORDER BY id DESC", [$id]) as $voucher) {
-        echo '<p>' . e($voucher['reward_name']) . ' · <code>' . e($voucher['code']) . '</code></p>';
+        echo '<p>' . e($voucher['reward_name']) . ' � <code>' . e($voucher['code']) . '</code></p>';
     }
     $points = queryRows($db, 'SELECT description,points,created_at FROM point_ledger WHERE customer_id=? ORDER BY id DESC LIMIT 50', [$id]);
     if ($points) {
-        tableOpen(['Data','Descrição','Pontos']);
+        tableOpen(['Data','Descri��o','Pontos']);
         foreach ($points as $p) echo '<tr><td>' . e(localDate($p['created_at'])) . '</td><td>' . e($p['description']) .
             '</td><td>' . e($p['points']) . '</td></tr>';
         tableClose();
@@ -285,7 +287,7 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
 
 function kindLabel(string $kind): string
 {
-    return ['credit' => 'Crédito', 'redeem' => 'Uso', 'expire' => 'Expiração', 'reversal' => 'Estorno'][$kind] ?? $kind;
+    return ['credit' => 'Cr�dito', 'redeem' => 'Uso', 'expire' => 'Expira��o', 'reversal' => 'Estorno'][$kind] ?? $kind;
 }
 
 function categoryOptions(PDO $db, string $empty = 'Todas as categorias'): array
@@ -301,7 +303,7 @@ function customerOptions(PDO $db): array
 {
     $options = ['' => 'Selecione o cliente'];
     foreach (queryRows($db, 'SELECT id,name FROM customers ORDER BY name,id') as $row) {
-        $options[$row['id']] = '#' . $row['id'] . ' · ' . $row['name'];
+        $options[$row['id']] = '#' . $row['id'] . ' � ' . $row['name'];
     }
     return $options;
 }
@@ -312,7 +314,7 @@ function pageId(): ?int
     $resource = PublicIds::resource(is_string($_GET['page'] ?? null) ? $_GET['page'] : '');
     if ($resource === null) {
         http_response_code(404);
-        exit('Registro não encontrado.');
+        exit('Registro n�o encontrado.');
     }
     return publicQueryId($resource, 'id');
 }
@@ -356,3 +358,4 @@ function renderContent(PDO $db, array $settings, array $user, string $page): voi
         default: renderManagement($db, $settings, $user, $page, $id);
     }
 }
+
