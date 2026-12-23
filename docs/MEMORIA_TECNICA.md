@@ -7,6 +7,7 @@
 - O SQLite da plataforma migra para a versão 6, o SQLite operacional para a versão 8 e o MySQL para as versões 4 da plataforma e 2 do esquema compartilhado. Apenas o nome padrão antigo do programa é atualizado.
 - O MCP anuncia `multicash_` e aceita o prefixo anterior em chamadas existentes. IDs internos da API e do MCP continuam estáveis.
 - `MULTICASH_*` tem prioridade sobre `CASHPLUS_*`. O prefixo anterior, as chaves de cifragem, cookies, bloqueios e caminhos antigos permanecem disponíveis para compatibilidade.
+- O [run 51215583139](https://github.com/wfuzatto/multicash/actions/runs/51215583139) concluiu os testes e a publicação FTP com conferência dos arquivos. A página pública de `https://multicash.inf.br/` abriu com a marca atualizada. O painel autenticado em produção não foi alterado durante essa verificação.
 
 ## Campos dos tokens nos cartões
 

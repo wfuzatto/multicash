@@ -6,7 +6,7 @@
 - [x] Usar UUIDs nos links de registros, com validação por hotel e recurso.
 - [x] Preservar relacionamentos internos e integrações existentes.
 - [x] Validar migrações, links, isolamento e compatibilidade em SQLite e MySQL.
-- [ ] Confirmar a publicação na hospedagem.
+- [x] Confirmar a publicação na hospedagem. O [run 51215583139](https://github.com/wfuzatto/multicash/actions/runs/51215583139) concluiu a validação e a publicação FTP. A página pública em HTTPS exibiu a marca Multicash.
 
 ## Estrutura compartilhada do MySQL
 
