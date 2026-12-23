@@ -14,7 +14,7 @@ function renderIntegrationDocs(PDO $platform): void
         '<h1>Documentação da API e MCP</h1><p>Receba dados no ambiente do hotel com um token exclusivo.</p></div>';
     echo '<section class="panel"><h2>Primeiros passos</h2><ol><li>Entre no painel do hotel em Integrações PMS.</li>' .
         '<li>Crie um token com o nome da plataforma e selecione as permissões necessárias.</li>' .
-        '<li>Copie o token exibido uma única vez e guarde-o no gerenciador de segredos da integração.</li></ol>' .
+        '<li>Copie o token e guarde-o no gerenciador de segredos da integração. Para tokens recuperáveis, o administrador pode usar Mostrar token para copiá-lo novamente.</li></ol>' .
         '<p>Envie o cabeçalho <code>Authorization: Bearer SEU_TOKEN</code> por HTTPS. O token identifica o hotel. ' .
         'Não inclua o token em URLs, arquivos versionados ou logs.</p><p><a href="openapi.php">Baixar especificação OpenAPI</a></p></section>';
     echo '<section class="panel"><h2>Endpoints REST</h2><p>Use POST com <code>Content-Type: application/json</code>. ' .
@@ -39,7 +39,9 @@ function renderIntegrationDocs(PDO $platform): void
         '<p>Defina <code>CASHPLUS_TOKEN</code> com o token no ambiente seguro do processo. O exemplo usa sintaxe de shell Unix.</p></section>';
     echo '<section class="panel"><h2>MCP</h2><p>Endpoint HTTP JSON-RPC <code>' . e($base . '/mcp.php') . '</code>. ' .
         'Configure o mesmo cabeçalho Bearer no cliente MCP. A versão suportada é 2025-11-25, com negociação das versões 2025-06-18 e 2025-03-26. ' .
-        'O servidor oferece initialize, tools/list e tools/call em respostas JSON, sem fluxo SSE ou sessão persistente.</p>' .
+        'O servidor oferece initialize, tools/list e tools/call em respostas JSON, sem fluxo SSE ou sessão persistente. ' .
+        'O token determina o hotel. Não envie tenant_id nos argumentos. O esquema anunciado é validado antes da operação. ' .
+        'A consulta de saldo retorna cashback e pontos sem criar lançamentos.</p>' .
         '<p>As ferramentas <code>cashplus_customer</code>, <code>cashplus_reservation</code>, <code>cashplus_checkout</code>, ' .
         '<code>cashplus_review</code>, <code>cashplus_balance</code>, <code>cashplus_redeem</code> e <code>cashplus_validate</code> respeitam as permissões do token. ' .
         'Clientes que exigem OAuth automático precisam de um adaptador compatível com Bearer fixo.</p></section>';

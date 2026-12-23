@@ -2,7 +2,7 @@
 
 ## Configuração
 
-No painel do hotel, abra **Integrações PMS**, crie um token com o nome da plataforma e selecione os escopos necessários. Copie o token na criação e guarde-o no gerenciador de segredos do conector. O banco guarda apenas o hash. Revogue o token quando deixar de ser usado. Cada token pertence a um único hotel.
+No painel do hotel, abra **Integrações PMS**, crie um token com o nome da plataforma e selecione os escopos necessários. Copie o token e guarde-o no gerenciador de segredos do conector. Para tokens recuperáveis, o administrador pode usar **Mostrar token** novamente. O banco guarda o hash e uma cópia cifrada dos tokens novos. Revogue o token quando deixar de ser usado. Cada token pertence a um único hotel.
 
 Use HTTPS e o cabeçalho `Authorization: Bearer SEU_TOKEN`. Nunca envie o token na URL, em logs ou no Git. A chave PMS antiga continua compatível com a API legada. Os novos tokens também funcionam no MCP.
 
@@ -29,7 +29,6 @@ Antes de habilitar o envio, o conector pode executar uma validação estrutural 
 ```
 
 Em caso de `valid: false`, consulte `errors` e corrija os campos. A ferramenta MCP equivalente é `cashplus_validate`.
-
 
 Em reserva e checkout, prefira `customer_id` retornado por `customer`. O objeto `customer` também é aceito quando o token possui `customer:write`. Valores são inteiros em centavos de real. Datas usam `AAAA-MM-DD`. Nenhum consentimento de comunicação é inferido pela integração. A mudança de e-mail ou telefone remove a autorização do canal alterado.
 
@@ -60,6 +59,8 @@ Resposta ilustrativa com regra de 5%
 ## MCP
 
 Após `initialize` e `notifications/initialized`, use `tools/list` para descobrir as ferramentas permitidas pelo token. Para executar uma ferramenta, envie `tools/call` com `name` e `arguments`. Os nomes são `cashplus_customer`, `cashplus_reservation`, `cashplus_checkout`, `cashplus_review`, `cashplus_balance`, `cashplus_redeem` e `cashplus_validate`.
+
+O token seleciona o hotel. Não inclua `tenant_id` nos argumentos. O servidor verifica o esquema publicado antes da operação. `cashplus_balance` retorna cashback e pontos sem gerar lançamentos de expiração.
 
 ```json
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"cashplus_customer","arguments":{"external_id":"desbravador:123","name":"Cliente Exemplo"}}}
