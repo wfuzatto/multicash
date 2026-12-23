@@ -158,6 +158,6 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 
 - [x] Reorganizar o menu lateral em grupos recolhíveis e uma barra compacta expansível, preservando as permissões e rotas atuais.
 - [x] Reunir mostrar/ocultar token em um único controle por cartão, alinhar cópia ao campo e revogação à direita.
-- [x] Executar os testes locais de interface, API e multitenancy. Publicação e testes MySQL remotos aguardam o workflow do repositório.
+- [x] Executar os testes locais e confirmar os testes MySQL, TLS e publicação FTP no [run 51220574538](https://github.com/wfuzatto/multicash/actions/runs/51220574538).
 
 - [x] Validar UUIDs de recursos e clientes antes de renderizar a página, evitando que a saída HTML antecipada impeça o status HTTP 404.
