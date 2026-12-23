@@ -187,3 +187,71 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
     .user-menu .badge { display: none; }
     .chart-row { grid-template-columns: 48px minmax(0,1fr) 85px; gap: 6px; font-size: .72rem; }
 }
+
+/* Single-screen panel navigation and contextual action drawer */
+.workspace .content {
+    transition: opacity .14s ease;
+}
+.shell.is-loading .workspace .content {
+    opacity: .58;
+    pointer-events: none;
+}
+.app-dialog {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(820px, 94vw);
+    max-width: 100vw;
+    height: 100vh;
+    max-height: none;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    color: var(--ink);
+    background: transparent;
+}
+.app-dialog::backdrop {
+    background: rgba(8, 25, 32, .46);
+    backdrop-filter: blur(2px);
+}
+.app-dialog-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    padding: clamp(16px, 3vw, 30px);
+    background: var(--canvas);
+    box-shadow: -14px 0 42px rgba(13, 37, 49, .2);
+    animation: app-drawer-in .2s ease-out;
+}
+.app-dialog-header {
+    position: sticky;
+    top: calc(-1 * clamp(16px, 3vw, 30px));
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: calc(-1 * clamp(16px, 3vw, 30px)) calc(-1 * clamp(16px, 3vw, 30px)) 18px;
+    padding: 14px clamp(16px, 3vw, 30px);
+    background: rgba(255, 255, 255, .96);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+}
+.app-dialog-header h2 { margin: 0; }
+.app-dialog-content { min-width: 0; }
+.app-dialog-content .page-title { margin-bottom: 14px; }
+.app-dialog-content .panel { margin-bottom: 14px; }
+@keyframes app-drawer-in {
+    from { transform: translateX(24px); opacity: .7; }
+    to { transform: translateX(0); opacity: 1; }
+}
+@media (max-width: 800px) {
+    .app-dialog { width: 100vw; }
+    .app-dialog-panel { padding: 16px; }
+    .app-dialog-header { top: -16px; margin: -16px -16px 16px; padding: 12px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .workspace .content, .app-dialog-panel { transition: none; animation: none; }
+}

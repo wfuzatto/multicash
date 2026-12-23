@@ -227,6 +227,12 @@ try {
     [$status] = multiHttp('?page=login', $cookieA, ['action'=>'tenant_login','csrf'=>multiCsrf($html),
         'email'=>'admin-a@example.com','password'=>'senha-segura-123']);
     verifyMulti($status === 303, 'Login para teste de UUID falhou.');
+    [$status,$partial] = multiHttp('?tenant=' . $a['slug'] . '&page=customers', $cookieA, null,
+        ['X-Multicash-Panel: 1','Accept: application/json']);
+    $partialPage = json_decode($partial, true);
+    verifyMulti($status === 200 && is_array($partialPage) && $partialPage['page'] === 'customers' &&
+        str_contains($partialPage['html'] ?? '', 'Pesquisar clientes') && !str_contains($partial, '<!doctype html>'),
+        'Resposta parcial da navegação sem recarga falhou.');
     [$status,$customers,$headers] = multiHttp('?tenant=' . $a['slug'] . '&page=customers', $cookieA);
     verifyMulti($status === 200 && str_contains($customers, '<details class="nav-group"') &&
         str_contains($customers, 'class="nav-label"') && str_contains($customers, 'aria-label="Menu principal"'),
@@ -235,6 +241,11 @@ try {
         'Link de cliente sem UUID. HTTP ' . $status);
     $publicId = $match[1];
     verifyMulti(PublicIds::valid($publicId), 'UUID de cliente inválido.');
+    [$status,$partial] = multiHttp('?tenant=' . $a['slug'] . '&page=customer&id=' . $publicId, $cookieA, null,
+        ['X-Multicash-Panel: 1','Accept: application/json']);
+    $partialDetail = json_decode($partial, true);
+    verifyMulti($status === 200 && is_array($partialDetail) && $partialDetail['page'] === 'customer' &&
+        str_contains($partialDetail['html'] ?? '', 'Ficha do cliente'), 'Ficha lateral de cliente indisponível.');
     [$status,$detail] = multiHttp('?tenant=' . $a['slug'] . '&page=customer&id=' . $publicId, $cookieA);
     verifyMulti($status === 200 && str_contains($detail, 'Ficha do cliente'), 'UUID não abriu a ficha.');
     verifyMulti(str_contains($detail, 'page=credit&amp;customer=' . $publicId), 'Crédito sem UUID de cliente.');

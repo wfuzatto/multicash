@@ -1,6 +1,7 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const box = document.querySelector('[data-meta-connect]');
-    if (!box) return;
+function initializeMetaConnect(root = document) {
+    const box = root.querySelector('[data-meta-connect]');
+    if (!box || box.dataset.metaInitialized === '1') return;
+    box.dataset.metaInitialized = '1';
     const form = box.closest('form');
     const button = box.querySelector('[data-meta-login]');
     const status = box.querySelector('[data-meta-status]');
@@ -44,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
         status.textContent = '';
     };
     button.disabled = true;
-    status.textContent = 'Carregando a conexão da Meta…';
+    status.textContent = 'Carregando a conexão da Meta.';
     const sdk = document.createElement('script');
     sdk.src = 'https://connect.facebook.net/en_US/sdk.js';
     sdk.async = true;
@@ -66,4 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
             finish();
         }, {config_id: box.dataset.configId, response_type: 'code', override_default_response_type: true, extras: {setup: {}}});
     });
-});
+}
+
+window.initializeMetaConnect = initializeMetaConnect;
+document.addEventListener('DOMContentLoaded', () => initializeMetaConnect(document));
+document.addEventListener('multicash:content-ready', (event) => initializeMetaConnect(event.detail?.root || document));

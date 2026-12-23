@@ -190,7 +190,34 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
         'survey_settings' => 'surveys','whatsapp_connect' => 'channels','credit' => 'transactions',
         'campaign' => 'campaigns','reward' => 'rewards','reward_redeem' => 'rewards','reservation' => 'reservations','review' => 'reviews'];
     $active = $parent[$page] ?? $page;
-    headHtml($groups['Visão geral'][$active] ?? 'Painel');
+    $screenTitle = 'Painel';
+    foreach ($groups as $items) {
+        if (isset($items[$active])) {
+            $screenTitle = $items[$active];
+            break;
+        }
+    }
+    if (in_array($page, ['customer','rule','notice','draw','campaign','reservation','review','reward'], true)) {
+        $screenTitle = match ($page) {
+            'customer' => 'Cliente', 'rule' => 'Regra de cashback', 'notice' => 'Mensagem',
+            'draw' => 'Sorteio', 'campaign' => 'Campanha', 'reservation' => 'Reserva',
+            'review' => 'Avaliação', 'reward' => 'Prêmio', default => $screenTitle,
+        };
+    }
+    $panelRequest = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' &&
+        ($_SERVER['HTTP_X_MULTICASH_PANEL'] ?? '') === '1';
+    if ($panelRequest) {
+        ob_start();
+        flashView($notice);
+        renderContent($db, $settings, $user, $page);
+        $html = (string) ob_get_clean();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode(['html'=>$html,'page'=>$page,'title'=>$screenTitle . ' · Multicash'],
+            JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+        return;
+    }
+    headHtml($screenTitle);
     echo '<body><div class="shell"><aside class="sidebar" id="sidebar">';
     brand($settings['program_name']);
     echo '<nav aria-label="Menu principal">';
