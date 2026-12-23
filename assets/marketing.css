@@ -18,8 +18,7 @@
 .m-nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .m-brand { display: inline-flex; align-items: center; gap: 11px; color: white; text-decoration: none; }
 .m-brand:hover, .m-nav-links a:hover { color: var(--m-mint); }
-.m-brand strong { font-size: 1.45rem; letter-spacing: -.065em; }
-.m-mark { display: block; width: 42px; height: 42px; border-radius: 13px; object-fit: contain; flex: none; }
+.m-logo { display: block; width: 190px; height: auto; flex: none; }
 .m-nav-links { display: flex; align-items: center; gap: clamp(16px, 3vw, 38px); }
 .m-nav-links a, .m-footer a { color: #c8dcdd; font-size: .92rem; text-decoration: none; font-weight: 600; }
 .m-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid transparent; border-radius: 11px; padding: 13px 20px; font-weight: 750; line-height: 1.25; text-decoration: none; }
@@ -156,6 +155,7 @@
     .m-footer-inner a { margin-left: 0; }
 }
 @media (max-width: 460px) {
+    .m-logo { width: 150px; }
     .m-features { grid-template-columns: 1fr; }
     .m-actions .m-button { width: 100%; }
     .m-preview-body { padding: 12px; }

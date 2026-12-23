@@ -40,7 +40,7 @@ function publicHeader(bool $loggedIn = false, ?string $slug = null, bool $pendin
 {
     $access = $pending ? '?page=account_status' : ($loggedIn ? '?page=dashboard' : '?page=login');
     echo '<header class="m-header"><div class="m-container m-nav"><a class="m-brand" href="?page=home" aria-label="Multicash, página inicial">' .
-        '<img class="m-mark" src="' . e(publicAssetUrl('multicash.svg')) . '" alt=""><strong>Multicash</strong></a>' .
+        '<img class="m-logo" src="' . e(publicAssetUrl('multicash-logo-reverse.svg')) . '" alt="Multicash"></a>' .
         '<nav class="m-nav-links" aria-label="Navegação pública"><a href="?page=home#recursos">Recursos</a>' .
         '<a href="?page=home#como-funciona">Como funciona</a><a href="?page=home#planos">Planos</a><a href="?page=home#contato">Contato</a></nav>' .
         '<a class="m-button m-button-nav" href="' . e($access) . '">' .

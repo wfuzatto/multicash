@@ -77,6 +77,7 @@ try {
     checkHttp($ready, 'Servidor HTTP não iniciou.');
     [$status,$html] = requestTest('/');
     checkHttp($status === 200 && str_contains($html, 'Transforme cada estadia') && str_contains($html, '?page=login') &&
+        str_contains($html, 'class="m-logo"') && str_contains($html, 'multicash-logo-reverse.svg') &&
         str_contains($html, 'Solicitar demonstração'), 'Apresentação comercial ausente.');
     $csrf = csrfFrom($html);
     [$status] = requestTest('/assets/marketing.css');
@@ -86,6 +87,9 @@ try {
     [$status,$logo] = requestTest('/assets/multicash-logo.svg');
     checkHttp($status === 200 && str_contains($logo, 'Multicash') && str_contains($logo, '#087D72'),
         'Logotipo horizontal indisponível.');
+    [$status,$logoReverse] = requestTest('/assets/multicash-logo-reverse.svg');
+    checkHttp($status === 200 && str_contains($logoReverse, '#fff') && str_contains($logoReverse, 'Multicash'),
+        'Logotipo horizontal para cabeçalho escuro indisponível.');
     [$status] = requestTest('?page=dashboard');
     checkHttp($status === 303, 'Painel público não redirecionou para login.');
     [$status] = requestTest('/', ['action' => 'demo_request','csrf' => 'inválido']);
