@@ -135,7 +135,7 @@ function headHtml(string $title): void
 
 function brand(string $name): void
 {
-    echo '<div class="brand"><img class="brand-mark" src="' . e(publicAssetUrl('multicash.svg')) . '" alt=""><span><strong>Multicash</strong><small>' . e($name) . '</small></span></div>';
+    echo '<div class="brand"><img class="brand-mark" src="' . e(publicAssetUrl('multicash-symbol-reverse.svg')) . '" alt=""><span><strong>Multicash</strong><small>' . e($name) . '</small></span></div>';
 }
 
 function renderAuth(array $settings, ?array $notice, bool $setup, bool $local, ?string $message = null, bool $needsToken = false): void

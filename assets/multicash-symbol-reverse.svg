@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Símbolo Multicash</title>
+  <path d="M44.5 10.5a24 24 0 1 0 7.6 28.1" fill="none" stroke="#71E0C9" stroke-width="5.2" stroke-linecap="round"/>
+  <path d="M49 36V19m-7 7 7-10 7 10" fill="none" stroke="#71E0C9" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="49" cy="8" r="3.3" fill="#fff"/>
+  <path d="m11.5 31 19.8-14.5L48 31" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 30.5v18c0 1.8 1.4 3.2 3.2 3.2h21.2c1.8 0 3.2-1.4 3.2-3.2v-18" fill="#fff"/>
+  <path d="M27.8 51.7V40.4a3.9 3.9 0 0 1 7.8 0v11.3" fill="#087D72"/>
+  <rect x="22.5" y="34.3" width="4.1" height="5" rx="1" fill="#087D72"/>
+  <rect x="35.8" y="34.3" width="4.1" height="5" rx="1" fill="#087D72"/>
+</svg>

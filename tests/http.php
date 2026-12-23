@@ -90,6 +90,9 @@ try {
     [$status,$logoReverse] = requestTest('/assets/multicash-logo-reverse.svg');
     checkHttp($status === 200 && str_contains($logoReverse, '#fff') && str_contains($logoReverse, 'Multicash'),
         'Logotipo horizontal para cabeçalho escuro indisponível.');
+    [$status,$symbolReverse] = requestTest('/assets/multicash-symbol-reverse.svg');
+    checkHttp($status === 200 && str_contains($symbolReverse, '<path') && !str_contains($symbolReverse, '<rect width="64"'),
+        'Símbolo isolado para painel indisponível.');
     [$status] = requestTest('?page=dashboard');
     checkHttp($status === 303, 'Painel público não redirecionou para login.');
     [$status] = requestTest('/', ['action' => 'demo_request','csrf' => 'inválido']);
