@@ -8,6 +8,7 @@
 - [x] Excluir as 46 tabelas arquivadas após autorização e verificação do backup cifrado.
 - [x] Revalidar o MCP com tabelas compartilhadas, tokens legados, escopos, isolamento e checkout idempotente.
 - [x] Validar argumentos MCP e manter a consulta de saldo sem gravações.
+- [x] Publicar a revisão do MCP e conferir a publicação no [run 51206039729](https://github.com/wfuzatto/multicash/actions/runs/51206039729).
 
 ## Recuperação de tokens de integração
 

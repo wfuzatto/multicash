@@ -10,6 +10,7 @@
 - A validação local executou 27 testes de domínio, 82 verificações HTTP, 102 verificações multitenant e 36 verificações MySQL. Os testes de migração e TLS com impressão digital também passaram.
 - O [run 51168566186](https://github.com/wfuzatto/multicash/actions/runs/51168566186) concluiu a publicação FTP. A página inicial e o dashboard do Hotel Fazenda Vista Alegre abriram por HTTPS com dados existentes. Após autorização, o painel verificou o backup cifrado e removeu as 46 tabelas arquivadas.
 - O MCP continua usando os tokens da plataforma para selecionar o hotel. Testes HTTP com dois hotéis em MySQL validam IDs externos coincidentes, bloqueio de acesso cruzado, escopos, revogação e checkout idempotente. Os argumentos MCP são verificados pelo esquema publicado e a consulta de saldo ignora créditos vencidos sem gravar lançamentos. REST usa a mesma consulta de saldo.
+- O [run 51206039729](https://github.com/wfuzatto/multicash/actions/runs/51206039729) concluiu os testes, incluindo MySQL com TLS, e a publicação por FTP com verificação dos arquivos.
 - O SQLite legado mantém arquivos separados por hotel.
 
 ## Página única de acesso e cadastro
