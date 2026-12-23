@@ -129,13 +129,13 @@ function flashView(?array $notice): void
 function headHtml(string $title): void
 {
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
-        '<title>' . e($title) . ' · Multicash</title><link rel="icon" type="image/svg+xml" href="assets/multicash.svg"><link rel="stylesheet" href="assets/app.css">' .
+        '<title>' . e($title) . ' · Multicash</title><link rel="icon" type="image/svg+xml" href="' . e(publicAssetUrl('multicash.svg')) . '"><link rel="stylesheet" href="assets/app.css">' .
         '<script src="assets/app.js" defer></script></head>';
 }
 
 function brand(string $name): void
 {
-    echo '<div class="brand"><span class="brand-mark" aria-hidden="true">M+</span><span><strong>Multicash</strong><small>' . e($name) . '</small></span></div>';
+    echo '<div class="brand"><img class="brand-mark" src="' . e(publicAssetUrl('multicash.svg')) . '" alt=""><span><strong>Multicash</strong><small>' . e($name) . '</small></span></div>';
 }
 
 function renderAuth(array $settings, ?array $notice, bool $setup, bool $local, ?string $message = null, bool $needsToken = false): void

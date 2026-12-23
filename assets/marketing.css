@@ -19,8 +19,7 @@
 .m-brand { display: inline-flex; align-items: center; gap: 11px; color: white; text-decoration: none; }
 .m-brand:hover, .m-nav-links a:hover { color: var(--m-mint); }
 .m-brand strong { font-size: 1.45rem; letter-spacing: -.065em; }
-.m-mark { display: grid; place-items: center; position: relative; width: 42px; height: 42px; border-radius: 13px; background: #22af95; color: #082b32; font-weight: 900; font-size: 1.55rem; line-height: 1; padding-right: 8px; }
-.m-mark span { position: absolute; font-size: .87rem; top: 8px; right: 6px; }
+.m-mark { display: block; width: 42px; height: 42px; border-radius: 13px; object-fit: contain; flex: none; }
 .m-nav-links { display: flex; align-items: center; gap: clamp(16px, 3vw, 38px); }
 .m-nav-links a, .m-footer a { color: #c8dcdd; font-size: .92rem; text-decoration: none; font-weight: 600; }
 .m-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid transparent; border-radius: 11px; padding: 13px 20px; font-weight: 750; line-height: 1.25; text-decoration: none; }

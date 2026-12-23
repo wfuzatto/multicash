@@ -11,7 +11,7 @@ if (in_array($path, ['/api.php','/mcp.php','/openapi.php'], true)) {
     require __DIR__ . $path;
     return;
 }
-if (in_array($path, ['/assets/app.css','/assets/marketing.css','/assets/multicash.svg','/assets/cashplus.svg','/assets/app.js','/assets/hotel-search.js','/assets/public-auth.js','/assets/meta-connect.js'], true)) {
+if (in_array($path, ['/assets/app.css','/assets/marketing.css','/assets/multicash.svg','/assets/multicash-logo.svg','/assets/cashplus.svg','/assets/app.js','/assets/hotel-search.js','/assets/public-auth.js','/assets/meta-connect.js'], true)) {
     return false;
 }
 if (!in_array($path, ['/', '/index.php'], true)) {

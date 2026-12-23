@@ -83,6 +83,9 @@ try {
     checkHttp($status === 200, 'Estilos comerciais indisponíveis.');
     [$status] = requestTest('/assets/multicash.svg');
     checkHttp($status === 200, 'Ícone comercial indisponível.');
+    [$status,$logo] = requestTest('/assets/multicash-logo.svg');
+    checkHttp($status === 200 && str_contains($logo, 'Multicash') && str_contains($logo, '#087D72'),
+        'Logotipo horizontal indisponível.');
     [$status] = requestTest('?page=dashboard');
     checkHttp($status === 303, 'Painel público não redirecionou para login.');
     [$status] = requestTest('/', ['action' => 'demo_request','csrf' => 'inválido']);
