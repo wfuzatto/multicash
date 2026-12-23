@@ -108,13 +108,20 @@ REGEX;
 function mysqlInstallSharedSchema(CashplusMysql $db): void
 {
     $ready = "SELECT version FROM cp_schema_versions WHERE scope='shared_schema'";
-    if ((int) ($db->nativeQuery($ready)->fetchColumn() ?: 0) === 1) return;
+    if ((int) ($db->nativeQuery($ready)->fetchColumn() ?: 0) === 2) return;
     $lock = "CONCAT('cashplus:shared:',LEFT(SHA2(DATABASE(),256),40))";
     if ((int) $db->nativeQuery("SELECT GET_LOCK($lock,15)")->fetchColumn() !== 1) {
         throw new RuntimeException('Estrutura compartilhada ocupada.');
     }
     try {
-        if ((int) ($db->nativeQuery($ready)->fetchColumn() ?: 0) === 1) return;
+        $version = (int) ($db->nativeQuery($ready)->fetchColumn() ?: 0);
+        if ($version === 2) return;
+        if ($version === 1) {
+            $db->nativeExec("ALTER TABLE cp_s_settings ALTER COLUMN program_name SET DEFAULT 'Multicash Hotel'");
+            $db->nativeExec("UPDATE cp_s_settings SET program_name='Multicash Hotel' WHERE program_name='Cashplus Hotel'");
+            $db->nativeExec("UPDATE cp_schema_versions SET version=2 WHERE scope='shared_schema'");
+            return;
+        }
         $schema = (require __DIR__ . '/mysql-schema.php')['tenant'];
         foreach ($schema['tables'] as $name => $table) {
             $indexed = [];
@@ -166,8 +173,8 @@ function mysqlInstallSharedSchema(CashplusMysql $db): void
                 ' FOREIGN KEY (tenant_id,' . mysqlIdentifier($fk['column']) . ') REFERENCES ' .
                 mysqlIdentifier('cp_s_' . $fk['table']) . ' (tenant_id,' . mysqlIdentifier($fk['target']) . ')');
         }
-        $db->nativeExec("INSERT INTO cp_schema_versions(scope,version) VALUES ('shared_schema',1)
-            ON DUPLICATE KEY UPDATE version=1");
+        $db->nativeExec("INSERT INTO cp_schema_versions(scope,version) VALUES ('shared_schema',2)
+            ON DUPLICATE KEY UPDATE version=2");
     } finally {
         $db->nativeQuery("SELECT RELEASE_LOCK($lock)");
     }
@@ -283,6 +290,7 @@ function mysqlEnsureSharedTenants(CashplusMysql $platform): void
                         ON p.tenant_id=c.tenant_id AND p.$key=c.$col WHERE c.$col IS NOT NULL AND p.$key IS NULL")->fetchColumn();
                     if ((int) $n) throw new RuntimeException('Referência inválida na migração de ' . $table . '.');
                 }
+                $platform->nativeExec("UPDATE cp_s_settings SET program_name='Multicash Hotel' WHERE program_name='Cashplus Hotel'");
                 $platform->nativeExec("INSERT INTO cp_schema_versions(scope,version) VALUES ('shared_data',1)
                     ON DUPLICATE KEY UPDATE version=1");
                 $platform->commit();
@@ -296,7 +304,7 @@ function mysqlEnsureSharedTenants(CashplusMysql $platform): void
                             $platform->nativeExec('RENAME TABLE ' . implode(', ', $reverse));
                         }
                     } catch (Throwable $restore) {
-                        error_log('Cashplus: estado da migração requer verificação antes de renomear arquivos.');
+                        error_log('Multicash: estado da migração requer verificação antes de renomear arquivos.');
                     }
                 }
                 throw $e;

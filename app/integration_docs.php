@@ -28,24 +28,24 @@ function renderIntegrationDocs(PDO $platform): void
         '<p>Respostas usam JSON. 401 indica token inválido, 403 indica permissão ou plano insuficiente, 422 indica dados inválidos ou conflito. ' .
         'Em falhas transitórias, repita a mesma referência com os mesmos dados.</p></section>';
     echo '<section class="panel"><h2>Validar antes de enviar</h2><p>Use <code>POST /api.php/validate</code> ou a ferramenta ' .
-        '<code>cashplus_validate</code> com as permissões <code>integration:validate</code> e da operação. ' .
+        '<code>multicash_validate</code> com as permissões <code>integration:validate</code> e da operação. ' .
         'A validação verifica a estrutura do JSON sem gravar dados. Regras de negócio, saldos e registros existentes ' .
         'são verificados na operação real.</p><p>Uma resposta com <code>valid: false</code> traz a lista de erros. ' .
         'O retorno <code>valid: true</code> confirma apenas a estrutura.</p></section>';
     echo '<section class="panel"><h2>Exemplo com curl</h2><pre><code>' . e('curl --request POST "' . $base . '/api.php/customer" \\' . "\n" .
-        '  --header "Authorization: Bearer $CASHPLUS_TOKEN" \\' . "\n" .
+        '  --header "Authorization: Bearer $MULTICASH_TOKEN" \\' . "\n" .
         '  --header "Content-Type: application/json" \\' . "\n" .
         '  --data \'{"external_id":"desbravador:123","name":"Cliente Exemplo"}\'') . '</code></pre>' .
-        '<p>Defina <code>CASHPLUS_TOKEN</code> com o token no ambiente seguro do processo. O exemplo usa sintaxe de shell Unix.</p></section>';
+        '<p>Defina <code>MULTICASH_TOKEN</code> com o token no ambiente seguro do processo. O exemplo usa sintaxe de shell Unix.</p></section>';
     echo '<section class="panel"><h2>MCP</h2><p>Endpoint HTTP JSON-RPC <code>' . e($base . '/mcp.php') . '</code>. ' .
         'Configure o mesmo cabeçalho Bearer no cliente MCP. A versão suportada é 2025-11-25, com negociação das versões 2025-06-18 e 2025-03-26. ' .
         'O servidor oferece initialize, tools/list e tools/call em respostas JSON, sem fluxo SSE ou sessão persistente. ' .
         'O token determina o hotel. Não envie tenant_id nos argumentos. O esquema anunciado é validado antes da operação. ' .
         'A consulta de saldo retorna cashback e pontos sem criar lançamentos.</p>' .
-        '<p>As ferramentas <code>cashplus_customer</code>, <code>cashplus_reservation</code>, <code>cashplus_checkout</code>, ' .
-        '<code>cashplus_review</code>, <code>cashplus_balance</code>, <code>cashplus_redeem</code> e <code>cashplus_validate</code> respeitam as permissões do token. ' .
+        '<p>As ferramentas <code>multicash_customer</code>, <code>multicash_reservation</code>, <code>multicash_checkout</code>, ' .
+        '<code>multicash_review</code>, <code>multicash_balance</code>, <code>multicash_redeem</code> e <code>multicash_validate</code> respeitam as permissões do token. ' .
         'Clientes que exigem OAuth automático precisam de um adaptador compatível com Bearer fixo.</p></section>';
-    $handoff = "Integre o Desbravador ao Cashplus por HTTPS.\n" .
+    $handoff = "Integre o Desbravador ao Multicash por HTTPS.\n" .
         "Documentação: $base/?page=integration_docs\nREST: $base/api.php/customer e $base/api.php/checkout\n" .
         "MCP opcional: $base/mcp.php\nAutenticação: Authorization: Bearer <TOKEN_DO_HOTEL> (guardar como segredo).\n" .
         "0. Em homologação, use validate com action e payload para conferir a estrutura sem gravar dados. Solicite a permissão integration:validate e a da operação.\n" .

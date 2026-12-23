@@ -5,14 +5,14 @@ require_once dirname(__DIR__) . '/app/tenancy.php';
 require_once dirname(__DIR__) . '/app/mysql-archive.php';
 
 if ($argc < 3 || !in_array($argv[1], ['--verify','--restore'], true) ||
-    !preg_match('/^cashplus-archive-[a-f0-9]{40}\.cpa$/D', $argv[2]) ||
+    !preg_match('/^(?:multicash|cashplus)-archive-[a-f0-9]{40}\.cpa$/D', $argv[2]) ||
     ($argv[1] === '--restore' && ($argv[3] ?? '') !== '--confirm')) {
     fwrite(STDERR, "Uso: php bin/mysql-archive.php --verify arquivo.cpa\n" .
         "     php bin/mysql-archive.php --restore arquivo.cpa --confirm\n");
     exit(1);
 }
 try {
-    $directory = getenv('CASHPLUS_ARCHIVE_DIR') ?: dirname(__DIR__) . '/storage';
+    $directory = multicashEnv('ARCHIVE_DIR') ?: dirname(__DIR__) . '/storage';
     $path = rtrim($directory, '/\\') . '/' . $argv[2];
     $key = mysqlArchiveKey();
     $tables = mysqlArchiveRead($path, $key);

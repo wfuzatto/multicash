@@ -9,10 +9,10 @@ if (getenv('CASHPLUS_TEST_MYSQL') !== '1' || !in_array($config['host'] ?? '', ['
 }
 try {
     $wrong = $config; $wrong['pin'] = str_repeat($config['pin'][0] === '0' ? '1' : '0', 64);
-    try { new CashplusMysql('platform', $wrong); throw new LogicException('Aceitou certificado incorreto.'); }
+    try { new MulticashMysql('platform', $wrong); throw new LogicException('Aceitou certificado incorreto.'); }
     catch (LogicException $e) { throw $e; }
     catch (RuntimeException $e) {}
-    $db = new CashplusMysql('platform', $config);
+    $db = new MulticashMysql('platform', $config);
     $q = $db->prepare('SELECT ? AS value, ? AS empty_value, ? AS null_value');
     $q->execute(["ação ' ? \\ teste", '', null]);
     $row = $q->fetch();

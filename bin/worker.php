@@ -5,8 +5,9 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-if (is_file(getenv('CASHPLUS_MAINTENANCE_PATH') ?: dirname(__DIR__) . '/storage/maintenance.flag')) {
-    fwrite(STDERR, "Cashplus em manutenção.\n");
+require_once dirname(__DIR__) . '/app/environment.php';
+if (is_file(multicashEnv('MAINTENANCE_PATH') ?: dirname(__DIR__) . '/storage/maintenance.flag')) {
+    fwrite(STDERR, "Multicash em manutenção.\n");
     exit(1);
 }
 require_once dirname(__DIR__) . '/app/worker.php';
@@ -31,7 +32,7 @@ try {
             $db = null;
         } catch (Throwable $e) {
             $results[$tenant['slug']] = ['error' => 'Falha ao processar a fila.'];
-            error_log('Cashplus worker: ' . $tenant['slug'] . ' ' . get_class($e));
+            error_log('Multicash worker: ' . $tenant['slug'] . ' ' . get_class($e));
             $failed = true;
         } finally {
             TenantContext::set(null);

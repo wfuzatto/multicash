@@ -81,7 +81,7 @@ try {
     $csrf = csrfFrom($html);
     [$status] = requestTest('/assets/marketing.css');
     checkHttp($status === 200, 'Estilos comerciais indisponíveis.');
-    [$status] = requestTest('/assets/cashplus.svg');
+    [$status] = requestTest('/assets/multicash.svg');
     checkHttp($status === 200, 'Ícone comercial indisponível.');
     [$status] = requestTest('?page=dashboard');
     checkHttp($status === 303, 'Painel público não redirecionou para login.');
@@ -133,7 +133,7 @@ try {
         'categories','notifications','channels','outbox','surveys','draws','draw','campaigns','campaign',
         'rewards','reward','reward_redeem','vouchers','reports','integrations','users','account','audit','survey_settings','credit','whatsapp_connect'] as $page) {
         [$status,$html] = requestTest('?page=' . $page);
-        checkHttp($status === 200 && str_contains($html, '</html>') && !str_contains($html, 'Não foi possível abrir o Cashplus'),
+        checkHttp($status === 200 && str_contains($html, '</html>') && !str_contains($html, 'Não foi possível abrir o Multicash'),
             'Falha na página ' . $page);
     }
     [$status,$html] = requestTest('?page=notice&event=credit&channel=email');
@@ -237,7 +237,7 @@ try {
     if (is_file($log)) {
         $lines = file($log, FILE_IGNORE_NEW_LINES);
         foreach ($lines as $line) {
-            if (str_contains($line, 'Cashplus')) fwrite(STDERR, $line . PHP_EOL);
+            if (str_contains($line, 'Multicash')) fwrite(STDERR, $line . PHP_EOL);
         }
     }
     $checks = -1;

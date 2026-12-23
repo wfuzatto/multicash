@@ -13,7 +13,7 @@ mkdir($dir . '/sessions', 0700);
 putenv('CASHPLUS_DB_PATH=' . $dir . '/legacy.sqlite');
 putenv('CASHPLUS_PLATFORM_DB_PATH=' . $dir . '/platform.sqlite');
 putenv('CASHPLUS_SESSION_PATH=' . $dir . '/sessions');
-putenv('CASHPLUS_PUBLIC_URL=http://localhost/cashplus/');
+putenv('CASHPLUS_PUBLIC_URL=http://localhost/multicash/');
 $checks = 0;
 $server = null;
 
@@ -221,6 +221,43 @@ try {
     [$status] = multiHttp('?page=login', $cookieB, ['action'=>'tenant_login','csrf'=>multiCsrf($html),
         'email'=>'admin-b@example.com','password'=>'senha-segura-123']);
     verifyMulti($status === 303, 'Login do administrador B falhou.');
+    $cookieA = '';
+    [$status,$html] = multiHttp('?page=login', $cookieA);
+    [$status] = multiHttp('?page=login', $cookieA, ['action'=>'tenant_login','csrf'=>multiCsrf($html),
+        'email'=>'admin-a@example.com','password'=>'senha-segura-123']);
+    verifyMulti($status === 303, 'Login para teste de UUID falhou.');
+    [$status,$customers,$headers] = multiHttp('?tenant=' . $a['slug'] . '&page=customers', $cookieA);
+    verifyMulti($status === 200 && preg_match('~page=customer&amp;id=([0-9a-f-]{36})~', $customers, $match) === 1,
+        'Link de cliente sem UUID. HTTP ' . $status);
+    $publicId = $match[1];
+    verifyMulti(PublicIds::valid($publicId), 'UUID de cliente inválido.');
+    [$status,$detail] = multiHttp('?tenant=' . $a['slug'] . '&page=customer&id=' . $publicId, $cookieA);
+    verifyMulti($status === 200 && str_contains($detail, 'Ficha do cliente'), 'UUID não abriu a ficha.');
+    verifyMulti(str_contains($detail, 'page=credit&amp;customer=' . $publicId), 'Crédito sem UUID de cliente.');
+    [$status,$credit] = multiHttp('?tenant=' . $a['slug'] . '&page=credit&customer=' . $publicId, $cookieA);
+    verifyMulti($status === 200 && str_contains($credit, 'Cliente A'), 'Crédito não selecionou o cliente.');
+    [$status] = multiHttp('?tenant=' . $a['slug'] . '&page=credit&customer=' . $customerA, $cookieA);
+    verifyMulti($status === 404, 'Crédito aceitou ID numérico.');
+    [$status,$checkout] = multiHttp('?tenant=' . $a['slug'] . '&page=checkout&customer=' . $publicId, $cookieA);
+    verifyMulti($status === 200 && str_contains($checkout, 'value="' . $customerA . '" selected'),
+        'Checkout não selecionou o cliente pelo UUID.');
+    [$status,$again] = multiHttp('?tenant=' . $a['slug'] . '&page=customers', $cookieA);
+    verifyMulti($status === 200 && str_contains($again, 'id=' . $publicId), 'UUID mudou entre requisições.');
+    [$status] = multiHttp('?tenant=' . $a['slug'] . '&page=customer&id=' . $customerA, $cookieA);
+    verifyMulti($status === 404, 'ID numérico público foi aceito.');
+    [$status] = multiHttp('?tenant=' . $b['slug'] . '&page=customer&id=' . $publicId, $cookieB);
+    verifyMulti($status === 404, 'UUID de outro hotel foi aceito.');
+    [$status] = multiHttp('?tenant=' . $b['slug'] . '&page=customer&id=not-a-uuid', $cookieB);
+    verifyMulti($status === 404, 'UUID inválido foi aceito.');
+    PublicIds::useDatabase($platform);
+    TenantContext::set($a);
+    verifyMulti(PublicIds::resolve('customer', $publicId) !== null && PublicIds::resolve('rule', $publicId) === null,
+        'UUID aceito para outro recurso.');
+    verifyMulti(PublicIds::forRecord('customer', $customerA) !== '', 'Mapeamento indisponível.');
+    TenantContext::set($b);
+    verifyMulti(PublicIds::resolve('customer', $publicId) === null &&
+        PublicIds::forRecord('customer', $customerB) !== $publicId, 'Mapeamento não isolado por hotel.');
+    TenantContext::set(null);
     [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
     verifyMulti($status === 200 && str_contains($html, 'Tokens de integração') && str_contains($html, '?page=integration_docs'), 'Painel de tokens ausente.');
     [$status] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB, ['action'=>'integration_token_create',
@@ -305,13 +342,17 @@ try {
     verifyMulti($status === 200 && json_decode($body, true)['result']['protocolVersion'] === '2025-11-25', 'Inicialização MCP falhou.');
     [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/list'));
     $tools = array_column(json_decode($body, true)['result']['tools'] ?? [], 'name');
-    verifyMulti($status === 200 && $tools === ['cashplus_customer','cashplus_checkout','cashplus_validate'], 'MCP expôs ferramentas sem permissão.');
+    verifyMulti($status === 200 && $tools === ['multicash_customer','multicash_checkout','multicash_validate'], 'MCP expôs ferramentas sem permissão.');
+    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call',
+        ['name'=>'multicash_validate','arguments'=>['action'=>'customer','payload'=>$client]]));
+    verifyMulti($status === 200 && json_decode($body, true)['result']['structuredContent']['valid'], 'Validação MCP falhou.');
     [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call',
         ['name'=>'cashplus_validate','arguments'=>['action'=>'customer','payload'=>$client]]));
-    verifyMulti($status === 200 && json_decode($body, true)['result']['structuredContent']['valid'], 'Validação MCP falhou.');
-    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call', ['name'=>'cashplus_customer','arguments'=>$client]));
+    verifyMulti($status === 200 && json_decode($body, true)['result']['structuredContent']['valid'],
+        'Ferramenta MCP anterior deixou de funcionar.');
+    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call', ['name'=>'multicash_customer','arguments'=>$client]));
     verifyMulti($status === 200 && json_decode($body, true)['result']['structuredContent']['customer_id'] === $clientId, 'MCP não reutilizou cliente.');
-    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call', ['name'=>'cashplus_balance','arguments'=>['customer_id'=>$clientId]]));
+    [$status,$body] = multiHttp('mcp.php', $guest, null, $auth, $rpc('tools/call', ['name'=>'multicash_balance','arguments'=>['customer_id'=>$clientId]]));
     verifyMulti($status === 200 && !empty(json_decode($body, true)['result']['isError']), 'MCP ignorou escopo.');
     [$status] = multiHttp('mcp.php', $guest, null, [...$auth,'Origin: https://evil.example'], $rpc('tools/list'));
     verifyMulti($status === 403, 'MCP aceitou origem inválida.');

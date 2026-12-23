@@ -7,7 +7,7 @@ if (!in_array('--apply', $argv, true)) {
     exit(1);
 }
 try {
-    $counts = migrateCashplusToMysql(in_array('--activate', $argv, true));
+    $counts = migrateMulticashToMysql(in_array('--activate', $argv, true));
     echo json_encode(['status'=>'copied','counts'=>$counts], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . PHP_EOL;
 } catch (Throwable $e) {
     // Do not print connection strings or credentials.

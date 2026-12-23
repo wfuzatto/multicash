@@ -14,8 +14,20 @@ try {
 } finally {
     $sha.Dispose()
 }
-$taskName = "Cashplus Worker $suffix"
+$taskName = "Multicash Worker $suffix"
 $existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+$legacyName = "Cashplus Worker $suffix"
+$legacy = Get-ScheduledTask -TaskName $legacyName -ErrorAction SilentlyContinue
+if ($legacy -and ($legacy.Actions.Count -ne 1 -or $legacy.Actions[0].WorkingDirectory -ne $project)) {
+    throw 'A tarefa antiga não pertence a esta instalação.'
+}
+if ($legacy -and $existing) {
+    throw 'Há duas tarefas para esta instalação. Verifique o Agendador de Tarefas antes de continuar.'
+}
+if ($legacy) {
+    $taskName = $legacyName
+    $existing = $legacy
+}
 if ($existing -and ($existing.Actions.Count -ne 1 -or $existing.Actions[0].WorkingDirectory -ne $project)) {
     throw 'A tarefa existente não pertence a esta instalação.'
 }

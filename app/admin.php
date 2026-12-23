@@ -6,7 +6,7 @@ require_once __DIR__ . '/engagement.php';
 
 function setupTokenHash(): string
 {
-    $hash = getenv('CASHPLUS_SETUP_TOKEN_HASH') ?: @file_get_contents(dirname(__DIR__) . '/storage/setup-token.sha256');
+    $hash = multicashEnv('SETUP_TOKEN_HASH') ?: @file_get_contents(dirname(__DIR__) . '/storage/setup-token.sha256');
     return is_string($hash) && preg_match('/^[a-f0-9]{64}$/D', trim($hash)) ? trim($hash) : '';
 }
 

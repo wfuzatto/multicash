@@ -11,7 +11,7 @@ try {
     $config = json_decode(stream_get_contents(STDIN), true, 16, JSON_THROW_ON_ERROR);
     if (!is_array($config)) throw new RuntimeException();
     $config['enabled'] = false;
-    $db = new CashplusMysql('platform', $config);
+    $db = new MulticashMysql('platform', $config);
     $db->nativeQuery('SELECT 1')->fetchColumn();
     if (in_array('--stage', $argv, true)) {
         if (mysqlConfigured()) throw new RuntimeException('MySQL já está ativo.');

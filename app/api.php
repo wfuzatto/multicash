@@ -38,7 +38,7 @@ function handleApi(PDO $db, string $action, ?array $token = null): never
     } catch (ValidationException $e) {
         apiResponse(422, ['error'=>$e->getMessage()]);
     } catch (Throwable $e) {
-        error_log('Cashplus API: ' . get_class($e));
+        error_log('Multicash API: ' . get_class($e));
         apiResponse(500, ['error'=>'Falha interna.']);
     }
 }

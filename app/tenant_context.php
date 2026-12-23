@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/public_ids.php';
+require_once __DIR__ . '/environment.php';
+
 final class TenantContext
 {
     private static ?array $tenant = null;
@@ -11,12 +14,12 @@ final class TenantContext
 
 function platformPath(): string
 {
-    return getenv('CASHPLUS_PLATFORM_DB_PATH') ?: dirname(__DIR__) . '/storage/platform.sqlite';
+    return multicashEnv('PLATFORM_DB_PATH') ?: dirname(__DIR__) . '/storage/platform.sqlite';
 }
 
 function legacyDatabasePath(): string
 {
-    return getenv('CASHPLUS_DB_PATH') ?: dirname(__DIR__) . '/storage/cashplus.sqlite';
+    return multicashEnv('DB_PATH') ?: dirname(__DIR__) . '/storage/cashplus.sqlite';
 }
 
 function tenantStoragePath(): string
@@ -35,7 +38,7 @@ function tenantDatabaseExists(array $tenant, ?PDO $platform = null): bool
 {
     if (!mysqlConfigured()) return is_file(tenantDatabasePath($tenant));
     $id = mysqlTenantId($tenant['id']);
-    $db = $platform instanceof CashplusMysql ? $platform : mysqlOpen('platform');
+    $db = $platform instanceof MulticashMysql ? $platform : mysqlOpen('platform');
     $q = $db->nativeQuery('SELECT COUNT(*) FROM cp_s_settings WHERE tenant_id=' . $db->quote($id));
     return (int) $q->fetchColumn() === 1;
 }
@@ -66,6 +69,17 @@ function tenantKeyPath(): ?string
 function tenantQuery(array $params): string
 {
     $tenant = TenantContext::get();
+    if (isset($params['id'])) {
+        $resource = PublicIds::resource((string) ($params['page'] ?? ''));
+        if ($resource !== null && is_numeric($params['id'])) {
+            $params['id'] = PublicIds::forRecord($resource, (int) $params['id']);
+        } elseif (!PublicIds::valid($params['id'])) {
+            unset($params['id']);
+        }
+    }
+    if (isset($params['customer']) && is_numeric($params['customer'])) {
+        $params['customer'] = PublicIds::forRecord('customer', (int) $params['customer']);
+    }
     if (isset($params['page'])) return '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     return '?' . http_build_query(($tenant ? ['tenant' => $tenant['slug']] : []) + $params, '', '&', PHP_QUERY_RFC3986);
 }

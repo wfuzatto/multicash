@@ -1,6 +1,6 @@
 CREATE TABLE settings (
     id INTEGER PRIMARY KEY CHECK (id=1),
-    program_name TEXT NOT NULL DEFAULT 'Cashplus Hotel',
+    program_name TEXT NOT NULL DEFAULT 'Multicash Hotel',
     rate_bps INTEGER NOT NULL DEFAULT 500 CHECK (rate_bps BETWEEN 0 AND 10000),
     min_redeem_cents INTEGER NOT NULL DEFAULT 1000 CHECK (min_redeem_cents>=0),
     max_redeem_cents INTEGER NOT NULL DEFAULT 50000 CHECK (max_redeem_cents>=0),
@@ -14,7 +14,7 @@ CREATE TABLE settings (
     prearrival_days INTEGER NOT NULL DEFAULT 2 CHECK (prearrival_days BETWEEN 0 AND 30),
     points_per_real INTEGER NOT NULL DEFAULT 0 CHECK (points_per_real>=0),
     referral_cents INTEGER NOT NULL DEFAULT 0 CHECK (referral_cents>=0),
-    public_url TEXT NOT NULL DEFAULT 'http://localhost/cashplus/',
+    public_url TEXT NOT NULL DEFAULT 'http://localhost/multicash/',
     api_key_hash TEXT,
     smtp_host TEXT NOT NULL DEFAULT '',
     smtp_port INTEGER NOT NULL DEFAULT 587,

@@ -37,7 +37,7 @@ try {
     $customer = $service->saveCustomer(['name'=>'Cliente','email'=>'cliente@example.com']);
     $service->checkout($customer, 'RES-MIG', 100000, 'Hospedagem', date('Y-m-d'));
     $hotel = $platform = $service = null;
-    migrateCashplusToMysql(false);
+    migrateMulticashToMysql(false);
     putenv('CASHPLUS_DB_DRIVER=mysql');
     $platform = platformDatabase();
     $hotel = activateTenant($tenant, $platform);

@@ -386,7 +386,7 @@ testCase('migração da versão 5 preserva o programa', function () {
             DROP TABLE commercial_requests; PRAGMA user_version=5;');
         $db = null;
         $db = connectDatabase($path);
-        same(7, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        same(8, (int) $db->query('PRAGMA user_version')->fetchColumn());
         same('Admin', queryOne($db, 'SELECT name FROM users')['name']);
         same(0, count(queryRows($db, 'SELECT * FROM commercial_requests')));
     } finally {
@@ -394,6 +394,39 @@ testCase('migração da versão 5 preserva o programa', function () {
         foreach ([$path, $path . '-wal', $path . '-shm'] as $file) if (is_file($file)) @unlink($file);
     }
 });
+testCase('Configuração nova tem prioridade e mantém compatibilidade', function (): void {
+    $old = getenv('CASHPLUS_QA_SETTING');
+    $new = getenv('MULTICASH_QA_SETTING');
+    try {
+        putenv('CASHPLUS_QA_SETTING=legacy');
+        putenv('MULTICASH_QA_SETTING');
+        same('legacy', multicashEnv('QA_SETTING'));
+        putenv('MULTICASH_QA_SETTING=current');
+        same('current', multicashEnv('QA_SETTING'));
+    } finally {
+        $old === false ? putenv('CASHPLUS_QA_SETTING') : putenv('CASHPLUS_QA_SETTING=' . $old);
+        $new === false ? putenv('MULTICASH_QA_SETTING') : putenv('MULTICASH_QA_SETTING=' . $new);
+    }
+});
+
+testCase('Migração da marca preserva nomes personalizados', function (): void {
+    $path = tempnam(sys_get_temp_dir(), 'multicash-');
+    try {
+        $db = connectDatabase($path);
+        $db->exec("UPDATE settings SET program_name='Cashplus Hotel' WHERE id=1; PRAGMA user_version=7");
+        $db = null;
+        $db = connectDatabase($path);
+        same('Multicash Hotel', queryOne($db, 'SELECT program_name FROM settings WHERE id=1')['program_name']);
+        $db->exec("UPDATE settings SET program_name='Programa próprio' WHERE id=1; PRAGMA user_version=7");
+        $db = null;
+        $db = connectDatabase($path);
+        same('Programa próprio', queryOne($db, 'SELECT program_name FROM settings WHERE id=1')['program_name']);
+    } finally {
+        $db = null;
+        foreach ([$path, $path . '-wal', $path . '-shm'] as $file) if (is_file($file)) @unlink($file);
+    }
+});
+
 require_once __DIR__ . '/corrections.php';
 echo "\n$passed aprovados, $failed falhas.\n";
 exit($failed ? 1 : 0);

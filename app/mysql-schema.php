@@ -547,6 +547,76 @@ return array (
           2 => 'active IN (0,1)',
         ),
       ),
+      'platform_public_ids' => 
+      array (
+        'columns' => 
+        array (
+          0 => 
+          array (
+            'cid' => 0,
+            'name' => 'public_id',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 1,
+          ),
+          1 => 
+          array (
+            'cid' => 1,
+            'name' => 'tenant_id',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          2 => 
+          array (
+            'cid' => 2,
+            'name' => 'resource',
+            'type' => 'TEXT',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+          3 => 
+          array (
+            'cid' => 3,
+            'name' => 'record_id',
+            'type' => 'INTEGER',
+            'notnull' => 1,
+            'dflt_value' => NULL,
+            'pk' => 0,
+          ),
+        ),
+        'indexes' => 
+        array (
+          0 => 
+          array (
+            'unique' => true,
+            'partial' => false,
+            'columns' => 
+            array (
+              0 => 'tenant_id',
+              1 => 'resource',
+              2 => 'record_id',
+            ),
+          ),
+        ),
+        'foreign' => 
+        array (
+          0 => 
+          array (
+            'column' => 'tenant_id',
+            'table' => 'tenants',
+            'target' => 'id',
+          ),
+        ),
+        'auto' => false,
+        'checks' => 
+        array (
+          0 => 'record_id > 0',
+        ),
+      ),
       'platform_settings' => 
       array (
         'columns' => 
@@ -2595,7 +2665,7 @@ return array (
             'name' => 'program_name',
             'type' => 'TEXT',
             'notnull' => 1,
-            'dflt_value' => '\'Cashplus Hotel\'',
+            'dflt_value' => '\'Multicash Hotel\'',
             'pk' => 0,
           ),
           2 => 
@@ -2721,7 +2791,7 @@ return array (
             'name' => 'public_url',
             'type' => 'TEXT',
             'notnull' => 1,
-            'dflt_value' => '\'http://localhost/cashplus/\'',
+            'dflt_value' => '\'http://localhost/multicash/\'',
             'pk' => 0,
           ),
           16 => 
@@ -3371,7 +3441,7 @@ return array (
         0 => 
         array (
           'id' => 1,
-          'program_name' => 'Cashplus Hotel',
+          'program_name' => 'Multicash Hotel',
           'rate_bps' => 500,
           'min_redeem_cents' => 1000,
           'max_redeem_cents' => 50000,
@@ -3385,7 +3455,7 @@ return array (
           'prearrival_days' => 2,
           'points_per_real' => 0,
           'referral_cents' => 0,
-          'public_url' => 'http://localhost/cashplus/',
+          'public_url' => 'http://localhost/multicash/',
           'api_key_hash' => NULL,
           'smtp_host' => '',
           'smtp_port' => 587,

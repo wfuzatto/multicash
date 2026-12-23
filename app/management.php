@@ -24,7 +24,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
                 field('points_per_real', 'Pontos por R$ 1 de estadia (zero desativa)', $settings['points_per_real'], 'number', ['required' => true, 'min' => 0, 'max' => 1000]);
                 field('referral', 'Bônus por indicação (R$, zero desativa)', decimalInput((int) $settings['referral_cents']), 'number', ['required' => true, 'min' => 0, 'step' => '0.01']);
             }
-            field('public_url', 'URL pública do Cashplus', $settings['public_url'], 'url', ['required' => true]);
+            field('public_url', 'URL pública do Multicash', $settings['public_url'], 'url', ['required' => true]);
             button('Salvar regras');
             formEnd();
             echo '</section><p class="muted">As regras de perfil têm prioridade sobre o percentual padrão. A validade do cashback conta a partir do checkout. Pontos são um saldo separado e não expiram.</p>';
@@ -36,6 +36,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             if ($user['role'] === 'admin') linkButton('reward', 'Novo prêmio', null, [], 'secondary');
             echo '</div>';
             $rows = queryRows($db, 'SELECT * FROM point_rewards ORDER BY id DESC');
+            PublicIds::prime('reward', array_column($rows, 'id'));
             tableOpen(['Prêmio','Descrição','Pontos','Estoque','Status','Ações']);
             foreach ($rows as $r) {
                 echo '<tr><td>' . e($r['name']) . '</td><td>' . e($r['description']) . '</td><td>' . e($r['cost']) .
@@ -123,6 +124,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             linkButton('rule', 'Nova regra');
             echo '</div><p class="muted">A regra mais específica prevalece. Em empate, o tipo de estadia tem prioridade e depois a regra mais recente.</p>';
             $rows = queryRows($db, 'SELECT r.*,c.name AS category FROM cashback_rules r LEFT JOIN categories c ON c.id=r.category_id ORDER BY r.id DESC');
+            PublicIds::prime('rule', array_column($rows, 'id'));
             tableOpen(['Regra','Categoria','Estadia','Percentual','Status','Ações']);
             foreach ($rows as $row) {
                 echo '<tr><td>' . e($row['name']) . '</td><td>' . e($row['category'] ?? 'Todas') . '</td><td>' .
@@ -277,6 +279,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             echo '</div>';
             $rows = queryRows($db, 'SELECT d.*,COUNT(m.customer_id) AS participants FROM draws d
                 LEFT JOIN draw_members m ON m.draw_id=d.id GROUP BY d.id ORDER BY d.id DESC');
+            PublicIds::prime('draw', array_column($rows, 'id'));
             tableOpen(['Sorteio','Período','Participantes','Ganhadores']);
             foreach ($rows as $r) {
                 echo '<tr><td><a href="' . e(linkTo('draws', (int) $r['id'])) . '">' . e($r['title']) . '</a></td><td>' .
@@ -316,6 +319,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             linkButton('campaign', 'Nova campanha');
             echo '</div>';
             $rows = queryRows($db, 'SELECT * FROM campaigns ORDER BY id DESC');
+            PublicIds::prime('campaign', array_column($rows, 'id'));
             tableOpen(['Campanha','Agendamento','Status','Receita atribuída','Custo total','ROI estimado','Ação']);
             foreach ($rows as $r) {
                 $m = campaignMetrics($db, (int) $r['id']);

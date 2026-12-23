@@ -17,7 +17,7 @@ foreach (integrationContracts() as $action => $contract) {
             '415'=>['description'=>'Content-Type inválido.'],'422'=>['description'=>'Dados inválidos ou conflito.'],
             '500'=>['description'=>'Falha interna.']]]];
 }
-echo json_encode(['openapi'=>'3.1.0','info'=>['title'=>'Cashplus Integration API','version'=>'1.0.0',
+echo json_encode(['openapi'=>'3.1.0','info'=>['title'=>'Multicash Integration API','version'=>'1.0.0',
     'description'=>'API por hotel. Use um token de integração com os escopos necessários.'],
     'servers'=>[['url'=>'./']],'paths'=>$paths,'components'=>['securitySchemes'=>['bearerAuth'=>['type'=>'http','scheme'=>'bearer']]]],
     JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR);

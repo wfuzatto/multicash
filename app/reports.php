@@ -57,7 +57,7 @@ function exportCsv(PDO $db, string $type): never
     }
     [$sql,$headers] = $queries[$type];
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="cashplus-' . $type . '.csv"');
+    header('Content-Disposition: attachment; filename="multicash-' . $type . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
     fputcsv($out, $headers, ';', '"', '');

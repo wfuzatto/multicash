@@ -1,4 +1,4 @@
-# Cashplus
+# Multicash
 
 Este projeto usa PHP 8.2+, PDO MySQL e interface em português brasileiro. SQLite é mantido para instalações legadas e migração.
 

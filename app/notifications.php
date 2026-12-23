@@ -101,7 +101,7 @@ function secretKey(): string
 
 function loadSecretKey(?string $tenantPath, bool $create = true): string
 {
-    $provided = $tenantPath === null ? getenv('CASHPLUS_SECRET_KEY') : false;
+    $provided = $tenantPath === null ? multicashEnv('SECRET_KEY') : false;
     if ($provided !== false && $provided !== '') {
         $key = base64_decode($provided, true);
         if ($key === false || strlen($key) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
@@ -286,13 +286,13 @@ function sendEmail(array $settings, string $recipient, array $payload): void
     stream_set_timeout($socket, 20);
     try {
         smtpReply($socket, [220]);
-        smtpCommand($socket, 'EHLO cashplus.local', [250]);
+        smtpCommand($socket, 'EHLO multicash.local', [250]);
         if ($settings['smtp_mode'] === 'starttls') {
             smtpCommand($socket, 'STARTTLS', [220]);
             if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
                 throw new RuntimeException('Falha ao proteger a conexão SMTP.');
             }
-            smtpCommand($socket, 'EHLO cashplus.local', [250]);
+            smtpCommand($socket, 'EHLO multicash.local', [250]);
         }
         if ($settings['smtp_user'] !== '') {
             smtpCommand($socket, 'AUTH LOGIN', [334]);
@@ -304,7 +304,7 @@ function sendEmail(array $settings, string $recipient, array $payload): void
         smtpCommand($socket, 'DATA', [354]);
         $subject = '=?UTF-8?B?' . base64_encode(str_replace(["\r","\n"], ' ', $payload['subject'])) . '?=';
         $message = 'From: ' . $from . "\r\nTo: " . $recipient . "\r\nSubject: " . $subject .
-            "\r\nDate: " . date(DATE_RFC2822) . "\r\nMessage-ID: <" . bin2hex(random_bytes(16)) . "@cashplus.local>" .
+            "\r\nDate: " . date(DATE_RFC2822) . "\r\nMessage-ID: <" . bin2hex(random_bytes(16)) . "@multicash.local>" .
             "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" .
             chunk_split(base64_encode($payload['body']), 76, "\r\n");
         smtpCommand($socket, $message . '.', [250]);

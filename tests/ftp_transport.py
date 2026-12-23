@@ -126,7 +126,7 @@ def main():
         $s = fopen('php://temp', 'w+b'); fwrite($s, 'shared'); rewind($s);
         uploadFtp($c, 'app/mysql-shared.php', $s, 6); fclose($s);
         if (beginSharedDeployment($c) !== null) exit(4);
-        foreach (['index.php'=>'Cashplus app/admin.php', 'app/schema.sql'=>'CREATE TABLE test'] as $path=>$body) {
+        foreach (['index.php'=>'Multicash app/admin.php', 'app/schema.sql'=>'CREATE TABLE test'] as $path=>$body) {
             $s = fopen('php://temp', 'w+b');
             fwrite($s, $body); rewind($s);
             uploadFtp($c, $path, $s, strlen($body)); fclose($s);
@@ -136,7 +136,7 @@ def main():
         try:
             subprocess.run([sys.argv[1] if len(sys.argv) > 1 else "php", "-r", php,
                             str(root / ".github/scripts/deploy.php"), str(server.server_address[1])], check=True, timeout=45)
-            assert server.files == {"/public_html/cashplus/index.php": b"Cashplus app/admin.php",
+            assert server.files == {"/public_html/cashplus/index.php": b"Multicash app/admin.php",
                 "/public_html/cashplus/app/schema.sql": b"CREATE TABLE test",
                 "/public_html/cashplus/app/mysql-shared.php": b"shared"}
             assert "AUTH" not in server.commands

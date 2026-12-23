@@ -13,7 +13,7 @@ function mysqlMigrationDigest(array $row, array $columns): string
     return hash('sha256', json_encode($values, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), true);
 }
 
-function mysqlCopyScope(PDO $source, CashplusMysql $target, array $schema): array
+function mysqlCopyScope(PDO $source, MulticashMysql $target, array $schema): array
 {
     mysqlInstallSchema($target);
     $counts = [];
@@ -71,21 +71,21 @@ function mysqlCopyScope(PDO $source, CashplusMysql $target, array $schema): arra
     return $counts;
 }
 
-function migrateCashplusToMysql(bool $activate = false): array
+function migrateMulticashToMysql(bool $activate = false): array
 {
     if (PHP_SAPI !== 'cli') {
         if (function_exists('set_time_limit')) @set_time_limit(0);
         ignore_user_abort(true);
     }
     $config = mysqlConfig();
-    $target = new CashplusMysql('platform', $config);
-    // Never overwrite an existing Cashplus schema or another application's tables.
+    $target = new MulticashMysql('platform', $config);
+    // Never overwrite an existing Multicash schema or another application's tables.
     foreach ($target->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
         if (str_starts_with(strtolower($table), 'cp_')) {
-            throw new RuntimeException('O destino já contém tabelas Cashplus. Migração interrompida.');
+            throw new RuntimeException('O destino já contém tabelas Multicash. Migração interrompida.');
         }
     }
-    $flag = getenv('CASHPLUS_MAINTENANCE_PATH') ?: dirname(__DIR__) . '/storage/maintenance.flag';
+    $flag = multicashEnv('MAINTENANCE_PATH') ?: dirname(__DIR__) . '/storage/maintenance.flag';
     $handle = @fopen($flag, 'x');
     if (!$handle) throw new RuntimeException('Não foi possível iniciar a manutenção.');
     $flagToken = bin2hex(random_bytes(16));
@@ -98,11 +98,11 @@ function migrateCashplusToMysql(bool $activate = false): array
         if (is_file($flag) && hash_equals($flagToken, (string) @file_get_contents($flag))) @unlink($flag);
     };
     register_shutdown_function($clearFlag);
-    $locked = []; $created = []; $oldDriver = getenv('CASHPLUS_DB_DRIVER');
+    $locked = []; $created = []; $oldDriver = getenv('MULTICASH_DB_DRIVER');
     $migrationLock = false;
     try {
         // Block web requests and workers, then lock each SQLite source for a consistent copy.
-        putenv('CASHPLUS_DB_DRIVER=sqlite');
+        putenv('MULTICASH_DB_DRIVER=sqlite');
         $platform = platformDatabase();
         $sources = ['platform'=>$platform];
         foreach (queryRows($platform, 'SELECT * FROM tenants') as $tenant) {
@@ -123,7 +123,7 @@ function migrateCashplusToMysql(bool $activate = false): array
         $schemas = require __DIR__ . '/mysql-schema.php';
         $counts = [];
         foreach ($sources as $scope => $source) {
-            $destination = new CashplusMysql($scope, $config);
+            $destination = new MulticashMysql($scope, $config);
             $created[] = $scope;
             $counts[$scope] = mysqlCopyScope($source, $destination, $schemas[$scope === 'platform' ? 'platform' : 'tenant']);
         }
@@ -135,7 +135,7 @@ function migrateCashplusToMysql(bool $activate = false): array
     } catch (Throwable $e) {
         foreach (array_reverse($created) as $scope) {
             try { mysqlRemoveNewScope($scope); } catch (Throwable $cleanup) {
-                error_log('Cashplus: limpeza de migração incompleta falhou.');
+                error_log('Multicash: limpeza de migração incompleta falhou.');
             }
         }
         if ($created) {
@@ -160,7 +160,7 @@ function migrateCashplusToMysql(bool $activate = false): array
                     count(array_filter($remaining, static fn($t) => str_starts_with(strtolower($t), 'cp_'))) === 1) {
                     $target->nativeExec('DROP TABLE cp_schema_versions');
                 }
-            } catch (Throwable $cleanup) { error_log('Cashplus: limpeza de versão incompleta falhou.'); }
+            } catch (Throwable $cleanup) { error_log('Multicash: limpeza de versão incompleta falhou.'); }
         }
         throw $e;
     } finally {
@@ -168,7 +168,13 @@ function migrateCashplusToMysql(bool $activate = false): array
         if ($migrationLock) {
             try { $q = $target->prepare('SELECT RELEASE_LOCK(?)'); $q->execute([$lockName]); } catch (Throwable $e) {}
         }
-        if ($oldDriver === false) putenv('CASHPLUS_DB_DRIVER'); else putenv('CASHPLUS_DB_DRIVER=' . $oldDriver);
+        if ($oldDriver === false) putenv('MULTICASH_DB_DRIVER'); else putenv('MULTICASH_DB_DRIVER=' . $oldDriver);
         $clearFlag();
     }
+}
+
+// Keep existing command integrations working.
+function migrateCashplusToMysql(bool $activate = false): array
+{
+    return migrateMulticashToMysql($activate);
 }

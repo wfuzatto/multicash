@@ -60,7 +60,7 @@
             url.hash = '';
             url.searchParams.set('page', pages[mode]);
         }
-        const state = {cashplusAuth: {mode, hotel}};
+        const state = {multicashAuth: {mode, hotel}};
         if (replace) history.replaceState(state, '', url);
         else history.pushState(state, '', url);
     }
@@ -108,7 +108,7 @@
         customerForm.querySelector('input[name="name"]').focus();
     });
     window.addEventListener('popstate', event => {
-        const state = event.state?.cashplusAuth;
+        const state = event.state?.multicashAuth ?? event.state?.cashplusAuth;
         if (state && Object.hasOwn(pages, state.mode)) {
             showHotel(state.hotel || null);
             showMode(state.mode);
@@ -118,5 +118,5 @@
         }
     });
     showMode(mode);
-    history.replaceState({cashplusAuth: {mode, hotel}}, '', window.location.href);
+    history.replaceState({multicashAuth: {mode, hotel}}, '', window.location.href);
 })();

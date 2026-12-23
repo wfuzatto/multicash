@@ -25,7 +25,7 @@ try {
     mysqlInstallSchema($raw);
     $ids = [str_repeat('a',32), str_repeat('b',32)];
     foreach ($ids as $i => $id) {
-        $old = new CashplusMysql('tenant:' . $id, mysqlConfig(), true);
+        $old = new MulticashMysql('tenant:' . $id, mysqlConfig(), true);
         mysqlInstallSchema($old);
         createUser($old, ['name'=>'Admin ' . $i,'email'=>"admin$i@example.com",'password'=>'senha-teste-123'], null, true);
         $service = new Loyalty($old, 1);
@@ -52,6 +52,27 @@ try {
     $raw->nativeExec("UPDATE cp_t_{$ids[0]}_stays SET customer_id=1");
     mysqlEnsureSharedTenants($raw);
     mysqlEnsureSharedTenants($raw);
+    // Upgrade an existing shared installation without changing custom names.
+    $raw->nativeExec("UPDATE cp_s_settings SET program_name='Cashplus Hotel' WHERE tenant_id='{$ids[0]}'");
+    $raw->nativeExec("UPDATE cp_s_settings SET program_name='Programa personalizado' WHERE tenant_id='{$ids[1]}'");
+    $raw->nativeExec("UPDATE cp_schema_versions SET version=1 WHERE scope='shared_schema'");
+    mysqlInstallSharedSchema($raw);
+    $check($raw->nativeQuery("SELECT program_name FROM cp_s_settings WHERE tenant_id='{$ids[0]}'")->fetchColumn() === 'Multicash Hotel',
+        'Nome padrão não foi atualizado.');
+    $check($raw->nativeQuery("SELECT program_name FROM cp_s_settings WHERE tenant_id='{$ids[1]}'")->fetchColumn() === 'Programa personalizado',
+        'Nome personalizado foi alterado.');
+    // An existing platform at version 3 must gain the public ID registry.
+    $raw->nativeExec("DROP TABLE cp_p_platform_public_ids");
+    $raw->nativeExec("UPDATE cp_schema_versions SET version=3 WHERE scope='platform'");
+    mysqlInstallSchema($raw);
+    PublicIds::useDatabase($raw);
+    TenantContext::set(['id'=>$ids[0]]);
+    $uuid = PublicIds::forRecord('customer', 1);
+    $check(PublicIds::valid($uuid) && PublicIds::resolve('customer', $uuid) === 1, 'UUID MySQL inválido.');
+    TenantContext::set(['id'=>$ids[1]]);
+    $check(PublicIds::resolve('customer', $uuid) === null && PublicIds::forRecord('customer', 1) !== $uuid,
+        'UUID MySQL cruzou hotéis.');
+    TenantContext::set(null);
     foreach ($ids as $i => $id) {
         $db = mysqlOpen('tenant:' . $id);
         $check(queryOne($db, 'SELECT name FROM customers WHERE id=1')['name'] === 'Cliente ' . $i, 'Cliente legado divergente.');
@@ -98,7 +119,7 @@ try {
             }
         }
     } finally { $raw->nativeExec('SET FOREIGN_KEY_CHECKS=1'); }
-    foreach (glob($dir . '/cashplus-archive-*.cpa') ?: [] as $file) @unlink($file);
+    foreach (glob($dir . '/{cashplus,multicash}-archive-*.cpa', GLOB_BRACE) ?: [] as $file) @unlink($file);
     @rmdir($dir);
 }
 exit($exit);

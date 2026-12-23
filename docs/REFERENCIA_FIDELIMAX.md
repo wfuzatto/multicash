@@ -29,7 +29,7 @@ Referência analisada em 17/12/2026 a partir de `fidelimax.html` e do painel aut
 
 O mapa descreve a navegação observada. Os menus foram mapeados em conjunto e as telas relevantes ao hotel foram examinadas em maior detalhe. As demais telas não foram auditadas individualmente.
 
-## Aplicação no Cashplus
+## Aplicação no Multicash
 
 | Área da referência | Implementação |
 | --- | --- |
@@ -43,7 +43,7 @@ O mapa descreve a navegação observada. Os menus foram mapeados em conjunto e a
 | Campanhas | Agendamento, atribuição por estadia e ROI estimado. |
 | Avaliações e pré-chegada | Análise de pesquisas e avaliações recebidas por API, CSV ou cadastro. Avisos de chegada baseados nas reservas sincronizadas. |
 
-O Cashplus usa identidade visual própria e organiza a navegação em Visão geral, Operação, Programa, Relacionamento e Gestão. ChatMax, emissão ou validação fiscal, SMS, push, IA e conectores específicos do catálogo da referência permanecem fora da implementação atual.
+O Multicash usa identidade visual própria e organiza a navegação em Visão geral, Operação, Programa, Relacionamento e Gestão. ChatMax, emissão ou validação fiscal, SMS, push, IA e conectores específicos do catálogo da referência permanecem fora da implementação atual.
 
 ## Referências técnicas de comunicação
 

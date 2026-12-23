@@ -124,7 +124,7 @@ function runCustomerRegistration(PDO $db, array $tenant): void
         } catch (ValidationException $e) {
             flash($e->getMessage(), true);
         } catch (Throwable $e) {
-            error_log('Cashplus customer registration: ' . get_class($e));
+            error_log('Multicash customer registration: ' . get_class($e));
             flash('Não foi possível concluir o cadastro. Tente novamente.', true);
         }
         header('Location: ' . $path, true, 303);

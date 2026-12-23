@@ -153,6 +153,11 @@ try {
         str_contains($html, 'Faturamento por mês'), 'Dashboard HTTP MySQL falhou.');
     [$status,$html] = $request('?tenant=' . $a['slug'] . '&page=customers', $cookie);
     $ok($status === 200 && str_contains($html, 'Cliente A'), 'Consulta HTTP de clientes falhou.');
+    $ok(preg_match('~page=customer&amp;id=([0-9a-f-]{36})~', $html, $uuid) === 1, 'Link UUID MySQL ausente.');
+    [$status,$detail] = $request('?tenant=' . $a['slug'] . '&page=customer&id=' . $uuid[1], $cookie);
+    $ok($status === 200 && str_contains($detail, 'Ficha do cliente'), 'Ficha UUID MySQL falhou.');
+    [$status] = $request('?tenant=' . $a['slug'] . '&page=customer&id=1', $cookie);
+    $ok($status === 404, 'ID numérico MySQL foi aceito.');
     changeSubscription($platform, $b['id'], 'reactivate', $admin);
     // MCP over HTTP must use the same shared tables and the token's tenant, even for identical external IDs.
     $mcp = static function (?string $token, array $message, array $extra = []) use ($port): array {
@@ -175,7 +180,7 @@ try {
         'clientInfo'=>['name'=>'mysql-qa','version'=>'1']]));
     $ok($status === 200 && ($reply['result']['protocolVersion'] ?? '') === '2025-11-25', 'Inicialização MCP MySQL falhou.');
     [$status,$reply] = $mcp($oldToken, $rpc('tools/list'));
-    $ok($status === 200 && array_column($reply['result']['tools'] ?? [], 'name') === ['cashplus_customer'],
+    $ok($status === 200 && array_column($reply['result']['tools'] ?? [], 'name') === ['multicash_customer'],
         'Token legado ou escopos MCP falharam após migração.');
     [$status] = $mcp($tokenA, $rpc('tools/list'), ['Origin: https://evil.example']);
     $ok($status === 403, 'MCP aceitou origem inválida.');
@@ -263,7 +268,7 @@ try {
     $exit = 1;
 } finally {
     if (is_resource($server)) { proc_terminate($server); proc_close($server); }
-    // The database was confirmed empty before the test. Remove only Cashplus tables.
+    // The database was confirmed empty before the test. Remove only Multicash tables.
     $raw->nativeExec('SET FOREIGN_KEY_CHECKS=0');
     try {
         foreach ($raw->nativeQuery('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {

@@ -11,7 +11,7 @@ function renderPublicHotelForm(array $plans): void
     foreach ($plans as $plan) $options[$plan['slug']] = $plan['title'] . ' · ' .
         ($plan['price_cents'] === null ? 'Sob consulta' : brMoney((int) $plan['price_cents']) . '/mês');
     selectField('plan', 'Plano desejado', $options, is_string($_GET['plan'] ?? null) ? $_GET['plan'] : '', ['required'=>true]);
-    echo '<p class="muted">Seu acesso será liberado após a aprovação do plano pela equipe Cashplus.</p>';
+    echo '<p class="muted">Seu acesso será liberado após a aprovação do plano pela equipe Multicash.</p>';
     field('email', 'E-mail', '', 'email', ['required'=>true,'autocomplete'=>'username','maxlength'=>254]);
     field('password', 'Senha', '', 'password', ['required'=>true,'autocomplete'=>'new-password','minlength'=>12]);
     field('confirm', 'Confirme a senha', '', 'password', ['required'=>true,'autocomplete'=>'new-password','minlength'=>12]);
@@ -33,7 +33,7 @@ function renderPublicAuth(PDO $platform, string $mode, ?array $notice, ?array $t
     echo '<main class="m-auth"><div class="m-container m-auth-grid" id="public-auth">';
     foreach ($modes as $key => [$label,$page,$heading,$description]) {
         echo '<section class="m-auth-intro" data-auth-intro="' . e($key) . '"' . ($mode !== $key ? ' hidden' : '') . '>' .
-            '<p class="m-eyebrow">Cashplus para hotéis</p><h2>' . e($heading) . '</h2><p>' . e($description) .
+            '<p class="m-eyebrow">Multicash para hotéis</p><h2>' . e($heading) . '</h2><p>' . e($description) .
             '</p><a href="?page=home">← Voltar à apresentação</a></section>';
     }
     echo '<section class="m-auth-card"><nav class="m-register-cards m-auth-tabs" aria-label="Acesso e cadastro">';

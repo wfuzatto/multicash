@@ -1,4 +1,12 @@
-# Memória técnica do Cashplus
+# Memória técnica do Multicash
+
+## Marca e UUIDs públicos
+
+- `platform_public_ids` associa UUIDs v4 a hotel, recurso e ID interno. O registro é criado sob demanda e reutilizado em novas requisições.
+- `app/public_ids.php` valida o formato e resolve a associação no hotel atual. Links numéricos de fichas retornam 404. A autorização existente continua obrigatória.
+- O SQLite da plataforma migra para a versão 6, o SQLite operacional para a versão 8 e o MySQL para as versões 4 da plataforma e 2 do esquema compartilhado. Apenas o nome padrão antigo do programa é atualizado.
+- O MCP anuncia `multicash_` e aceita o prefixo anterior em chamadas existentes. IDs internos da API e do MCP continuam estáveis.
+- `MULTICASH_*` tem prioridade sobre `CASHPLUS_*`. O prefixo anterior, as chaves de cifragem, cookies, bloqueios e caminhos antigos permanecem disponíveis para compatibilidade.
 
 ## Campos dos tokens nos cartões
 
@@ -31,7 +39,7 @@
 
 - O cadastro público consulta `?page=hotel_search&q=...` após pelo menos 3 letras ou números. A busca retorna até 8 hotéis ativos com assinatura ativa, sem carregar a lista completa na página. Há limite de tentativas por endereço e alternativa sem JavaScript.
 - `assets/hotel-search.js` oferece sugestões com navegação por teclado e cancela buscas anteriores.
-- `POST /api.php/validate` e `cashplus_validate` verificam a estrutura do payload sem gravar dados. Exigem `integration:validate` e o escopo da operação. As regras de negócio permanecem na operação real.
+- `POST /api.php/validate` e `multicash_validate` verificam a estrutura do payload sem gravar dados. Exigem `integration:validate` e o escopo da operação. As regras de negócio permanecem na operação real.
 - Clientes aninhados em reserva e checkout usam a mesma sincronização por identificador externo da operação de cliente.
 
 
@@ -178,7 +186,7 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 
 - A conexão autenticada à base `multicash` foi validada pela hospedagem. O certificado do MySQL é gerado automaticamente e não contém o hostname.
 - A impressão SHA-256 foi obtida na primeira conexão à hospedagem e fixada na configuração privada. A sessão TLS confere essa impressão antes da autenticação. A origem da impressão ainda deve ser confirmada com o provedor por canal independente.
-- A migração concluiu a cópia verificada da plataforma. Os arquivos SQLite originais foram preservados. O sistema passou a usar MySQL, com 11 tabelas Cashplus na base neste momento.
+- A migração concluiu a cópia verificada da plataforma. Os arquivos SQLite originais foram preservados. O sistema passou a usar MySQL, com 11 tabelas Multicash na base neste momento.
 - A consulta ao mesmo registro e a verificação da senha do administrador master foram aprovadas em produção. A página de login respondeu HTTP 200. A configuração privada respondeu HTTP 403.
 - Os testes locais e do GitHub Actions passaram em MySQL/MariaDB com TLS e impressão fixada. O endereço público ainda usa HTTP. É necessário configurar HTTPS válido antes de enviar credenciais pelo navegador.
 

@@ -15,16 +15,18 @@ function deployReject(callable $callback): void
     throw new RuntimeException('Configuração inválida aceita.');
 }
 $manifest = deploymentFiles(['index.php','.htaccess','app/.htaccess','app/schema.sql','app/loyalty.php',
-    'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
-    'app/desbravador.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
+    'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/platform-migrate-6.sql','app/migrate-8.sql',
+    'app/environment.php','app/public_ids.php','app/tenancy.php','app/platform_web.php',
+    'app/desbravador.php','bin/desbravador-multicash.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
     'app/mysql-migration.php','app/mysql-pinned.php','app/mysql-shared.php','app/mysql-archive.php','bin/mysql-archive.php',
     'bin/mysql-configure.php','bin/mysql-migrate.php',
     'bin/.htaccess','storage/.htaccess','storage/cashplus.sqlite','storage/secret.key',
     '.env','.github/workflows/publish.yml','docs/MEMORIA_TECNICA.md','assets/app.js','app/../secret.php']);
 deployCheck($manifest[0] === '.htaccess' && in_array('app/loyalty.php', $manifest, true), 'Manifesto inválido.');
 $ordered = deploymentFiles(['index.php','.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','app/schema.sql',
-    'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
-    'app/desbravador.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
+    'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/platform-migrate-6.sql','app/migrate-8.sql',
+    'app/environment.php','app/public_ids.php','app/tenancy.php','app/platform_web.php',
+    'app/desbravador.php','bin/desbravador-multicash.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
     'app/mysql-migration.php','app/mysql-pinned.php','app/mysql-shared.php','app/mysql-archive.php','bin/mysql-archive.php',
     'bin/mysql-configure.php','bin/mysql-migrate.php',
     'app/migrate-6.sql','app/database.php','app/controller.php','app/views.php','app/commercial.php','assets/marketing.css']);

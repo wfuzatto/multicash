@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // MySQL text protocol over a TLS stream with a pinned SHA-256 certificate.
 // Used only when a provider supplies an automatically generated certificate.
-final class CashplusPinnedMysql
+final class MulticashPinnedMysql
 {
     private $socket;
     private int $sequence = 0;
@@ -196,11 +196,11 @@ final class CashplusPinnedMysql
     }
 }
 
-final class CashplusPinnedStatement extends PDOStatement
+final class MulticashPinnedStatement extends PDOStatement
 {
     private array $columns = [], $rows = [];
     private int $affected = 0, $position = 0;
-    public function __construct(private CashplusPinnedMysql $db, private string $sql, private int $mode = PDO::FETCH_ASSOC,
+    public function __construct(private MulticashPinnedMysql $db, private string $sql, private int $mode = PDO::FETCH_ASSOC,
         private array $modeArgs = []) {}
     private function bind(string $sql, array $params): string
     {
@@ -260,3 +260,6 @@ REGEX;
     public function getIterator(): Iterator { while (($row = $this->fetch()) !== false) yield $row; }
 }
 
+
+class_alias(MulticashPinnedMysql::class, 'CashplusPinnedMysql');
+class_alias(MulticashPinnedStatement::class, 'CashplusPinnedStatement');

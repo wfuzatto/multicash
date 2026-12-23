@@ -115,7 +115,7 @@ function linkButton(string $page, string $label, ?int $id = null, array $extra =
 
 function titleBlock(string $title, string $description): void
 {
-    echo '<div class="page-title"><div><p class="eyebrow">CASHPLUS · FIDELIDADE</p><h1>' . e($title) .
+    echo '<div class="page-title"><div><p class="eyebrow">MULTICASH · FIDELIDADE</p><h1>' . e($title) .
         '</h1><p class="muted">' . e($description) . '</p></div></div>';
 }
 
@@ -129,13 +129,13 @@ function flashView(?array $notice): void
 function headHtml(string $title): void
 {
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
-        '<title>' . e($title) . ' · Cashplus</title><link rel="icon" type="image/svg+xml" href="assets/cashplus.svg"><link rel="stylesheet" href="assets/app.css">' .
+        '<title>' . e($title) . ' · Multicash</title><link rel="icon" type="image/svg+xml" href="assets/multicash.svg"><link rel="stylesheet" href="assets/app.css">' .
         '<script src="assets/app.js" defer></script></head>';
 }
 
 function brand(string $name): void
 {
-    echo '<div class="brand"><span class="brand-mark" aria-hidden="true">C+</span><span><strong>Cashplus</strong><small>' . e($name) . '</small></span></div>';
+    echo '<div class="brand"><span class="brand-mark" aria-hidden="true">M+</span><span><strong>Multicash</strong><small>' . e($name) . '</small></span></div>';
 }
 
 function renderAuth(array $settings, ?array $notice, bool $setup, bool $local, ?string $message = null, bool $needsToken = false): void
@@ -218,7 +218,7 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
     echo '</div></header><main class="content">';
     flashView($notice);
     renderContent($db, $settings, $user, $page);
-    echo '</main><footer class="footer">Cashplus · Programa de cashback</footer></div></div></body></html>';
+    echo '</main><footer class="footer">Multicash · Programa de cashback</footer></div></div></body></html>';
 }
 
 function renderPortal(PDO $db, array $settings, array $customer, ?array $notice): void
@@ -308,7 +308,13 @@ function customerOptions(PDO $db): array
 
 function pageId(): ?int
 {
-    return isset($_GET['id']) && is_string($_GET['id']) && ctype_digit($_GET['id']) && (int) $_GET['id'] > 0 ? (int) $_GET['id'] : null;
+    if (!array_key_exists('id', $_GET)) return null;
+    $resource = PublicIds::resource(is_string($_GET['page'] ?? null) ? $_GET['page'] : '');
+    if ($resource === null) {
+        http_response_code(404);
+        exit('Registro não encontrado.');
+    }
+    return publicQueryId($resource, 'id');
 }
 
 function tableEmpty(int $columns, string $text = 'Nenhum registro encontrado.'): void

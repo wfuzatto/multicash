@@ -49,6 +49,6 @@ function desbravadorSend(string $url, string $key, array $payload): int
     $response = curl_exec($curl);
     $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
     curl_close($curl);
-    if ($response === false) throw new RuntimeException('Falha de conexão com o Cashplus.');
+    if ($response === false) throw new RuntimeException('Falha de conexão com o Multicash.');
     return $status;
 }

@@ -22,7 +22,7 @@ function platformDatabase(): PDO
     $db->exec('PRAGMA busy_timeout=5000');
     $db->exec('PRAGMA journal_mode=WAL');
     $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version > 5) throw new RuntimeException('Versão da plataforma incompatível.');
+    if ($version > 6) throw new RuntimeException('Versão da plataforma incompatível.');
     if ($version === 0) {
         atomic($db, function () use ($db): void {
             if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 0) {
@@ -80,6 +80,13 @@ function platformDatabase(): PDO
         atomic($db, function () use ($db): void {
             if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 4) {
                 $db->exec(file_get_contents(__DIR__ . '/platform-migrate-5.sql'));
+            }
+        });
+    }
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 5) {
+        atomic($db, function () use ($db): void {
+            if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 5) {
+                $db->exec(file_get_contents(__DIR__ . '/platform-migrate-6.sql'));
             }
         });
     }
@@ -277,9 +284,9 @@ function validatedPublicUrl(string $url): string
 
 function platformPublicUrl(PDO $db): string
 {
-    $url = getenv('CASHPLUS_PUBLIC_URL') ?: (queryOne($db, 'SELECT public_url FROM platform_settings WHERE id=1')['public_url'] ?? '');
+    $url = multicashEnv('PUBLIC_URL') ?: (queryOne($db, 'SELECT public_url FROM platform_settings WHERE id=1')['public_url'] ?? '');
     if ($url !== '') return validatedPublicUrl($url);
-    if (PHP_SAPI === 'cli') return 'http://localhost/cashplus/';
+    if (PHP_SAPI === 'cli') return 'http://localhost/multicash/';
     $host = $_SERVER['HTTP_HOST'] ?? '';
     if (!is_string($host) || !preg_match('/^[a-zA-Z0-9.-]+(?::[0-9]{1,5})?$/D', $host)) {
         throw new ValidationException('Configure a URL pública na administração da plataforma.');
@@ -334,7 +341,7 @@ function provisionTenant(PDO $platform, array $data): array
     } catch (Throwable $e) {
         $db = null;
         if ($newMysqlTenant) {
-            try { mysqlRemoveNewTenant($id); } catch (Throwable $cleanup) { error_log('Cashplus: limpeza de cadastro incompleto falhou.'); }
+            try { mysqlRemoveNewTenant($id); } catch (Throwable $cleanup) { error_log('Multicash: limpeza de cadastro incompleto falhou.'); }
         }
         if ($tenant && !mysqlConfigured()) {
             $path = tenantDatabasePath($tenant);

@@ -17,7 +17,7 @@ function sessionStart(): void
     if (session_status() === PHP_SESSION_ACTIVE) return;
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
-    $sessionPath = getenv('CASHPLUS_SESSION_PATH') ?: dirname(__DIR__) . '/storage/sessions';
+    $sessionPath = multicashEnv('SESSION_PATH') ?: dirname(__DIR__) . '/storage/sessions';
     if (!is_dir($sessionPath) && !@mkdir($sessionPath, 0700, true) && !is_dir($sessionPath)) {
         throw new RuntimeException('Diretório de sessões indisponível.');
     }
@@ -78,7 +78,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             }
             flash($e->getMessage(), true);
         } catch (Throwable $e) {
-            error_log('Cashplus commercial: ' . get_class($e));
+            error_log('Multicash commercial: ' . get_class($e));
             flash('Não foi possível registrar a solicitação. Tente novamente.', true);
         }
         header('Location: ?page=home#contato', true, 303);
@@ -352,7 +352,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
     } catch (ValidationException $e) {
         flash($e->getMessage(), true);
     } catch (Throwable $e) {
-        error_log('Cashplus action: ' . get_class($e) . ' ' . $e->getMessage());
+        error_log('Multicash action: ' . get_class($e) . ' ' . $e->getMessage());
         flash('Não foi possível concluir a operação. Consulte o log do servidor.', true);
     }
     if ($action === 'survey' && isset($token) && preg_match('/^[a-f0-9]{64}$/D', $token)) {

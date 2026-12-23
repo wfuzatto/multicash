@@ -14,6 +14,7 @@ function renderEngagement(PDO $db, array $user, string $page, ?int $id): void
         linkButton('reservation', 'Nova reserva');
         echo '</div><p class="muted">O worker enfileira avisos para reservas confirmadas dentro da antecedência configurada em Regras de cashback.</p>';
         $rows = queryRows($db, 'SELECT r.*,c.name FROM reservations r JOIN customers c ON c.id=r.customer_id ORDER BY r.arrival_date DESC,r.id DESC LIMIT 200');
+        PublicIds::prime('reservation', array_column($rows, 'id'));
         tableOpen(['Reserva','Cliente','Chegada','Status','Ação']);
         foreach ($rows as $r) {
             echo '<tr><td>' . e($r['external_id']) . '</td><td>' . e($r['name']) . '</td><td>' .
@@ -68,6 +69,10 @@ function renderEngagement(PDO $db, array $user, string $page, ?int $id): void
     if ($user['role'] === 'admin') linkButton('review', 'Nova avaliação');
     echo '</div></div>';
     $insights = reviewInsights($db, $from);
+    if ($user['role'] === 'admin') {
+        $reviewIds = array_column(array_filter($insights['recent'], static fn($r) => (int) $r['is_external'] === 1), 'record_id');
+        PublicIds::prime('review', $reviewIds);
+    }
     echo '<div class="metrics">';
     foreach (['positivo' => 'Positivo','negativo' => 'Negativo','misto' => 'Misto','indefinido' => 'Indefinido','sem_texto' => 'Sem texto'] as $key => $label) {
         echo '<article class="metric"><span>' . e($label) . '</span><strong>' . e($insights['counts'][$key]) . '</strong></article>';

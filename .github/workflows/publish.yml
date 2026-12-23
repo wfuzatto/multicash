@@ -1,4 +1,4 @@
-name: Validar e publicar Cashplus
+name: Validar e publicar Multicash
 
 on:
   push:

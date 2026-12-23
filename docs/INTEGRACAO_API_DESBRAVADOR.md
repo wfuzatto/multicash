@@ -1,4 +1,4 @@
-# Integração externa Cashplus
+# Integração externa Multicash
 
 ## Configuração
 
@@ -28,7 +28,7 @@ Antes de habilitar o envio, o conector pode executar uma validação estrutural 
 {"action":"checkout","payload":{"status":"checked_out","stay_id":"desbravador:estadia-123","customer_id":1,"total_cents":100000,"stay_type":"Hospedagem","checkout_date":"2026-12-17"}}
 ```
 
-Em caso de `valid: false`, consulte `errors` e corrija os campos. A ferramenta MCP equivalente é `cashplus_validate`.
+Em caso de `valid: false`, consulte `errors` e corrija os campos. A ferramenta MCP equivalente é `multicash_validate`.
 
 Em reserva e checkout, prefira `customer_id` retornado por `customer`. O objeto `customer` também é aceito quando o token possui `customer:write`. Valores são inteiros em centavos de real. Datas usam `AAAA-MM-DD`. Nenhum consentimento de comunicação é inferido pela integração. A mudança de e-mail ou telefone remove a autorização do canal alterado.
 
@@ -58,12 +58,12 @@ Resposta ilustrativa com regra de 5%
 
 ## MCP
 
-Após `initialize` e `notifications/initialized`, use `tools/list` para descobrir as ferramentas permitidas pelo token. Para executar uma ferramenta, envie `tools/call` com `name` e `arguments`. Os nomes são `cashplus_customer`, `cashplus_reservation`, `cashplus_checkout`, `cashplus_review`, `cashplus_balance`, `cashplus_redeem` e `cashplus_validate`.
+Após `initialize` e `notifications/initialized`, use `tools/list` para descobrir as ferramentas permitidas pelo token. Para executar uma ferramenta, envie `tools/call` com `name` e `arguments`. Os nomes são `multicash_customer`, `multicash_reservation`, `multicash_checkout`, `multicash_review`, `multicash_balance`, `multicash_redeem` e `multicash_validate`.
 
-O token seleciona o hotel. Não inclua `tenant_id` nos argumentos. O servidor verifica o esquema publicado antes da operação. `cashplus_balance` retorna cashback e pontos sem gerar lançamentos de expiração.
+O token seleciona o hotel. Não inclua `tenant_id` nos argumentos. O servidor verifica o esquema publicado antes da operação. `multicash_balance` retorna cashback e pontos sem gerar lançamentos de expiração.
 
 ```json
-{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"cashplus_customer","arguments":{"external_id":"desbravador:123","name":"Cliente Exemplo"}}}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"multicash_customer","arguments":{"external_id":"desbravador:123","name":"Cliente Exemplo"}}}
 ```
 
 Envie `Content-Type: application/json`, `Accept: application/json, text/event-stream` e o cabeçalho Bearer. Depois da negociação, envie `MCP-Protocol-Version: 2025-11-25` quando essa for a versão escolhida.

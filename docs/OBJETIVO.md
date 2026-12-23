@@ -1,4 +1,12 @@
-# Objetivo do Cashplus
+# Objetivo do Multicash
+
+## Marca e identificadores públicos
+
+- [x] Atualizar a marca Multicash na interface, documentação e integração MCP.
+- [x] Usar UUIDs nos links de registros, com validação por hotel e recurso.
+- [x] Preservar relacionamentos internos e integrações existentes.
+- [x] Validar migrações, links, isolamento e compatibilidade em SQLite e MySQL.
+- [ ] Confirmar a publicação na hospedagem.
 
 ## Estrutura compartilhada do MySQL
 
@@ -62,7 +70,7 @@ Entregar uma plataforma web de fidelidade para hotéis, executável no XAMPP, qu
 | Múltiplos hotéis | No MySQL, os dados operacionais compartilham tabelas com `tenant_id`, índices e referências por hotel. Chaves, usuários, integrações, portal e fila permanecem isolados. O login usa e-mail e senha, sem código de hotel. A administração central aprova o plano escolhido, recusa, suspende ou reativa o acesso. |
 | Planos | O administrador central edita nome, descrição, preço e disponibilidade dos planos. O cadastro seleciona um plano e permanece pendente até a aprovação. Cobrança automática e verificação de e-mail dependem de evolução posterior. |
 | Desbravador | Disponibilizar conector agendável para checkouts por consulta PostgreSQL somente leitura, com simulação, envio autenticado e referências idempotentes. Validar o mapeamento com a base real antes de habilitar o envio. |
-| Complementos Desbravador | Rastrear os processos existentes com evidências, mapear cadastro, pontuação e conversão para o Cashplus e validar em ambiente interno antes de qualquer envio. |
+| Complementos Desbravador | Rastrear os processos existentes com evidências, mapear cadastro, pontuação e conversão para o Multicash e validar em ambiente interno antes de qualquer envio. |
 | Cadastro público de clientes | Permitir que o cliente escolha um hotel ativo ou use seu link direto, registre seus dados e autorize cada canal separadamente, sem alterar cadastros existentes. |
 | Continuidade | O banco existente é incorporado como hotel `principal` sem mover dados ou invalidar os links e integrações legados. Solicitações comerciais existentes são copiadas para a administração central. |
 | Evolução | Novas instruções do usuário ampliam este objetivo e o trabalho em andamento continua, preservando as funcionalidades existentes. |

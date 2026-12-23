@@ -93,7 +93,7 @@ function renderAccountStatus(PDO $platform, array $tenant, ?array $notice): void
     flashView($notice);
     echo '<p>Plano escolhido <strong>' . e($sub['plan_title'] ?? 'Indisponível') . '</strong></p><p>Status <strong>' .
         e($labels[$sub['status'] ?? ''] ?? 'Indisponível') . '</strong></p>';
-    if (($sub['status'] ?? '') === 'pending_activation') echo '<p>A equipe Cashplus precisa aprovar seu cadastro para liberar o painel.</p>';
+    if (($sub['status'] ?? '') === 'pending_activation') echo '<p>A equipe Multicash precisa aprovar seu cadastro para liberar o painel.</p>';
     if (tenantOperational($platform, $tenant)) {
         echo '<p><a class="m-button m-button-primary" href="?page=dashboard">Abrir painel</a></p>';
     } else {
@@ -139,7 +139,7 @@ function renderPlatformPanel(PDO $db, array $user, ?array $notice): void
         '<h1>Administração</h1><p>Olá, ' . e($user['name']) . '.</p></div>';
     flashView($notice);
     actionButton('platform_logout', 'platform', 'Sair da plataforma');
-    if ($db instanceof CashplusMysql) {
+    if ($db instanceof MulticashMysql) {
         $archives = mysqlArchiveTables($db);
         if ($archives) {
             echo '<section class="m-auth-card"><h2>Arquivos da migração</h2><p>' . count($archives) .
@@ -182,7 +182,7 @@ function renderPlatformPanel(PDO $db, array $user, ?array $notice): void
     echo '<section class="m-auth-card"><h2>Endereço da plataforma</h2>';
     formStart('platform_settings', 'platform');
     field('public_url', 'URL pública para novos hotéis', queryOne($db, 'SELECT public_url FROM platform_settings WHERE id=1')['public_url'],
-        'url', ['placeholder'=>'https://exemplo.com/cashplus/']);
+        'url', ['placeholder'=>'https://exemplo.com/multicash/']);
     button('Salvar endereço');
     formEnd();
     echo '</section>';
@@ -313,12 +313,12 @@ function platformPost(PDO $db, ?array $admin): never
             platformGo('platform_login');
         }
         if ($action === 'platform_archive_remove') {
-            if (!$db instanceof CashplusMysql || ($_POST['confirmation'] ?? '') !== 'EXCLUIR') {
+            if (!$db instanceof MulticashMysql || ($_POST['confirmation'] ?? '') !== 'EXCLUIR') {
                 throw new ValidationException('Confirmação inválida.');
             }
             if (function_exists('set_time_limit')) @set_time_limit(0);
             ignore_user_abort(true);
-            $directory = getenv('CASHPLUS_ARCHIVE_DIR') ?: dirname(__DIR__) . '/storage';
+            $directory = multicashEnv('ARCHIVE_DIR') ?: dirname(__DIR__) . '/storage';
             $path = mysqlArchiveRemove($db, $directory, mysqlArchiveKey());
             platformAudit($db, (int) $admin['id'], 'platform_archive_remove', $path ? basename($path) : 'empty');
             flash($path ? 'Backup verificado e tabelas antigas excluídas. Arquivo ' . basename($path) : 'Nenhuma tabela antiga encontrada.');
@@ -354,7 +354,7 @@ function platformPost(PDO $db, ?array $admin): never
     } catch (ValidationException $e) {
         flash($e->getMessage(), true);
     } catch (Throwable $e) {
-        error_log('Cashplus platform: ' . get_class($e) . ' ' . $e->getMessage());
+        error_log('Multicash platform: ' . get_class($e) . ' ' . $e->getMessage());
         flash('Não foi possível concluir a operação. Consulte o log do servidor.', true);
     }
     platformGo($action === 'tenant_choose' ? 'login' : $return);

@@ -28,9 +28,9 @@ function publicAssetUrl(string $file): string
 function publicHead(string $title, bool $indexable = false): void
 {
     echo '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
-        '<title>' . e($title) . ' · Cashplus</title><meta name="description" content="Cashplus, plataforma de fidelidade e relacionamento para hotéis.">' .
+        '<title>' . e($title) . ' · Multicash</title><meta name="description" content="Multicash, plataforma de fidelidade e relacionamento para hotéis.">' .
         ($indexable ? '' : '<meta name="robots" content="noindex,nofollow">') .
-        '<link rel="icon" type="image/svg+xml" href="' . e(publicAssetUrl('cashplus.svg')) . '">' .
+        '<link rel="icon" type="image/svg+xml" href="' . e(publicAssetUrl('multicash.svg')) . '">' .
         '<link rel="stylesheet" href="' . e(publicAssetUrl('app.css')) . '">' .
         '<link rel="stylesheet" href="' . e(publicAssetUrl('marketing.css')) . '">' .
         '<script src="' . e(publicAssetUrl('app.js')) . '" defer></script></head>';
@@ -39,8 +39,8 @@ function publicHead(string $title, bool $indexable = false): void
 function publicHeader(bool $loggedIn = false, ?string $slug = null, bool $pending = false): void
 {
     $access = $pending ? '?page=account_status' : ($loggedIn ? '?page=dashboard' : '?page=login');
-    echo '<header class="m-header"><div class="m-container m-nav"><a class="m-brand" href="?page=home" aria-label="Cashplus, página inicial">' .
-        '<span class="m-mark" aria-hidden="true">C<span>+</span></span><strong>Cashplus</strong></a>' .
+    echo '<header class="m-header"><div class="m-container m-nav"><a class="m-brand" href="?page=home" aria-label="Multicash, página inicial">' .
+        '<span class="m-mark" aria-hidden="true">M<span>+</span></span><strong>Multicash</strong></a>' .
         '<nav class="m-nav-links" aria-label="Navegação pública"><a href="?page=home#recursos">Recursos</a>' .
         '<a href="?page=home#como-funciona">Como funciona</a><a href="?page=home#planos">Planos</a><a href="?page=home#contato">Contato</a></nav>' .
         '<a class="m-button m-button-nav" href="' . e($access) . '">' .
@@ -49,7 +49,7 @@ function publicHeader(bool $loggedIn = false, ?string $slug = null, bool $pendin
 
 function publicFooter(): void
 {
-    echo '<footer class="m-footer"><div class="m-container m-footer-inner"><strong>Cashplus</strong>' .
+    echo '<footer class="m-footer"><div class="m-container m-footer-inner"><strong>Multicash</strong>' .
         '<span>Fidelidade e relacionamento para hotelaria</span><a href="?page=integration_docs">Documentação da API</a>' .
         '<a href="?page=platform_login">Administração da plataforma</a></div></footer>';
 }
@@ -80,7 +80,7 @@ function renderLanding(?array $notice, bool $loggedIn, ?string $slug = null, arr
         '<a class="m-button m-button-outline" href="#contato">Solicitar demonstração</a></div>' .
         '<p class="m-hero-note">Gestão de fidelidade e relacionamento para a equipe do hotel.</p></div>' .
         '<div class="m-preview" aria-label="Exemplo ilustrativo do painel"><div class="m-preview-top"><span class="m-preview-dots"><i></i><i></i><i></i></span>' .
-        '<span>Cashplus · Visão geral</span></div><div class="m-preview-body"><div class="m-preview-heading"><div><small>PAINEL DO HOTEL</small><strong>Resumo do programa</strong></div>' .
+        '<span>Multicash · Visão geral</span></div><div class="m-preview-body"><div class="m-preview-heading"><div><small>PAINEL DO HOTEL</small><strong>Resumo do programa</strong></div>' .
         '<span class="m-preview-badge">Exemplo</span></div><div class="m-preview-stats"><div><small>Cashback gerado</small><strong>R$ 1.250</strong></div>' .
         '<div><small>Visitas</small><strong>84</strong></div><div><small>Satisfação</small><strong>9,2</strong></div></div>' .
         '<div class="m-preview-chart"><div><strong>Visitas ao longo do mês</strong><small>Dados ilustrativos</small></div>' .
@@ -113,7 +113,7 @@ function renderLanding(?array $notice, bool $loggedIn, ?string $slug = null, arr
         '<article><span>02</span><h3>Gere o cashback</h3><p>O crédito é calculado pelas regras do programa após o checkout.</p></article>' .
         '<article><span>03</span><h3>Acompanhe o retorno</h3><p>Consulte saldos, pesquisas, avaliações e indicadores em um painel.</p></article>' .
         '</div></div></section><section id="contato" class="m-section m-contact"><div class="m-container m-contact-grid">' .
-        '<div><p class="m-eyebrow">Contato comercial</p><h2>Conheça o Cashplus para seu hotel</h2>' .
+        '<div><p class="m-eyebrow">Contato comercial</p><h2>Conheça o Multicash para seu hotel</h2>' .
         '<p>Deixe seus dados para a equipe comercial entrar em contato sobre uma demonstração.</p></div><div class="m-contact-card">';
     flashView($notice);
     $old = $_SESSION['commercial_old'] ?? [];

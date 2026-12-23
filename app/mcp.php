@@ -12,7 +12,7 @@ function mcpOrigin(string $url): ?string
 function mcpOriginAllowed(string $origin, string $publicUrl): bool
 {
     if ($origin === '' || $origin === 'null' || !preg_match('~^https?://[a-z0-9.-]+(?::[0-9]{1,5})?$~iD', $origin)) return false;
-    $allowed = [$publicUrl, ...array_filter(array_map('trim', explode(',', getenv('CASHPLUS_MCP_ALLOWED_ORIGINS') ?: '')))];
+    $allowed = [$publicUrl, ...array_filter(array_map('trim', explode(',', multicashEnv('MCP_ALLOWED_ORIGINS') ?: '')))];
     foreach ($allowed as $url) if (mcpOrigin($url) === strtolower($origin)) return true;
     return false;
 }
@@ -62,7 +62,7 @@ function handleMcp(PDO $db, array $token): never
             !is_array($params['clientInfo'] ?? null)) mcpError($id, -32602, 'Inicialização inválida.');
         $chosen = in_array($params['protocolVersion'], $versions, true) ? $params['protocolVersion'] : $versions[0];
         mcpReply($id, ['protocolVersion'=>$chosen,'capabilities'=>['tools'=>new stdClass()],
-            'serverInfo'=>['name'=>'cashplus','version'=>'1.0.0']]);
+            'serverInfo'=>['name'=>'multicash','version'=>'1.0.0']]);
     }
     if ($method === 'ping') mcpReply($id, new stdClass());
     $contracts = integrationContracts();
@@ -71,7 +71,7 @@ function handleMcp(PDO $db, array $token): never
         $tools = [];
         foreach ($contracts as $action => $contract) {
             if (!integrationAllows($token, $contract['scope'])) continue;
-            $tools[] = ['name'=>'cashplus_' . $action,'description'=>$contract['title'] . '. ' . $contract['description'],
+            $tools[] = ['name'=>'multicash_' . $action,'description'=>$contract['title'] . '. ' . $contract['description'],
                 'inputSchema'=>$contract['schema'],'annotations'=>['readOnlyHint'=>in_array($action, ['balance','validate'], true),
                     'destructiveHint'=>$action === 'redeem','idempotentHint'=>true,'openWorldHint'=>false]];
         }
@@ -79,7 +79,9 @@ function handleMcp(PDO $db, array $token): never
     }
     if ($method === 'tools/call') {
         $name = $params['name'] ?? '';
-        $action = is_string($name) && str_starts_with($name, 'cashplus_') ? substr($name, 9) : '';
+        // Existing integrations may still use the former tool prefix.
+        $action = !is_string($name) ? '' : (str_starts_with($name, 'multicash_') ? substr($name, 10) :
+            (str_starts_with($name, 'cashplus_') ? substr($name, 9) : ''));
         if (!isset($contracts[$action])) mcpError($id, -32602, 'Ferramenta desconhecida.');
         $args = $params['arguments'] ?? [];
         if (!is_array($args)) mcpError($id, -32602, 'Argumentos inválidos.');
@@ -93,7 +95,7 @@ function handleMcp(PDO $db, array $token): never
         } catch (ValidationException|IntegrationForbidden $e) {
             mcpReply($id, ['content'=>[['type'=>'text','text'=>$e->getMessage()]],'isError'=>true]);
         } catch (Throwable $e) {
-            error_log('Cashplus MCP: ' . get_class($e));
+            error_log('Multicash MCP: ' . get_class($e));
             mcpReply($id, ['content'=>[['type'=>'text','text'=>'Falha interna.']],'isError'=>true]);
         }
     }

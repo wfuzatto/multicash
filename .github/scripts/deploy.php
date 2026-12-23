@@ -15,8 +15,9 @@ function deploymentFiles(array $tracked): array
         }
     }
     foreach (['.htaccess','app/.htaccess','bin/.htaccess','storage/.htaccess','index.php','app/schema.sql',
-        'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/tenancy.php','app/platform_web.php',
-        'app/desbravador.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
+        'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/platform-migrate-6.sql','app/migrate-8.sql',
+        'app/environment.php','app/public_ids.php','app/tenancy.php','app/platform_web.php',
+        'app/desbravador.php','bin/desbravador-multicash.php','bin/desbravador-cashplus.php','app/mysql.php','app/mysql-schema.php',
         'app/mysql-migration.php','app/mysql-pinned.php','app/mysql-shared.php','app/mysql-archive.php',
         'bin/mysql-configure.php','bin/mysql-migrate.php','bin/mysql-archive.php'] as $required) {
         if (!in_array($required, $files, true)) throw new RuntimeException('Manifesto de publicação incompleto.');
@@ -26,7 +27,7 @@ function deploymentFiles(array $tracked): array
             if ($p === '.htaccess') return 0;
             if (str_ends_with($p, '/.htaccess')) return 1;
             if (str_ends_with($p, '.sql')) return 2;
-            if (in_array($p, ['app/mysql-pinned.php','app/mysql-shared.php'], true)) return 2;
+            if (in_array($p, ['app/environment.php','app/public_ids.php','app/mysql-pinned.php','app/mysql-shared.php'], true)) return 2;
             if (str_starts_with($p, 'app/integration_') || $p === 'app/mcp.php') return 3;
             if (in_array($p, ['api.php','mcp.php','openapi.php'], true)) return 8;
             if (in_array($p, ['app/mysql-schema.php','app/mysql.php'], true)) return 3;
@@ -183,12 +184,12 @@ function verifyFtpTarget(array $config): void
         preg_split('/\r?\n/', $result) ?: []), static fn($name) => !in_array($name, ['', '.', '..'], true)));
     if (!$entries) return;
     if (!in_array('index.php', $entries, true)) {
-        throw new RuntimeException('A pasta FTP já contém arquivos. Use uma pasta exclusiva do Cashplus.');
+        throw new RuntimeException('A pasta FTP já contém arquivos. Use uma pasta exclusiva do Multicash.');
     }
     $handle = ftpHandle($config, $config['base'] . 'index.php');
     $index = curl_exec($handle);
     curl_close($handle);
-    if ($index === false || !str_contains($index, 'Cashplus') || !str_contains($index, 'app/admin.php')) {
+    if ($index === false || !str_contains($index, 'Multicash') || !str_contains($index, 'app/admin.php')) {
         throw new RuntimeException('O destino contém outro site. A publicação foi interrompida.');
     }
 }
@@ -278,7 +279,7 @@ function verifySite(string $base): void
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         curl_close($handle);
         if ($body === false || !in_array($status, $allowed, true) ||
-            ($path === '' && (!str_contains($body, 'Cashplus') || !str_contains(strtolower($body), '<!doctype html>') ||
+            ($path === '' && (!str_contains($body, 'Multicash') || !str_contains(strtolower($body), '<!doctype html>') ||
                 str_contains($body, '<?php')))) {
             throw new RuntimeException('Verificação web falhou em ' . ($path ?: 'página inicial') . ' com HTTP ' . $status);
         }

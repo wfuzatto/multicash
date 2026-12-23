@@ -9,7 +9,7 @@ function mysqlArchiveKey(): string
     return loadSecretKey(null, true);
 }
 
-function mysqlArchiveTables(CashplusMysql $db): array
+function mysqlArchiveTables(MulticashMysql $db): array
 {
     $schema = (require __DIR__ . '/mysql-schema.php')['tenant']['tables'];
     $tables = [];
@@ -91,10 +91,10 @@ function mysqlArchiveRead(string $path, string $key, ?callable $visit = null): a
     } finally { fclose($file); }
 }
 
-function mysqlArchiveBackup(CashplusMysql $db, array $tables, string $directory, string $key): string
+function mysqlArchiveBackup(MulticashMysql $db, array $tables, string $directory, string $key): string
 {
     if (!$tables || !is_dir($directory)) throw new RuntimeException('Diretório de backup indisponível.');
-    $path = rtrim($directory, '/\\') . '/cashplus-archive-' . bin2hex(random_bytes(20)) . '.cpa';
+    $path = rtrim($directory, '/\\') . '/multicash-archive-' . bin2hex(random_bytes(20)) . '.cpa';
     $file = fopen($path, 'xb');
     if (!$file) throw new RuntimeException('Não foi possível criar o backup.');
     @chmod($path, 0600);
@@ -146,7 +146,7 @@ function mysqlArchiveBackup(CashplusMysql $db, array $tables, string $directory,
     return $path;
 }
 
-function mysqlArchiveRemove(CashplusMysql $db, string $directory, string $key): ?string
+function mysqlArchiveRemove(MulticashMysql $db, string $directory, string $key): ?string
 {
     if ($db->scope() !== 'platform') throw new RuntimeException('Operação restrita à plataforma.');
     $db->acquire();
@@ -166,7 +166,7 @@ function mysqlArchiveRemove(CashplusMysql $db, string $directory, string $key): 
 }
 
 // Restore only the archived tables. Existing tables are never overwritten.
-function mysqlArchiveRestore(CashplusMysql $db, string $path, string $key): void
+function mysqlArchiveRestore(MulticashMysql $db, string $path, string $key): void
 {
     $records = mysqlArchiveRead($path, $key);
     if (!$records) throw new RuntimeException('Backup sem tabelas.');

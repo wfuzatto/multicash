@@ -28,7 +28,7 @@ function connectDatabase(?string $path = null): PDO
         $db->exec('PRAGMA journal_mode = WAL');
     }
     $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version > 7) {
+    if ($version > 8) {
         throw new RuntimeException('Versão do banco incompatível.');
     }
     if ($version === 0) {
@@ -80,12 +80,19 @@ function connectDatabase(?string $path = null): PDO
             }
         });
     }
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 7) {
+        atomic($db, function () use ($db): void {
+            if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 7) {
+                $db->exec(file_get_contents(__DIR__ . '/migrate-8.sql'));
+            }
+        });
+    }
     return $db;
 }
 
 function atomic(PDO $db, callable $callback): mixed
 {
-    if ($db instanceof CashplusMysql) {
+    if ($db instanceof MulticashMysql) {
         // Match the serialized writes provided by SQLite's BEGIN IMMEDIATE.
         $db->acquire();
         try {

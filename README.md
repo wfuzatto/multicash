@@ -1,13 +1,13 @@
-# Cashplus
+# Multicash
 
 Plataforma web multitenant de fidelidade para hotéis, com cashback, clientes, pesquisas, campanhas, pontos e comunicação por e-mail e WhatsApp.
 
 ## Instalação no XAMPP
 
-1. Coloque a pasta do projeto em `C:\xampp\htdocs\cashplus`.
+1. Coloque a pasta do projeto em `C:\xampp\htdocs\multicash`. Instalações existentes podem manter o nome da pasta.
 2. Use PHP 8.2 ou superior com PDO MySQL, PDO SQLite, mbstring, sodium, OpenSSL e cURL habilitados. Confira as extensões com `C:\xampp\php\php.exe -m`.
 3. Garanta permissão de gravação do Apache em `storage/`. O servidor deve aplicar os arquivos `.htaccess`. Em instalações com configuração própria, habilite `AllowOverride All` para esta pasta.
-4. Inicie o Apache e abra [http://localhost/cashplus/](http://localhost/cashplus/). Em **Cadastrar hotel**, informe os dados essenciais e escolha o plano. A senha deve ter de 12 a 72 bytes.
+4. Inicie o Apache e abra [http://localhost/multicash/](http://localhost/multicash/). Em **Cadastrar hotel**, informe os dados essenciais e escolha o plano. A senha deve ter de 12 a 72 bytes.
 5. O administrador central aprova o plano em **Administração da plataforma**. Depois da aprovação, a equipe entra com e-mail e senha. Ajuste percentuais, limites, validade e URL pública em Regras de cashback. O padrão inicial é 5%, resgate mínimo de R$ 10, máximo de R$ 500 e validade de 12 meses.
 6. Configure os canais e a tarefa agendada antes de ativar notificações. Em produção, use HTTPS e restrinja o acesso ao painel à equipe autorizada.
 
@@ -113,7 +113,7 @@ As rotas novas são `POST /api.php/{customer,reservation,checkout,review,balance
 
 No MCP, inicialize a conexão por JSON-RPC e consulte `tools/list` para descobrir as ferramentas permitidas. Use `tools/call` para executá-las. O token identifica o hotel automaticamente nas tabelas compartilhadas. Não envie `tenant_id` nos argumentos. A consulta de saldo ignora créditos vencidos sem criar lançamentos. Os argumentos são validados conforme o esquema anunciado por cada ferramenta.
 
-Para homologação, habilite `integration:validate` e a permissão da operação. Envie `{"action":"checkout","payload":{...}}` a `/api.php/validate` ou use `cashplus_validate` no MCP. A resposta verifica a estrutura sem gravar dados. Regras de negócio, saldos e registros existentes são verificados no envio real.
+Para homologação, habilite `integration:validate` e a permissão da operação. Envie `{"action":"checkout","payload":{...}}` a `/api.php/validate` ou use `multicash_validate` no MCP. A resposta verifica a estrutura sem gravar dados. Regras de negócio, saldos e registros existentes são verificados no envio real.
 
 Em Integrações PMS, gere uma chave de API. Guarde-a em local seguro, pois ela é exibida uma única vez. A rotação invalida a chave anterior. Configure o Apache para encaminhar o cabeçalho Authorization. Use HTTPS fora do ambiente local.
 
@@ -206,3 +206,13 @@ O acesso da plataforma fica em `?page=platform_login` e utiliza e-mail e senha. 
 ## Acesso ao painel
 
 O endereço definitivo da administração é [https://multicash.inf.br/?page=platform_login](https://multicash.inf.br/?page=platform_login). Use HTTPS também no acesso dos hotéis. Se o login funcionar e o dashboard mostrar uma falha, consulte o log PHP da hospedagem antes de redefinir a senha.
+
+## Identificadores públicos
+
+Os links de fichas usam UUIDs, por exemplo `?page=customer&id=550e8400-e29b-41d4-a716-446655440000`. Os links numéricos antigos deixam de abrir. O painel cria o UUID ao apresentar o registro e mantém o mesmo valor nas próximas visitas.
+
+O UUID é validado para o hotel e o tipo de registro. O acesso continua exigindo autenticação e permissões. As chaves internas e os identificadores da API e do MCP permanecem compatíveis com as integrações existentes.
+
+## Configuração e compatibilidade
+
+Novas instalações podem usar variáveis de ambiente com o prefixo `MULTICASH_`. O prefixo antigo continua aceito quando a variável nova não estiver definida. Chaves de cifragem, cookies, bloqueios e caminhos de dados existentes são preservados para manter o acesso às instalações anteriores. O MCP anuncia ferramentas com o prefixo `multicash_` e ainda aceita chamadas com o prefixo anterior.

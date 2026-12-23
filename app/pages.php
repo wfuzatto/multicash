@@ -66,6 +66,7 @@ function renderDashboard(PDO $db, array $settings, array $user): void
 
 function ledgerTable(array $rows, bool $actions = false): void
 {
+    PublicIds::prime('customer', array_column($rows, 'customer_id'));
     tableOpen($actions ? ['Data','Cliente','Tipo','Valor','Descrição','Ações'] : ['Data','Cliente','Tipo','Valor','Descrição']);
     foreach ($rows as $row) {
         echo '<tr><td>' . e(localDate($row['created_at'])) . '</td><td>' .
@@ -112,6 +113,7 @@ function renderCustomers(PDO $db): void
     $offset = ($p - 1) * 25;
     $rows = queryRows($db, "SELECT c.*,g.name AS category,COALESCE((SELECT SUM(remaining) FROM lots WHERE customer_id=c.id),0) AS balance
         FROM customers c LEFT JOIN categories g ON g.id=c.category_id $where ORDER BY c.name,c.id LIMIT 25 OFFSET $offset", $params);
+    PublicIds::prime('customer', array_column($rows, 'id'));
     tableOpen(['Cliente','CPF','Categoria','Saldo','Ação']);
     foreach ($rows as $c) {
         echo '<tr><td><strong>' . e($c['name']) . '</strong></td><td>' .
@@ -189,7 +191,7 @@ function renderOperation(PDO $db, string $page): void
     echo '<section class="panel narrow">';
     formStart($page, $page);
     if ($checkout) {
-        selectField('customer_id', 'Cliente', customerOptions($db), is_string($_GET['customer'] ?? null) ? $_GET['customer'] : '', ['required' => true]);
+        selectField('customer_id', 'Cliente', customerOptions($db), publicQueryId('customer', 'customer'), ['required' => true]);
         field('stay_id', 'Identificador único da estadia', '', 'text', ['required' => true, 'maxlength' => 120]);
         field('stay_type', 'Tipo de estadia', 'Hospedagem', 'text', ['required' => true, 'maxlength' => 80, 'list' => 'stay-types']);
         echo '<datalist id="stay-types"><option value="Hospedagem"><option value="Day use"><option value="Pacote"></datalist>';
@@ -204,7 +206,7 @@ function renderOperation(PDO $db, string $page): void
         }
     } else {
         hiddenField('request_key', bin2hex(random_bytes(24)));
-        customerLookupField($db, optionalId($_GET['customer'] ?? null));
+        customerLookupField($db, publicQueryId('customer', 'customer'));
         field('cashback', 'Cashback a utilizar (R$)', '', 'number', ['required' => true, 'min' => '0.01', 'step' => '0.01']);
         echo '<p class="muted">O saldo e os limites por resgate são verificados. Regras percentuais inferiores a 100% exigem uma integração com o valor da compra.</p>';
     }
@@ -220,7 +222,7 @@ function renderManualCredit(PDO $db): void
     echo '<section class="panel narrow">';
     formStart('manual_credit', 'credit');
     hiddenField('request_key', bin2hex(random_bytes(24)));
-    customerLookupField($db, optionalId($_GET['customer'] ?? null));
+    customerLookupField($db, publicQueryId('customer', 'customer'));
     field('cashback', 'Valor do crédito (R$)', '', 'number', ['required'=>true,'min'=>'0.01','step'=>'0.01']);
     field('reason', 'Motivo do crédito', '', 'text', ['required'=>true,'maxlength'=>120]);
     button('Confirmar crédito');
@@ -247,6 +249,7 @@ function renderStays(PDO $db, array $user): void
     echo '</div>';
     $rows = queryRows($db, 'SELECT s.*,c.name,EXISTS(SELECT 1 FROM ledger r WHERE r.reversal_of=s.ledger_id) AS reversed
         FROM stays s JOIN customers c ON c.id=s.customer_id ORDER BY s.id DESC LIMIT 200');
+    PublicIds::prime('customer', array_column($rows, 'customer_id'));
     tableOpen(['Referência','Cliente','Checkout','Tipo','Valor','Taxa','Cashback','Status','Ação']);
     foreach ($rows as $s) {
         echo '<tr><td>' . e($s['external_id']) . '</td><td><a href="' . e(linkTo('customer', (int) $s['customer_id'])) . '">' .

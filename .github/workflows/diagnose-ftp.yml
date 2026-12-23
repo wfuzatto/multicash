@@ -1,4 +1,4 @@
-name: Diagnosticar destino FTP Cashplus
+name: Diagnosticar destino FTP Multicash
 
 on:
   push:

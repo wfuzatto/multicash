@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/app/environment.php';
+
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 header('X-Content-Type-Options: nosniff');
@@ -13,10 +15,10 @@ header('Content-Security-Policy: ' . $csp);
 header('Cache-Control: no-store');
 
 try {
-    if (is_file(getenv('CASHPLUS_MAINTENANCE_PATH') ?: __DIR__ . '/storage/maintenance.flag')) {
+    if (is_file(multicashEnv('MAINTENANCE_PATH') ?: __DIR__ . '/storage/maintenance.flag')) {
         http_response_code(503);
         header('Retry-After: 120');
-        exit('Cashplus em manutenção. Tente novamente em instantes.');
+        exit('Multicash em manutenção. Tente novamente em instantes.');
     }
     require_once __DIR__ . '/app/admin.php';
     require_once __DIR__ . '/app/api.php';
@@ -24,6 +26,7 @@ try {
     require_once __DIR__ . '/app/tenancy.php';
     require_once __DIR__ . '/app/platform_web.php';
     $platform = platformDatabase();
+    PublicIds::useDatabase($platform);
     $tenant = null;
     $integration = null;
     $isApi = isset($_GET['api']);
@@ -90,7 +93,7 @@ try {
         runPlatform($platform);
     }
 } catch (Throwable $e) {
-    error_log('Cashplus: ' . get_class($e) . ' ' . $e->getMessage());
+    error_log('Multicash: ' . get_class($e) . ' ' . $e->getMessage());
     http_response_code(500);
-    echo 'Não foi possível abrir o Cashplus. Consulte o log do servidor.';
+    echo 'Não foi possível abrir o Multicash. Consulte o log do servidor.';
 }
