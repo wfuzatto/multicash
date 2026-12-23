@@ -101,7 +101,8 @@ try {
         'email'=>'admin-a@example.com','password'=>'senha-segura-123']);
     verifyMulti($status === 303 && str_contains($headers, 'page=account_status'), 'Login pendente n�o mostra status.');
     [$status,$html] = multiHttp('?page=account_status', $cookieA);
-    verifyMulti($status === 200 && str_contains($html, 'Aguardando aprova��o') && str_contains($html, 'Essencial'), 'Status pendente incorreto.');
+    verifyMulti($status === 200 && str_contains($html, 'Aguardando aprova��o') && str_contains($html, 'Essencial'),
+        'Status pendente incorreto. HTTP=' . $status . ' body=' . substr(strip_tags($html), 0, 240));
     [$status] = multiHttp('?tenant=' . $a['slug'] . '&page=customers', $cookieA);
     verifyMulti($status === 303, 'Pendente abriu painel.');
     [$status] = multiHttp('?tenant=' . $a['slug'] . '&api=balance', $cookieA, null, ['Authorization: Bearer ' . $keyB], []);
