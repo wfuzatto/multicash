@@ -105,7 +105,7 @@ Configure a URL pública em Regras de cashback para que os links enviados funcio
 
 ## Integração PMS
 
-A página pública `?page=integration_docs` documenta REST, MCP, OpenAPI e o roteiro do Desbravador. Em **Integrações PMS**, crie um token separado por plataforma com os escopos necessários. O administrador pode usar **Mostrar token** e **Copiar token** para recuperá-lo novamente. O token identifica o hotel e pode ser revogado sem afetar os demais. Tokens antigos armazenados apenas como hash não podem ser recuperados. Crie um novo, atualize a integração e revogue o anterior. Consulte [docs/INTEGRACAO_API_DESBRAVADOR.md](docs/INTEGRACAO_API_DESBRAVADOR.md).
+A página pública `?page=integration_docs` documenta REST, MCP, OpenAPI e o roteiro do Desbravador. Em **Integrações PMS**, crie um token separado por plataforma com os escopos necessários. Cada cartão tem seu próprio campo. O administrador pode usar **Mostrar token**, **Copiar token** e **Ocultar token** no mesmo cartão. O token identifica o hotel e pode ser revogado sem afetar os demais. Tokens antigos armazenados apenas como hash não podem ser recuperados. Crie um novo, atualize a integração e revogue o anterior. Consulte [docs/INTEGRACAO_API_DESBRAVADOR.md](docs/INTEGRACAO_API_DESBRAVADOR.md).
 
 Os tokens recuperáveis são criptografados com a chave de proteção do hotel. Preserve e faça backup das chaves privadas junto à instalação. A perda da chave impede a recuperação dos tokens cifrados.
 

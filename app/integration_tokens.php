@@ -111,17 +111,18 @@ function renderIntegrationTokens(): void
     $rows = queryRows($platform, 'SELECT id,name,token_suffix,scopes,created_at,revoked_at,token_ciphertext FROM platform_integration_tokens
         WHERE tenant_id=? ORDER BY created_at DESC', [$tenant['id']]);
     echo '<section class="panel"><h2>Tokens de integração</h2><p class="muted">Crie um token separado para cada plataforma e selecione apenas as permissões necessárias.</p>';
+    $revealedId = null;
+    $revealedToken = '';
+    $revealErrorId = null;
     if (isset($_SESSION['integration_token_reveal'])) {
         $request = $_SESSION['integration_token_reveal'];
         unset($_SESSION['integration_token_reveal']);
         if (($request['tenant_id'] ?? '') === $tenant['id'] && ($request['user_id'] ?? null) === (int) ($_SESSION['uid'] ?? 0)) {
             try {
-                $token = revealIntegrationToken($platform, $tenant['id'], $request['id'] ?? null);
-                field('new_integration_token', 'Token de integração', $token, 'text', ['readonly'=>true,'autocomplete'=>'off','spellcheck'=>'false']);
-                echo '<button type="button" class="secondary" data-copy-integration-token>Copiar token</button>' .
-                    '<span class="muted" role="status" data-copy-token-status></span>';
+                $revealedToken = revealIntegrationToken($platform, $tenant['id'], $request['id'] ?? null);
+                $revealedId = $request['id'];
             } catch (RuntimeException $e) {
-                echo '<p class="muted">Não foi possível recuperar este token. Verifique a chave de proteção ou crie outro.</p>';
+                $revealErrorId = $request['id'] ?? null;
             }
         }
     }
@@ -137,17 +138,29 @@ function renderIntegrationTokens(): void
     button('Criar token');
     formEnd();
     foreach ($rows as $row) {
-        echo '<div class="panel"><strong>' . e($row['name']) . '</strong> · …' . e($row['token_suffix']) .
+        $canReveal = !$row['revoked_at'] && !empty($row['token_ciphertext']);
+        $value = $canReveal && $revealedId === $row['id'] ? $revealedToken : '';
+        echo '<div class="panel" data-integration-token-card><strong>' . e($row['name']) . '</strong> · …' . e($row['token_suffix']) .
             ' · ' . ($row['revoked_at'] ? 'Revogado' : 'Ativo') . '<p class="muted">' . e($row['scopes']) . '</p>';
+        field('integration_token_' . $row['id'], 'Token de integração', $value, 'text', [
+            'readonly'=>true,'disabled'=>!$canReveal,'autocomplete'=>'off','spellcheck'=>'false',
+            'data-integration-token-value'=>true,'placeholder'=>$row['revoked_at'] ? 'Token revogado' : '••••••••' . $row['token_suffix']]);
+        echo '<div class="integration-token-actions">';
         if (!$row['revoked_at']) {
-            if (!empty($row['token_ciphertext'])) {
-                actionButton('integration_token_reveal', 'integrations', 'Mostrar token', null, ['token_id'=>$row['id']]);
+            if ($canReveal) {
+                formStart('integration_token_reveal', 'integrations');
+                hiddenField('token_id', $row['id']);
+                button('Mostrar token', 'secondary small', ['data-show-integration-token'=>true,'hidden'=>$value !== '']);
+                formEnd();
+                echo '<button type="button" class="secondary small" data-copy-integration-token' . ($value === '' ? ' disabled' : '') . '>Copiar token</button>' .
+                    '<button type="button" class="secondary small" data-hide-integration-token' . ($value === '' ? ' hidden' : '') . '>Ocultar token</button>';
+                if ($revealErrorId === $row['id']) echo '<span class="muted">Não foi possível recuperar o token. Verifique a chave de proteção.</span>';
             } else {
                 echo '<p class="muted">Token antigo sem cópia recuperável. Crie um novo para poder mostrá-lo.</p>';
             }
             actionButton('integration_token_revoke', 'integrations', 'Revogar token', null, ['token_id'=>$row['id']], true);
         }
-        echo '</div>';
+        echo '<span class="muted" role="status" data-copy-token-status></span></div></div>';
     }
     echo '<p><a href="?page=integration_docs">Abrir documentação da API e MCP</a></p></section>';
 }

@@ -1,20 +1,57 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const copyToken = document.querySelector('[data-copy-integration-token]');
-    if (copyToken) {
-        copyToken.addEventListener('click', async () => {
-            const input = document.querySelector('[name="new_integration_token"]');
-            const status = document.querySelector('[data-copy-token-status]');
-            if (!input) return;
+    document.querySelectorAll('[data-integration-token-card]').forEach((card) => {
+        const input = card.querySelector('[data-integration-token-value]');
+        const show = card.querySelector('[data-show-integration-token]');
+        const copy = card.querySelector('[data-copy-integration-token]');
+        const hide = card.querySelector('[data-hide-integration-token]');
+        const status = card.querySelector('[data-copy-token-status]');
+        if (!input || !show || !copy || !hide) return;
+        const updateButtons = () => {
+            const visible = input.value !== '';
+            show.hidden = visible;
+            copy.disabled = !visible;
+            hide.hidden = !visible;
+        };
+        updateButtons();
+        show.closest('form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            show.disabled = true;
+            status.textContent = '';
+            try {
+                const form = event.currentTarget;
+                const response = await fetch(form.getAttribute('action') || window.location.href, {
+                    method: 'POST', body: new FormData(form), credentials: 'same-origin',
+                    headers: {'Accept': 'application/json'}, cache: 'no-store', redirect: 'error'
+                });
+                if (!response.ok) throw new Error('Falha ao recuperar token.');
+                const result = await response.json();
+                if (typeof result.token !== 'string' || !/^cpint_[a-f0-9]{64}$/.test(result.token)) throw new Error('Token inválido.');
+                input.value = result.token;
+                updateButtons();
+            } catch (error) {
+                status.textContent = 'Não foi possível mostrar o token. Recarregue a página e tente novamente.';
+            } finally {
+                show.disabled = false;
+            }
+        });
+        hide.addEventListener('click', () => {
+            input.value = '';
+            input.defaultValue = '';
+            status.textContent = '';
+            updateButtons();
+        });
+        copy.addEventListener('click', async () => {
+            if (!input.value) return;
             try {
                 await navigator.clipboard.writeText(input.value);
-                if (status) status.textContent = 'Token copiado.';
+                status.textContent = 'Token copiado.';
             } catch (error) {
                 input.focus();
                 input.select();
-                if (status) status.textContent = 'Selecione e copie o token.';
+                status.textContent = 'Selecione e copie o token.';
             }
         });
-    }
+    });
     const lookup = document.querySelector('[data-customer-lookup]');
     if (lookup) {
         const list = document.getElementById('customer-matches');

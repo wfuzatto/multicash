@@ -106,6 +106,9 @@ tbody tr:hover { background: #f8fbfb; }
 }
 .field textarea { resize: vertical; }
 .field input[readonly] { background: #f3f7f7; }
+.integration-token-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.integration-token-actions .form { display: contents; }
+[data-integration-token-card] [hidden] { display: none !important; }
 .check { display: flex; gap: 9px; align-items: flex-start; font-size: .9rem; }
 .check input { accent-color: var(--accent); margin-top: 4px; }
 .search { flex: 1; justify-content: flex-end; }

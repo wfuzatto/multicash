@@ -2,7 +2,7 @@
 
 ## Configuração
 
-No painel do hotel, abra **Integrações PMS**, crie um token com o nome da plataforma e selecione os escopos necessários. Copie o token e guarde-o no gerenciador de segredos do conector. Para tokens recuperáveis, o administrador pode usar **Mostrar token** novamente. O banco guarda o hash e uma cópia cifrada dos tokens novos. Revogue o token quando deixar de ser usado. Cada token pertence a um único hotel.
+No painel do hotel, abra **Integrações PMS**, crie um token com o nome da plataforma e selecione os escopos necessários. Copie o token e guarde-o no gerenciador de segredos do conector. Para tokens recuperáveis, o administrador pode usar **Mostrar token**, **Copiar token** e **Ocultar token** no próprio cartão. O banco guarda o hash e uma cópia cifrada dos tokens novos. Revogue o token quando deixar de ser usado. Cada token pertence a um único hotel.
 
 Use HTTPS e o cabeçalho `Authorization: Bearer SEU_TOKEN`. Nunca envie o token na URL, em logs ou no Git. A chave PMS antiga continua compatível com a API legada. Os novos tokens também funcionam no MCP.
 

@@ -12,6 +12,8 @@
 
 ## Recuperação de tokens de integração
 
+- [x] Exibir o campo e os controles de mostrar, copiar e ocultar no cartão de cada token. Validar a separação dos cartões e a proteção por hotel.
+
 - [x] Permitir ao administrador mostrar e copiar novamente tokens novos, com proteção por hotel.
 - [x] Informar a necessidade de criar um novo token quando o anterior só possui hash.
 - [x] Confirmar a publicação e a exibição na hospedagem. O [run 51160846413](https://github.com/wfuzatto/multicash/actions/runs/51160846413) concluiu a validação e a publicação. A página do hotel exibiu o aviso para o token legado.

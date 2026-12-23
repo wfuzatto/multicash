@@ -1,5 +1,11 @@
 # Memória técnica do Cashplus
 
+## Campos dos tokens nos cartões
+
+- Cada cartão apresenta seu próprio campo. A exibição por JavaScript usa o POST autenticado existente, com CSRF, verificação de hotel, auditoria e resposta sem cache. Sem JavaScript, a solicitação retorna ao cartão correspondente.
+- O campo começa vazio após recarregar a página. A cópia e a ocultação operam apenas no cartão selecionado. Tokens revogados ou antigos sem cópia cifrada não são exibidos.
+- Os testes HTTP cobrem dois cartões, autorização e CSRF. A interface foi validada no Chrome com dois tokens de teste.
+
 ## Tabelas compartilhadas no MySQL
 
 - O MySQL usa `cp_p_*` para a plataforma e `cp_s_*` para todos os hotéis. O identificador `tenant_id` integra as chaves primárias, índices únicos e referências entre tabelas operacionais.

@@ -307,9 +307,17 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go('integrations');
             case 'integration_token_reveal':
                 $tenant = TenantContext::get();
-                $record = integrationTokenRecord(platformDatabase(), $tenant['id'], $_POST['token_id'] ?? null);
-                queueIntegrationTokenReveal($tenant['id'], $uid, $record['id']);
+                $platform = platformDatabase();
+                $record = integrationTokenRecord($platform, $tenant['id'], $_POST['token_id'] ?? null);
                 auditEvent($db, $uid, 'integration.token_reveal', ['token_id'=>$record['id']]);
+                if (($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json') {
+                    $token = revealIntegrationToken($platform, $tenant['id'], $record['id']);
+                    header('Content-Type: application/json; charset=utf-8');
+                    header('Cache-Control: no-store');
+                    echo json_encode(['id'=>$record['id'],'token'=>$token], JSON_THROW_ON_ERROR);
+                    exit;
+                }
+                queueIntegrationTokenReveal($tenant['id'], $uid, $record['id']);
                 go('integrations');
             case 'integration_token_revoke':
                 revokeIntegrationToken(platformDatabase(), TenantContext::get()['id'], $_POST['token_id'] ?? '');

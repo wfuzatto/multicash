@@ -227,12 +227,30 @@ try {
           'csrf'=>multiCsrf($html),'token_name'=>'Desbravador','scopes'=>['customer:write','checkout:write','integration:validate']]);
     verifyMulti($status === 303, 'Criação do token falhou.');
     [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
-    verifyMulti($status === 200 && (bool) preg_match('/name="new_integration_token"[^>]*value="(cpint_[a-f0-9]{64})"/', $html, $match), 'Token não exibido.');
-    $token = $match[1];
+    verifyMulti($status === 200 && (bool) preg_match('/name="integration_token_([a-f0-9]{32})"[^>]*value="(cpint_[a-f0-9]{64})"/', $html, $match), 'Token não exibido no cartão.');
+    $token = $match[2];
     $record = queryOne($platform, 'SELECT * FROM platform_integration_tokens WHERE token_hash=?', [hash('sha256',$token)]);
     verifyMulti($record && !str_contains(json_encode($record), $token), 'Token armazenado em texto aberto.');
+    verifyMulti($match[1] === $record['id'] && str_contains($html, 'data-copy-integration-token'), 'Token fora do cartão correspondente.');
+    $otherToken = createIntegrationToken($platform, $b['id'], 'Outra integração', ['customer:write'], $admin);
+    $otherRecord = queryOne($platform, 'SELECT id FROM platform_integration_tokens WHERE token_hash=?', [hash('sha256',$otherToken)]);
     [$status,$html] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB);
-    verifyMulti(!str_contains($html, $token) && str_contains($html, 'Mostrar token'), 'Token exposto sem solicitação.');
+    verifyMulti(!str_contains($html, $token) && !str_contains($html, $otherToken) && str_contains($html, 'Mostrar token') &&
+        str_contains($html, 'name="integration_token_' . $record['id'] . '"') &&
+        str_contains($html, 'name="integration_token_' . $otherRecord['id'] . '"'), 'Campos individuais ausentes ou tokens expostos.');
+    [$status,$body,$headers] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB, [
+        'action'=>'integration_token_reveal','csrf'=>multiCsrf($html),'token_id'=>$otherRecord['id']], ['Accept: application/json']);
+    $result = json_decode($body, true);
+    verifyMulti($status === 200 && ($result['id'] ?? '') === $otherRecord['id'] && ($result['token'] ?? '') === $otherToken &&
+        str_contains(strtolower($headers), 'cache-control: no-store'), 'Exibição individual por JSON falhou.');
+    [$status,$body] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB, [
+        'action'=>'integration_token_reveal','csrf'=>'invalid','token_id'=>$record['id']], ['Accept: application/json']);
+    verifyMulti($status === 403 && !str_contains($body, $token), 'Exibição sem CSRF permitida.');
+    $foreignToken = createIntegrationToken($platform, $a['id'], 'Outro hotel', ['customer:write'], $admin);
+    $foreignRecord = queryOne($platform, 'SELECT id FROM platform_integration_tokens WHERE token_hash=?', [hash('sha256',$foreignToken)]);
+    [$status,$body] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB, [
+        'action'=>'integration_token_reveal','csrf'=>multiCsrf($html),'token_id'=>$foreignRecord['id']], ['Accept: application/json']);
+    verifyMulti($status !== 200 && !str_contains($body, $foreignToken), 'Exibição de token de outro hotel permitida.');
     [$status] = multiHttp('?tenant=' . $b['slug'] . '&page=integrations', $cookieB, [
         'action'=>'integration_token_reveal','csrf'=>multiCsrf($html),'token_id'=>$record['id']]);
     verifyMulti($status === 303, 'Solicitação de exibição falhou.');
