@@ -153,6 +153,81 @@ try {
         str_contains($html, 'Faturamento por mês'), 'Dashboard HTTP MySQL falhou.');
     [$status,$html] = $request('?tenant=' . $a['slug'] . '&page=customers', $cookie);
     $ok($status === 200 && str_contains($html, 'Cliente A'), 'Consulta HTTP de clientes falhou.');
+    changeSubscription($platform, $b['id'], 'reactivate', $admin);
+    // MCP over HTTP must use the same shared tables and the token's tenant, even for identical external IDs.
+    $mcp = static function (?string $token, array $message, array $extra = []) use ($port): array {
+        $headers = ['Content-Type: application/json','Accept: application/json, text/event-stream','Connection: close', ...$extra];
+        if ($token !== null) $headers[] = 'Authorization: Bearer ' . $token;
+        $context = stream_context_create(['http'=>['method'=>'POST','header'=>implode("\r\n", $headers),
+            'content'=>json_encode($message, JSON_THROW_ON_ERROR),'ignore_errors'=>true,'follow_location'=>0,'timeout'=>10]]);
+        $body = file_get_contents('http://127.0.0.1:' . $port . '/mcp.php', false, $context);
+        preg_match('/\s(\d{3})\s/', $http_response_header[0] ?? '', $match);
+        return [(int) ($match[1] ?? 0), $body === false ? null : json_decode($body, true)];
+    };
+    $rpc = static fn(string $method, array $params = []) => ['jsonrpc'=>'2.0','id'=>1,'method'=>$method,'params'=>$params];
+    $call = static fn(string $name, array $arguments) => $rpc('tools/call', ['name'=>'cashplus_' . $name,'arguments'=>$arguments]);
+    $scopes = array_keys(integrationScopes());
+    $tokenA = createIntegrationToken($platform, $a['id'], 'MCP A', $scopes, $admin);
+    $tokenB = createIntegrationToken($platform, $b['id'], 'MCP B', $scopes, $admin);
+    [$status] = $mcp(null, $rpc('tools/list'));
+    $ok($status === 401, 'MCP aceitou acesso sem token.');
+    [$status,$reply] = $mcp($tokenA, $rpc('initialize', ['protocolVersion'=>'2025-11-25','capabilities'=>new stdClass(),
+        'clientInfo'=>['name'=>'mysql-qa','version'=>'1']]));
+    $ok($status === 200 && ($reply['result']['protocolVersion'] ?? '') === '2025-11-25', 'Inicialização MCP MySQL falhou.');
+    [$status,$reply] = $mcp($oldToken, $rpc('tools/list'));
+    $ok($status === 200 && array_column($reply['result']['tools'] ?? [], 'name') === ['cashplus_customer'],
+        'Token legado ou escopos MCP falharam após migração.');
+    [$status] = $mcp($tokenA, $rpc('tools/list'), ['Origin: https://evil.example']);
+    $ok($status === 403, 'MCP aceitou origem inválida.');
+    [$status] = $mcp($tokenA, ['jsonrpc'=>'2.0','method'=>'notifications/initialized']);
+    $ok($status === 202, 'Notificação MCP falhou.');
+    $person = ['external_id'=>'mcp:mesmo','name'=>'Pessoa MCP'];
+    [$status,$reply] = $mcp($tokenA, $call('customer', $person));
+    $mcpA = $reply['result']['structuredContent']['customer_id'] ?? 0;
+    $ok($status === 200 && $mcpA > 0, 'Cadastro MCP A falhou.');
+    [$status,$reply] = $mcp($tokenB, $call('customer', $person));
+    $mcpB = $reply['result']['structuredContent']['customer_id'] ?? 0;
+    $ok($status === 200 && $mcpB > 0 && $mcpB !== $mcpA, 'Cadastro MCP cruzou hotéis.');
+    [$status,$reply] = $mcp($tokenA, $call('customer', $person + ['tenant_id'=>$b['id']]));
+    $ok($status === 200 && !empty($reply['result']['isError']), 'MCP aceitou campo de hotel não documentado.');
+    [$status,$reply] = $mcp($tokenB, $call('balance', ['customer_id'=>$mcpA]));
+    $ok($status === 200 && !empty($reply['result']['isError']), 'MCP leu saldo de outro hotel.');
+    executeSql($da, 'UPDATE settings SET points_per_real=2 WHERE id=1');
+    $checkout = ['status'=>'checked_out','stay_id'=>'mcp:stay','customer_id'=>$mcpA,'total_cents'=>100000,
+        'stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d')];
+    [$status,$reply] = $mcp($tokenB, $call('checkout', $checkout));
+    $ok($status === 200 && !empty($reply['result']['isError']), 'MCP gravou checkout de outro hotel.');
+    [$status,$reply] = $mcp($tokenA, $call('checkout', $checkout));
+    $credit = $reply['result']['structuredContent'] ?? [];
+    $ok($status === 200 && ($credit['cashback_cents'] ?? 0) === 5000, 'Checkout MCP falhou.');
+    [$status,$reply] = $mcp($tokenA, $call('checkout', $checkout));
+    $ok($status === 200 && ($reply['result']['structuredContent']['stay_id'] ?? 0) === $credit['stay_id'], 'Checkout MCP duplicado.');
+    [$status,$reply] = $mcp($tokenA, $call('balance', ['customer_id'=>$mcpA]));
+    $ok($status === 200 && ($reply['result']['structuredContent']['balance_cents'] ?? -1) === 5000 &&
+        ($reply['result']['structuredContent']['points'] ?? -1) === 2000, 'Saldo ou pontos MCP incorretos.');
+    [$status,$reply] = $mcp($tokenB, $call('checkout', array_merge($checkout, ['customer_id'=>$mcpB])));
+    $ok($status === 200 && ($reply['result']['structuredContent']['cashback_cents'] ?? 0) === 5000,
+        'Referência de checkout MCP não foi isolada por hotel.');
+    $redeem = ['customer_id'=>$mcpA,'cashback_cents'=>1000,'purchase_cents'=>100000,'reference'=>'Compra MCP','request_id'=>'mcp:redeem'];
+    [$status,$reply] = $mcp($tokenA, $call('redeem', $redeem));
+    $entry = $reply['result']['structuredContent']['ledger_id'] ?? 0;
+    $ok($status === 200 && $entry > 0, 'Resgate MCP falhou.');
+    [$status,$reply] = $mcp($tokenA, $call('redeem', $redeem));
+    $ok($status === 200 && ($reply['result']['structuredContent']['ledger_id'] ?? 0) === $entry, 'Resgate MCP duplicado.');
+    [$status,$reply] = $mcp($tokenB, $call('redeem', $redeem));
+    $ok($status === 200 && !empty($reply['result']['isError']), 'MCP resgatou saldo de outro hotel.');
+    executeSql($da, 'UPDATE lots SET expires_at=? WHERE customer_id=?', ['2000-01-01 00:00:00', $mcpA]);
+    $ledgerBefore = (int) queryOne($da, 'SELECT COUNT(*) AS n FROM ledger')['n'];
+    [$status,$reply] = $mcp($tokenA, $call('balance', ['customer_id'=>$mcpA]));
+    $ok($status === 200 && ($reply['result']['structuredContent']['balance_cents'] ?? -1) === 0 &&
+        (int) queryOne($da, 'SELECT COUNT(*) AS n FROM ledger')['n'] === $ledgerBefore,
+        'Consulta MCP alterou lançamentos de créditos expirados.');
+    [$status,$reply] = $mcp($oldToken, $call('balance', ['customer_id'=>$mcpB]));
+    $ok($status === 200 && !empty($reply['result']['isError']), 'MCP ignorou escopo do token.');
+    $tokenBRecord = integrationTokenFromRequest($platform, ['HTTP_AUTHORIZATION'=>'Bearer ' . $tokenB]);
+    revokeIntegrationToken($platform, $b['id'], $tokenBRecord['id']);
+    [$status] = $mcp($tokenB, $rpc('tools/list'));
+    $ok($status === 401, 'MCP aceitou token revogado.');
     // Exercise the remaining tenant workflows on the shared schema.
     $uid = (int) queryOne($da, 'SELECT id FROM users LIMIT 1')['id'];
     $service->survey($customer, (int) $stay['id'], 9, 'Ótimo');

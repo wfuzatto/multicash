@@ -111,6 +111,8 @@ Os tokens recuperáveis são criptografados com a chave de proteção do hotel. 
 
 As rotas novas são `POST /api.php/{customer,reservation,checkout,review,balance,redeem,validate}` e `POST /mcp.php`. Envie `Authorization: Bearer SEU_TOKEN`. A especificação está em `/openapi.php`. A chave legada e as rotas `?api=...` permanecem compatíveis.
 
+No MCP, inicialize a conexão por JSON-RPC e consulte `tools/list` para descobrir as ferramentas permitidas. Use `tools/call` para executá-las. O token identifica o hotel automaticamente nas tabelas compartilhadas. Não envie `tenant_id` nos argumentos. A consulta de saldo ignora créditos vencidos sem criar lançamentos. Os argumentos são validados conforme o esquema anunciado por cada ferramenta.
+
 Para homologação, habilite `integration:validate` e a permissão da operação. Envie `{"action":"checkout","payload":{...}}` a `/api.php/validate` ou use `cashplus_validate` no MCP. A resposta verifica a estrutura sem gravar dados. Regras de negócio, saldos e registros existentes são verificados no envio real.
 
 Em Integrações PMS, gere uma chave de API. Guarde-a em local seguro, pois ela é exibida uma única vez. A rotação invalida a chave anterior. Configure o Apache para encaminhar o cabeçalho Authorization. Use HTTPS fora do ambiente local.

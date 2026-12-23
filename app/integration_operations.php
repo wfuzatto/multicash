@@ -93,7 +93,7 @@ function integrationExecute(PDO $db, string $action, array $data, ?array $token 
     if ($action === 'balance') {
         $customer = inputInt($data['customer_id'] ?? '', 1, PHP_INT_MAX);
         if (!queryOne($db, 'SELECT id FROM customers WHERE id=?', [$customer])) throw new ValidationException('Cliente não encontrado.');
-        return ['customer_id'=>$customer,'balance_cents'=>$service->balance($customer),'points'=>pointBalance($db, $customer)];
+        return ['customer_id'=>$customer,'balance_cents'=>$service->balanceSnapshot($customer),'points'=>pointBalance($db, $customer)];
     }
     $id = $service->redeem(inputInt($data['customer_id'] ?? '', 1, PHP_INT_MAX),
         inputInt($data['cashback_cents'] ?? '', 1, 999999999), inputInt($data['purchase_cents'] ?? '', 1, 999999999),

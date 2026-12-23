@@ -5,7 +5,9 @@
 - [x] Usar tabelas operacionais compartilhadas com `tenant_id`, índices e referências por hotel.
 - [x] Validar migração, isolamento, recuperação de falhas e backup em MariaDB local, inclusive com TLS.
 - [x] Confirmar a publicação e a migração na hospedagem. O [run 51168566186](https://github.com/wfuzatto/multicash/actions/runs/51168566186) concluiu a publicação FTP. A página inicial e o painel do Hotel Fazenda Vista Alegre abriram por HTTPS.
-- [ ] Excluir as tabelas arquivadas após autorização e backup verificado.
+- [x] Excluir as 46 tabelas arquivadas após autorização e verificação do backup cifrado.
+- [x] Revalidar o MCP com tabelas compartilhadas, tokens legados, escopos, isolamento e checkout idempotente.
+- [x] Validar argumentos MCP e manter a consulta de saldo sem gravações.
 
 ## Recuperação de tokens de integração
 

@@ -75,6 +75,13 @@ final class Loyalty
         return $this->available($customer);
     }
 
+    // Integration queries must not write expiration entries while reading a balance.
+    public function balanceSnapshot(int $customer): int
+    {
+        return (int) queryOne($this->db, 'SELECT COALESCE(SUM(remaining),0) AS n FROM lots
+            WHERE customer_id=? AND expires_at>?', [$customer, utcNow()])['n'];
+    }
+
     public function saveCustomer(array $data, ?int $id = null): int
     {
         $name = inputText($data['name'] ?? '', 120);

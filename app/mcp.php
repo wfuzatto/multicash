@@ -84,6 +84,9 @@ function handleMcp(PDO $db, array $token): never
         $args = $params['arguments'] ?? [];
         if (!is_array($args)) mcpError($id, -32602, 'Argumentos inválidos.');
         try {
+            if (!integrationAllows($token, $contracts[$action]['scope'])) throw new IntegrationForbidden('Permissão insuficiente.');
+            $errors = integrationSchemaErrors($contracts[$action]['schema'], $args);
+            if ($errors) throw new ValidationException(implode(' ', $errors));
             $result = integrationExecute($db, $action, $args, $token);
             mcpReply($id, ['content'=>[['type'=>'text','text'=>json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]],
                 'structuredContent'=>$result,'isError'=>false]);
