@@ -29,11 +29,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 if (!response.ok) throw new Error('Falha ao recuperar token.');
                 const result = await response.json();
-                if (typeof result.token !== 'string' || !/^cpint_[a-f0-9]{64}$/.test(result.token)) throw new Error('Token inv�lido.');
+                if (typeof result.token !== 'string' || !/^cpint_[a-f0-9]{64}$/.test(result.token)) throw new Error('Token inválido.');
                 input.value = result.token;
                 updateButtons();
             } catch (error) {
-                status.textContent = 'N�o foi poss�vel mostrar o token. Recarregue a p�gina e tente novamente.';
+                status.textContent = 'Não foi possível mostrar o token. Recarregue a página e tente novamente.';
             } finally {
                 toggleToken.disabled = false;
             }
@@ -127,4 +127,3 @@ document.addEventListener('DOMContentLoaded', () => {
         input.addEventListener('focus', () => input.select());
     });
 });
-

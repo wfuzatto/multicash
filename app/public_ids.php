@@ -46,7 +46,7 @@ final class PublicIds
     public static function prime(string $resource, array $ids): void
     {
         $tenant = TenantContext::get()['id'] ?? null;
-        if ($tenant === null) throw new RuntimeException('Hotel indispon�vel.');
+        if ($tenant === null) throw new RuntimeException('Hotel indisponível.');
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($id) => $id > 0)));
         $missing = array_values(array_filter($ids, static fn($id) => !isset(self::$cache[$tenant][$resource][$id])));
         foreach (array_chunk($missing, 400) as $chunk) {
@@ -73,10 +73,10 @@ final class PublicIds
 
     public static function forRecord(string $resource, int $id): string
     {
-        if ($id < 1) throw new InvalidArgumentException('Registro inv�lido.');
+        if ($id < 1) throw new InvalidArgumentException('Registro inválido.');
         self::prime($resource, [$id]);
         $tenant = TenantContext::get()['id'];
-        return self::$cache[$tenant][$resource][$id] ?? throw new RuntimeException('UUID indispon�vel.');
+        return self::$cache[$tenant][$resource][$id] ?? throw new RuntimeException('UUID indisponível.');
     }
 
     public static function resolve(string $resource, mixed $uuid): ?int
@@ -95,13 +95,12 @@ function publicQueryId(string $resource, string $parameter): ?int
     $publicId = $_GET[$parameter];
     if (!PublicIds::valid($publicId)) {
         http_response_code(404);
-        exit('Registro n�o encontrado.');
+        exit('Registro não encontrado.');
     }
     $id = PublicIds::resolve($resource, $publicId);
     if ($id === null) {
         http_response_code(404);
-        exit('Registro n�o encontrado.');
+        exit('Registro não encontrado.');
     }
     return $id;
 }
-

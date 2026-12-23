@@ -187,4 +187,3 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
     .user-menu .badge { display: none; }
     .chart-row { grid-template-columns: 48px minmax(0,1fr) 85px; gap: 6px; font-size: .72rem; }
 }
-

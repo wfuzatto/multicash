@@ -19,7 +19,7 @@ function sessionStart(): void
     ini_set('session.use_only_cookies', '1');
     $sessionPath = multicashEnv('SESSION_PATH') ?: dirname(__DIR__) . '/storage/sessions';
     if (!is_dir($sessionPath) && !@mkdir($sessionPath, 0700, true) && !is_dir($sessionPath)) {
-        throw new RuntimeException('Diret�rio de sess�es indispon�vel.');
+        throw new RuntimeException('Diretório de sessões indisponível.');
     }
     session_save_path($sessionPath);
     session_name('cashplus_session');
@@ -50,7 +50,7 @@ function csrfCheck(): void
     $token = $_POST['csrf'] ?? '';
     if (!is_string($token) || !hash_equals($_SESSION['csrf'] ?? '', $token)) {
         http_response_code(403);
-        exit('Sess�o inv�lida. Recarregue a p�gina.');
+        exit('Sessão inválida. Recarregue a página.');
     }
 }
 
@@ -66,12 +66,12 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
     if ($action === 'demo_request') {
         try {
             if ((int) ($_SESSION['commercial_sent'] ?? 0) > time() - 60) {
-                throw new ValidationException('Aguarde um minuto antes de enviar outra solicita��o.');
+                throw new ValidationException('Aguarde um minuto antes de enviar outra solicitação.');
             }
             saveCommercialRequest($db, $_POST);
             $_SESSION['commercial_sent'] = time();
             unset($_SESSION['commercial_old']);
-            flash('Solicita��o recebida. A equipe comercial poder� entrar em contato.');
+            flash('Solicitação recebida. A equipe comercial poderá entrar em contato.');
         } catch (ValidationException $e) {
             foreach (['name' => 120, 'hotel' => 160, 'email' => 254, 'phone' => 30] as $key => $max) {
                 $_SESSION['commercial_old'][$key] = is_string($_POST[$key] ?? null) ? mb_substr($_POST[$key], 0, $max) : '';
@@ -79,7 +79,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             flash($e->getMessage(), true);
         } catch (Throwable $e) {
             error_log('Multicash commercial: ' . get_class($e));
-            flash('N�o foi poss�vel registrar a solicita��o. Tente novamente.', true);
+            flash('Não foi possível registrar a solicitação. Tente novamente.', true);
         }
         header('Location: ?page=home#contato', true, 303);
         exit;
@@ -92,10 +92,10 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
         if ($action === 'setup' && !$initialized) {
             if (!localSetupAllowed($_SERVER) &&
                 !validRemoteSetup($_SERVER, $_POST['setup_token'] ?? null)) {
-                throw new ValidationException('Configura��o inicial indispon�vel ou token inv�lido.');
+                throw new ValidationException('Configuração inicial indisponível ou token inválido.');
             }
             if (($_POST['password'] ?? '') !== ($_POST['confirm'] ?? '')) {
-                throw new ValidationException('As senhas n�o coincidem.');
+                throw new ValidationException('As senhas não coincidem.');
             }
             $uid = createManagedUser(platformDatabase(), $db, TenantContext::get(), $_POST, null, true);
             if (isset($_POST['setup_token'])) @unlink(dirname(__DIR__) . '/storage/setup-token.sha256');
@@ -126,11 +126,11 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             $token = inputText($_POST['portal_token'] ?? '', 64);
             $customer = queryOne($db, 'SELECT id FROM customers WHERE portal_token=?', [$token]);
             if (!$customer) {
-                throw new ValidationException('Portal indispon�vel.');
+                throw new ValidationException('Portal indisponível.');
             }
             (new Loyalty($db))->survey((int) $customer['id'], inputInt($_POST['stay_id'] ?? '', 1, PHP_INT_MAX),
                 inputInt($_POST['score'] ?? '', 0, 10), inputText($_POST['comment'] ?? '', 1000, false));
-            flash('Obrigado pela sua avalia��o.');
+            flash('Obrigado pela sua avaliação.');
             header('Location: ' . tenantQuery(['portal' => $token]), true, 303);
             exit;
         }
@@ -160,21 +160,21 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go('reservations');
             case 'review_save':
                 saveReview($db, $_POST, $uid);
-                flash('Avalia��o gravada e analisada.');
+                flash('Avaliação gravada e analisada.');
                 go('reviews');
             case 'review_import':
                 $file = $_FILES['csv'] ?? null;
                 if (!$file || $file['error'] !== UPLOAD_ERR_OK || $file['size'] > 1048576 || !is_uploaded_file($file['tmp_name'])) {
-                    throw new ValidationException('Envie um CSV v�lido de at� 1 MB.');
+                    throw new ValidationException('Envie um CSV válido de até 1 MB.');
                 }
                 $stream = fopen($file['tmp_name'], 'rb');
-                if (!$stream) throw new ValidationException('N�o foi poss�vel ler o CSV.');
+                if (!$stream) throw new ValidationException('Não foi possível ler o CSV.');
                 try {
                     $count = importReviews($db, $stream, $uid);
                 } finally {
                     fclose($stream);
                 }
-                flash($count . ' avalia��es importadas.');
+                flash($count . ' avaliações importadas.');
                 go('reviews');
             case 'customer':
                 cpfNumber(inputText($_POST['cpf'] ?? '', 20));
@@ -188,7 +188,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                     exit('Acesso negado.');
                 }
                 if (!executeSql($db, 'UPDATE customers SET portal_token=? WHERE id=?', [bin2hex(random_bytes(32)),$id])) {
-                    throw new ValidationException('Cliente n�o encontrado.');
+                    throw new ValidationException('Cliente não encontrado.');
                 }
                 auditEvent($db, $uid, 'portal.rotate', ['id' => $id]);
                 flash('Link do portal renovado.');
@@ -209,7 +209,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             case 'redeem':
                 $service->redeem(resolveCustomerLookup($db, $_POST['customer_lookup'] ?? ''),
                     decimalScaled($_POST['cashback'] ?? '', 999999999, false), null,
-                    'Balc�o', 'web:' . inputText($_POST['request_key'] ?? '', 64));
+                    'Balcão', 'web:' . inputText($_POST['request_key'] ?? '', 64));
                 flash('Resgate registrado.');
                 go('transactions');
             case 'reverse':
@@ -218,16 +218,16 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go('transactions');
             case 'stay_cancel':
                 $service->cancelStay(inputInt($id ?? '', 1, PHP_INT_MAX));
-                flash('Estadia cancelada e benef�cios estornados.');
+                flash('Estadia cancelada e benefícios estornados.');
                 go('stays');
             case 'reward_save':
                 savePointReward($db, $_POST, $uid, $id);
-                flash('Pr�mio salvo.');
+                flash('Prêmio salvo.');
                 go('rewards');
             case 'reward_redeem':
                 $voucher = redeemPointReward($db, inputInt($_POST['customer_id'] ?? '', 1, PHP_INT_MAX),
                     inputInt($_POST['reward_id'] ?? '', 1, PHP_INT_MAX), inputText($_POST['request_key'] ?? '', 100), $uid);
-                flash('Voucher emitido. C�digo ' . $voucher['code']);
+                flash('Voucher emitido. Código ' . $voucher['code']);
                 go('vouchers');
             case 'voucher_use':
             case 'voucher_cancel':
@@ -252,11 +252,11 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go($return);
             case 'meta_connect_settings':
                 saveMetaConnectSettings($db, $_POST, $uid);
-                flash('Configura��o de conex�o salva.');
+                flash('Configuração de conexão salva.');
                 go('whatsapp_connect');
             case 'meta_connect_complete':
                 completeMetaConnection($db, $_POST, $uid);
-                flash('Conta WhatsApp conectada. Configure os modelos em Notifica��es.');
+                flash('Conta WhatsApp conectada. Configure os modelos em Notificações.');
                 go('whatsapp_connect');
             case 'survey_settings_save':
                 saveSurveySettings($db, $_POST, $uid);
@@ -268,21 +268,21 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go('channels');
             case 'notice':
                 saveNotice($db, $_POST, $uid);
-                flash('Notifica��o salva.');
+                flash('Notificação salva.');
                 go('notice', null, ['event' => inputText($_POST['event'] ?? '', 40), 'channel' => inputText($_POST['channel'] ?? '', 20)]);
             case 'meta_submit':
             case 'meta_sync':
                 $event = inputText($_POST['event'] ?? '', 40);
                 manageMetaTemplate($db, $event, $action === 'meta_submit', $uid);
-                flash($action === 'meta_submit' ? 'Modelo enviado � Meta.' : 'Status sincronizado.');
+                flash($action === 'meta_submit' ? 'Modelo enviado à Meta.' : 'Status sincronizado.');
                 go('notice', null, ['event' => $event, 'channel' => 'whatsapp']);
             case 'draw':
                 if (!isset($_POST['confirm_draw'])) {
-                    throw new ValidationException('Confirme a execu��o do sorteio.');
+                    throw new ValidationException('Confirme a execução do sorteio.');
                 }
                 $draw = $service->draw(inputText($_POST['title'] ?? '', 120), validDay($_POST['start'] ?? ''),
                     validDay($_POST['end'] ?? ''), inputInt($_POST['count'] ?? '', 1, 100), optionalId($_POST['category_id'] ?? null));
-                flash('Sorteio realizado e notifica��es encaminhadas � fila.');
+                flash('Sorteio realizado e notificações encaminhadas à fila.');
                 go('draws', $draw);
             case 'campaign':
                 saveCampaign($db, $_POST, $uid, $id);
@@ -325,12 +325,12 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 go('integrations');
             case 'user':
                 createManagedUser(platformDatabase(), $db, TenantContext::get(), $_POST, $uid);
-                flash('Usu�rio criado.');
+                flash('Usuário criado.');
                 go('users');
             case 'password':
                 $current = is_string($_POST['current'] ?? null) ? $_POST['current'] : '';
                 if (!password_verify($current, $user['password_hash']) || ($_POST['password'] ?? '') !== ($_POST['confirm'] ?? '')) {
-                    throw new ValidationException('Senha atual incorreta ou confirma��o diferente.');
+                    throw new ValidationException('Senha atual incorreta ou confirmação diferente.');
                 }
                 $hash = password_hash(passwordValue($_POST['password'] ?? ''), PASSWORD_DEFAULT);
                 executeSql($db, 'UPDATE users SET password_hash=? WHERE id=?', [$hash,$uid]);
@@ -341,19 +341,19 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
             case 'retry':
                 if (!executeSql($db, "UPDATE outbox SET status='pending',attempts=0,available_at=?,last_error=NULL
                     WHERE id=? AND status='failed' AND recipient!=''", [utcNow(),inputInt($id ?? '', 1, PHP_INT_MAX)])) {
-                    throw new ValidationException('Mensagem indispon�vel para nova tentativa.');
+                    throw new ValidationException('Mensagem indisponível para nova tentativa.');
                 }
                 auditEvent($db, $uid, 'outbox.retry', ['id' => $id]);
                 flash('Mensagem recolocada na fila.');
                 go('outbox');
             default:
-                throw new ValidationException('A��o inv�lida.');
+                throw new ValidationException('Ação inválida.');
         }
     } catch (ValidationException $e) {
         flash($e->getMessage(), true);
     } catch (Throwable $e) {
         error_log('Multicash action: ' . get_class($e) . ' ' . $e->getMessage());
-        flash('N�o foi poss�vel concluir a opera��o. Consulte o log do servidor.', true);
+        flash('Não foi possível concluir a operação. Consulte o log do servidor.', true);
     }
     if ($action === 'survey' && isset($token) && preg_match('/^[a-f0-9]{64}$/D', $token)) {
         header('Location: ' . tenantQuery(['portal' => $token]), true, 303);
@@ -395,16 +395,16 @@ function runWeb(PDO $db): void
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (($_POST['action'] ?? '') === 'demo_request') {
             http_response_code(400);
-            exit('Use a p�gina p�blica para solicitar uma demonstra��o.');
+            exit('Use a página pública para solicitar uma demonstração.');
         }
         $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
         $feature = tenantFeatureFor($action);
-        if ($feature && !tenantAllows($feature)) { http_response_code(403); exit('Recurso indispon�vel no plano.'); }
+        if ($feature && !tenantAllows($feature)) { http_response_code(403); exit('Recurso indisponível no plano.'); }
         if (!tenantAllows('advanced') && (($action === 'settings' &&
             ((float) ($_POST['points_per_real'] ?? 0) > 0 || (float) ($_POST['referral'] ?? 0) > 0)) ||
             ($action === 'checkout' && !empty($_POST['campaign_id'])) ||
             ($action === 'customer' && !empty($_POST['referred_by'])))) {
-            http_response_code(403); exit('Recurso indispon�vel no plano.');
+            http_response_code(403); exit('Recurso indisponível no plano.');
         }
         handlePost($db, $user, $initialized);
     }
@@ -420,7 +420,7 @@ function runWeb(PDO $db): void
         $customer = preg_match('/^[a-f0-9]{64}$/D', $token) ? queryOne($db, 'SELECT * FROM customers WHERE portal_token=?', [$token]) : null;
         if (!$customer) {
             http_response_code(404);
-            renderAuth($settings, $notice, false, false, 'Portal indispon�vel.');
+            renderAuth($settings, $notice, false, false, 'Portal indisponível.');
             return;
         }
         renderPortal($db, $settings, $customer, $notice);
@@ -428,7 +428,7 @@ function runWeb(PDO $db): void
     }
     $page = is_string($_GET['page'] ?? null) ? $_GET['page'] : 'home';
     $feature = tenantFeatureFor($page);
-    if ($feature && !tenantAllows($feature)) { http_response_code(403); exit('Recurso indispon�vel no plano.'); }
+    if ($feature && !tenantAllows($feature)) { http_response_code(403); exit('Recurso indisponível no plano.'); }
     if ($page === 'home') {
         renderLanding($notice, $user !== null, TenantContext::get()['slug'] ?? null);
         return;
@@ -437,7 +437,7 @@ function runWeb(PDO $db): void
         if ($page === 'customer_lookup') {
             http_response_code(401);
             header('Content-Type: application/json; charset=utf-8');
-            echo '{"error":"Autentica��o necess�ria."}';
+            echo '{"error":"Autenticação necessária."}';
             return;
         }
         if ($page !== 'login') go('login');
@@ -457,7 +457,7 @@ function runWeb(PDO $db): void
             echo json_encode(customerLookupRows($db, $term), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         } catch (ValidationException $e) {
             http_response_code(400);
-            echo '{"error":"Busca inv�lida."}';
+            echo '{"error":"Busca inválida."}';
         }
         return;
     }
@@ -485,4 +485,3 @@ function runWeb(PDO $db): void
     }
     renderPage($db, $settings, $user, $page, $notice);
 }
-

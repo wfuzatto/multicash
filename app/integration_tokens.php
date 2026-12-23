@@ -32,10 +32,10 @@ function integrationTokenKey(string $tenantId, bool $create): string
     if ($tenantId === 'legacy') {
         $path = null;
     } else {
-        if (!preg_match('/^[a-f0-9]{32}$/D', $tenantId)) throw new RuntimeException('Hotel inv�lido.');
+        if (!preg_match('/^[a-f0-9]{32}$/D', $tenantId)) throw new RuntimeException('Hotel inválido.');
         $dir = tenantStoragePath();
         if ($create && !is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
-            throw new RuntimeException('Armazenamento de chaves indispon�vel.');
+            throw new RuntimeException('Armazenamento de chaves indisponível.');
         }
         $path = $dir . '/' . $tenantId . '.key';
     }
@@ -46,13 +46,13 @@ function integrationTokenKey(string $tenantId, bool $create): string
 function integrationTokenRecord(PDO $platform, string $tenantId, mixed $id): array
 {
     if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) {
-        throw new ValidationException('Token inv�lido.');
+        throw new ValidationException('Token inválido.');
     }
     $row = queryOne($platform, 'SELECT id,token_hash,token_ciphertext FROM platform_integration_tokens
         WHERE id=? AND tenant_id=? AND revoked_at IS NULL', [$id,$tenantId]);
-    if (!$row) throw new ValidationException('Token indispon�vel.');
+    if (!$row) throw new ValidationException('Token indisponível.');
     if (empty($row['token_ciphertext'])) {
-        throw new ValidationException('Este token antigo n�o pode ser recuperado. Crie um novo token.');
+        throw new ValidationException('Este token antigo não pode ser recuperado. Crie um novo token.');
     }
     return $row;
 }
@@ -62,7 +62,7 @@ function revealIntegrationToken(PDO $platform, string $tenantId, mixed $id): str
     $row = integrationTokenRecord($platform, $tenantId, $id);
     $token = openSecret($row['token_ciphertext'], integrationTokenKey($tenantId, false));
     if (!preg_match('/^cpint_[a-f0-9]{64}$/D', $token) || !hash_equals($row['token_hash'], hash('sha256', $token))) {
-        throw new RuntimeException('N�o foi poss�vel recuperar o token.');
+        throw new RuntimeException('Não foi possível recuperar o token.');
     }
     return $token;
 }
@@ -76,9 +76,9 @@ function createIntegrationToken(PDO $platform, string $tenantId, mixed $name, mi
 {
     $name = inputText($name, 100);
     $available = array_keys(integrationScopes());
-    if (!is_array($requested) || !$requested) throw new ValidationException('Selecione pelo menos uma permiss�o.');
+    if (!is_array($requested) || !$requested) throw new ValidationException('Selecione pelo menos uma permissão.');
     foreach ($requested as $scope) {
-        if (!is_string($scope) || !in_array($scope, $available, true)) throw new ValidationException('Permiss�o inv�lida.');
+        if (!is_string($scope) || !in_array($scope, $available, true)) throw new ValidationException('Permissão inválida.');
     }
     $scopes = array_values(array_unique($requested));
     $id = bin2hex(random_bytes(16));
@@ -95,10 +95,10 @@ function createIntegrationToken(PDO $platform, string $tenantId, mixed $name, mi
 
 function revokeIntegrationToken(PDO $platform, string $tenantId, mixed $id): void
 {
-    if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) throw new ValidationException('Token inv�lido.');
+    if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id)) throw new ValidationException('Token inválido.');
     atomic($platform, function () use ($platform,$tenantId,$id): void {
         if (!executeSql($platform, 'UPDATE platform_integration_tokens SET revoked_at=? WHERE id=? AND tenant_id=? AND revoked_at IS NULL',
-            [utcNow(),$id,$tenantId])) throw new ValidationException('Token indispon�vel.');
+            [utcNow(),$id,$tenantId])) throw new ValidationException('Token indisponível.');
         platformAudit($platform, null, 'integration.token_revoke', $tenantId . ':' . $id);
     });
 }
@@ -110,7 +110,7 @@ function renderIntegrationTokens(): void
     $platform = platformDatabase();
     $rows = queryRows($platform, 'SELECT id,name,token_suffix,scopes,created_at,revoked_at,token_ciphertext FROM platform_integration_tokens
         WHERE tenant_id=? ORDER BY created_at DESC', [$tenant['id']]);
-    echo '<section class="panel"><h2>Tokens de integra��o</h2><p class="muted">Crie um token separado para cada plataforma e selecione apenas as permiss�es necess�rias.</p>';
+    echo '<section class="panel"><h2>Tokens de integração</h2><p class="muted">Crie um token separado para cada plataforma e selecione apenas as permissões necessárias.</p>';
     $revealedId = null;
     $revealedToken = '';
     $revealErrorId = null;
@@ -127,8 +127,8 @@ function renderIntegrationTokens(): void
         }
     }
     formStart('integration_token_create', 'integrations');
-    field('token_name', 'Nome da integra��o', '', 'text', ['required'=>true,'maxlength'=>100,'placeholder'=>'Desbravador']);
-    echo '<fieldset><legend>Permiss�es</legend>';
+    field('token_name', 'Nome da integração', '', 'text', ['required'=>true,'maxlength'=>100,'placeholder'=>'Desbravador']);
+    echo '<fieldset><legend>Permissões</legend>';
     foreach (integrationScopes() as $scope => $label) {
         $checked = in_array($scope, ['customer:write','reservation:write','checkout:write'], true);
         echo '<label class="check"><input' . attrs(['type'=>'checkbox','name'=>'scopes[]','value'=>$scope,'checked'=>$checked]) .
@@ -140,10 +140,10 @@ function renderIntegrationTokens(): void
     foreach ($rows as $row) {
         $canReveal = !$row['revoked_at'] && !empty($row['token_ciphertext']);
         $value = $canReveal && $revealedId === $row['id'] ? $revealedToken : '';
-        echo '<div class="panel" data-integration-token-card><strong>' . e($row['name']) . '</strong> � .' . e($row['token_suffix']) .
-            ' � ' . ($row['revoked_at'] ? 'Revogado' : 'Ativo') . '<p class="muted">' . e($row['scopes']) . '</p>';
+        echo '<div class="panel" data-integration-token-card><strong>' . e($row['name']) . '</strong> · …' . e($row['token_suffix']) .
+            ' · ' . ($row['revoked_at'] ? 'Revogado' : 'Ativo') . '<p class="muted">' . e($row['scopes']) . '</p>';
         echo '<div class="integration-token-row">';
-        field('integration_token_' . $row['id'], 'Token de integra��o', $value, 'text', [
+        field('integration_token_' . $row['id'], 'Token de integração', $value, 'text', [
             'readonly'=>true,'disabled'=>!$canReveal,'autocomplete'=>'off','spellcheck'=>'false',
             'data-integration-token-value'=>true,'placeholder'=>$row['revoked_at'] ? 'Token revogado' : str_repeat(chr(8226), 12) . $row['token_suffix']]);
         if ($canReveal) {
@@ -157,9 +157,9 @@ function renderIntegrationTokens(): void
                 hiddenField('token_id', $row['id']);
                 button($value === '' ? 'Mostrar token' : 'Ocultar token', 'secondary small', ['data-toggle-integration-token'=>true]);
                 formEnd();
-                if ($revealErrorId === $row['id']) echo '<span class="muted" role="status">N�o foi poss�vel recuperar o token. Verifique a chave de prote��o.</span>';
+                if ($revealErrorId === $row['id']) echo '<span class="muted" role="status">Não foi possível recuperar o token. Verifique a chave de proteção.</span>';
             } else {
-                echo '<p class="muted">Token antigo sem c�pia recuper�vel. Crie um novo para poder mostr�-lo.</p>';
+                echo '<p class="muted">Token antigo sem cópia recuperável. Crie um novo para poder mostrá-lo.</p>';
             }
             echo '</div>';
             actionButton('integration_token_revoke', 'integrations', 'Revogar token', null, ['token_id'=>$row['id']], true);
@@ -168,6 +168,5 @@ function renderIntegrationTokens(): void
         }
         echo '<span class="muted integration-token-status" role="status" data-copy-token-status></span></div></div>';
     }
-    echo '<p><a href="?page=integration_docs">Abrir documenta��o da API e MCP</a></p></section>';
+    echo '<p><a href="?page=integration_docs">Abrir documentação da API e MCP</a></p></section>';
 }
-
