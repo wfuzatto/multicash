@@ -172,6 +172,13 @@ function ftpError(int $code): string
     };
 }
 
+function isMulticashIndex(string $index): bool
+{
+    // The previous brand identifies the same installation during a rename.
+    return (str_contains($index, 'Multicash') || str_contains($index, 'Cashplus')) &&
+        str_contains($index, 'app/admin.php') && str_contains($index, 'app/tenancy.php');
+}
+
 function verifyFtpTarget(array $config): void
 {
     $handle = ftpHandle($config, $config['base']);
@@ -189,7 +196,7 @@ function verifyFtpTarget(array $config): void
     $handle = ftpHandle($config, $config['base'] . 'index.php');
     $index = curl_exec($handle);
     curl_close($handle);
-    if ($index === false || !str_contains($index, 'Multicash') || !str_contains($index, 'app/admin.php')) {
+    if ($index === false || !isMulticashIndex($index)) {
         throw new RuntimeException('O destino contém outro site. A publicação foi interrompida.');
     }
 }

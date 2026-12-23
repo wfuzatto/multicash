@@ -14,6 +14,10 @@ function deployReject(callable $callback): void
     try { $callback(); } catch (RuntimeException $e) { return; }
     throw new RuntimeException('Configuração inválida aceita.');
 }
+deployCheck(isMulticashIndex('Cashplus app/admin.php app/tenancy.php') &&
+    isMulticashIndex('Multicash app/admin.php app/tenancy.php') &&
+    !isMulticashIndex('Outro site app/admin.php') &&
+    !isMulticashIndex('Multicash app/admin.php'), 'Identificação do destino FTP inválida.');
 $manifest = deploymentFiles(['index.php','.htaccess','app/.htaccess','app/schema.sql','app/loyalty.php',
     'app/platform-migrate-2.sql','app/platform-migrate-3.sql','app/platform-migrate-6.sql','app/migrate-8.sql',
     'app/environment.php','app/public_ids.php','app/tenancy.php','app/platform_web.php',
