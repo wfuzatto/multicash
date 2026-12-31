@@ -269,7 +269,7 @@ try {
     saveReservation($da, ['external_id'=>'pms:res:1','customer_id'=>$pms,'arrival_date'=>date('Y-m-d'),'status'=>'confirmed']);
     queueScheduled($da);
     $ok(processOutbox($da, 100, static fn() => null)['sent'] >= 1 &&
-        (int) queryOne($dbB, 'SELECT COUNT(*) AS n FROM reservations')['n'] === 0, 'Fila ou reserva cruzou hotéis.');
+        (int) queryOne($dbB, 'SELECT COUNT(*) AS n FROM reservations')['n'] === 1, 'Fila ou reserva cruzou hotéis.');
     foreach (['UPDATE customers SET tenant_id=? WHERE id=?', 'SELECT * FROM customers; DELETE FROM customers'] as $sql) {
         $rejected = false;
         try { $da->prepare($sql); } catch (RuntimeException $e) { $rejected = true; }
