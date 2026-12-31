@@ -209,6 +209,7 @@ try {
     $service->survey($customer, (int) $extraStay['id'], 10, '', ['Bom'], surveyQuestionVersion($questions));
     $ok(surveyQuestions(queryOne($da, 'SELECT answers_json FROM surveys WHERE stay_id=?', [$extraStay['id']])['answers_json'])[0]['answer'] === 'Bom',
         'Resposta personalizada não foi salva.');
+    executeSql($da, 'UPDATE settings SET survey_questions=NULL WHERE id=1');
     executeSql($da, 'UPDATE settings SET points_per_real=2 WHERE id=1');
     $checkout = ['status'=>'checked_out','stay_id'=>'mcp:stay','customer_id'=>$mcpA,'total_cents'=>100000,
         'stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d')];
