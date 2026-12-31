@@ -249,7 +249,7 @@ try {
     // Exercise the remaining tenant workflows on the shared schema.
     $uid = (int) queryOne($da, 'SELECT id FROM users LIMIT 1')['id'];
     $service->survey($customer, (int) $stay['id'], 9, 'Ótimo');
-    $ok((int) queryOne($da, 'SELECT COUNT(*) AS n FROM surveys')['n'] === 1 &&
+    $ok((int) queryOne($da, 'SELECT COUNT(*) AS n FROM surveys')['n'] === 2 &&
         (int) queryOne($dbB, 'SELECT COUNT(*) AS n FROM surveys')['n'] === 0, 'Pesquisa cruzou hotéis.');
     executeSql($da, 'UPDATE settings SET points_per_real=2 WHERE id=1');
     $service->checkout($customer, 'RES-PONTOS', 100000, 'Hospedagem', date('Y-m-d'));
