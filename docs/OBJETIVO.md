@@ -178,4 +178,4 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 - [x] Simplificar regras de cashback, preservando os parâmetros operacionais existentes.
 - [x] Permitir editar perguntas adicionais de texto, escolha única e múltipla, e consultar as respostas.
 - [x] Validar domínio, HTTP, isolamento e sintaxe localmente.
-- [ ] Confirmar os testes MySQL e a publicação pelo workflow.
+- [x] Confirmar os testes MySQL e a publicação pelo workflow. O [run 52971558569](https://github.com/wfuzatto/multicash/actions/runs/52971558569) concluiu a validação e a publicação FTP.
