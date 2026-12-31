@@ -186,4 +186,4 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 - [x] Configurar categorias por diárias únicas do titular e permitir vincular estadias antigas.
 - [x] Exigir reserva vinculada para checkout via API e oferecer acelerador por período.
 - [x] Cobrir titular, sobreposição de diárias e promoção com testes locais.
-- [ ] Confirmar validação MySQL e publicação FTP.
+- [x] Confirmar validação MySQL e publicação FTP. O [run 52975117283](https://github.com/wfuzatto/multicash/actions/runs/52975117283) concluiu as duas etapas.
