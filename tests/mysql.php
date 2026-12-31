@@ -200,7 +200,8 @@ try {
     require_once dirname(__DIR__) . '/app/desk_settings.php';
     saveSurveySettings($da, ['survey_intro'=>'Experiência','survey_question'=>'Recomenda?',
         'survey_comment_label'=>'Comentário','survey_delay_hours'=>'24','survey_questions'=>[
-            ['text'=>'Atendimento','type'=>'single','options'=>"Bom\nRegular"]]], $uid);
+            ['text'=>'Atendimento','type'=>'single','options'=>"Bom\nRegular"]]],
+        (int) queryOne($da, 'SELECT id FROM users LIMIT 1')['id']);
     $questions = surveyQuestions(queryOne($da, 'SELECT survey_questions FROM settings WHERE id=1')['survey_questions']);
     $ok(count($questions) === 1 && empty(queryOne($dbB, 'SELECT survey_questions FROM settings WHERE id=1')['survey_questions']),
         'Perguntas cruzaram hotéis.');
