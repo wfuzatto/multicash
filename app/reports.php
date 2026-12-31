@@ -16,6 +16,19 @@ function hotelMetrics(PDO $db, string $from): array
         FROM ledger l LEFT JOIN ledger original ON original.id=l.reversal_of WHERE date(l.created_at,'-3 hours')>=?", [$from]);
     $nps = queryOne($db, 'SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN v.score>=9 THEN 1 WHEN v.score<=6 THEN -1 ELSE 0 END),0) AS net
         FROM surveys v JOIN stays s ON s.id=v.stay_id WHERE s.cancelled=0 AND s.checkout_date>=?', [$from]);
+    $fromUtc = (new DateTimeImmutable($from . ' 00:00:00', new DateTimeZone('America/Sao_Paulo')))
+        ->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $redeemers = queryOne($db, "SELECT COUNT(DISTINCT l.customer_id) AS n FROM ledger l
+        WHERE l.kind='redeem' AND l.created_at>=?
+        AND NOT EXISTS (SELECT 1 FROM ledger r WHERE r.reversal_of=l.id)", [$fromUtc]);
+    $scores = queryOne($db, 'SELECT COALESCE(SUM(CASE WHEN v.score>=9 THEN 1 ELSE 0 END),0) AS promoters,
+        COALESCE(SUM(CASE WHEN v.score BETWEEN 7 AND 8 THEN 1 ELSE 0 END),0) AS neutrals,
+        COALESCE(SUM(CASE WHEN v.score<=6 THEN 1 ELSE 0 END),0) AS detractors
+        FROM surveys v JOIN stays s ON s.id=v.stay_id WHERE s.cancelled=0 AND s.checkout_date>=?', [$from]);
+    $lifetime = queryOne($db, 'SELECT COALESCE(SUM(s.total_cents),0) AS revenue,COUNT(DISTINCT s.customer_id) AS customers
+        FROM stays s WHERE s.cancelled=0 AND (s.ledger_id IS NULL OR NOT EXISTS
+        (SELECT 1 FROM ledger r WHERE r.reversal_of=s.ledger_id))');
+    $referrals = queryOne($db, "SELECT COUNT(*) AS n FROM customers WHERE referred_by IS NOT NULL AND created_at>=?", [$fromUtc]);
     $customers = (int) $stay['customers'];
     return [
         'stays' => (int) $stay['stays'], 'revenue' => (int) $stay['revenue'], 'customers' => $customers,
@@ -24,7 +37,11 @@ function hotelMetrics(PDO $db, string $from): array
         'return_rate' => $customers ? round((int) $visits['repeat_count'] * 100 / $customers, 1) : 0,
         'generated' => (int) $cash['credit_total'], 'used' => (int) $cash['redeem_total'],
         'nps' => (int) $nps['total'] ? round((int) $nps['net'] * 100 / (int) $nps['total'], 1) : null,
-        'surveys' => (int) $nps['total'],
+        'surveys' => (int) $nps['total'], 'redeemers' => (int) $redeemers['n'],
+        'referrals' => (int) $referrals['n'],
+        'ltv' => (int) $lifetime['customers'] ? (int) round($lifetime['revenue'] / $lifetime['customers']) : null,
+        'promoters' => (int) $scores['promoters'], 'neutrals' => (int) $scores['neutrals'],
+        'detractors' => (int) $scores['detractors'],
     ];
 }
 

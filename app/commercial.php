@@ -93,7 +93,7 @@ function renderLanding(?array $notice, bool $loggedIn, ?string $slug = null, arr
     foreach ([['wallet','Cashback','Defina percentuais, validade e limites. Acompanhe créditos, resgates e extratos.'],
         ['message','Comunicação','Edite mensagens por e-mail e WhatsApp para checkout, uso do saldo e pré-chegada.'],
         ['survey','Satisfação','Envie pesquisas após a estadia e acompanhe as respostas dos hóspedes.'],
-        ['reviews','Análise de avaliações','Organize comentários por temas e sinais de sentimento para orientar a equipe.']] as [$icon,$title,$copy]) {
+        ['survey','Respostas de satisfação','Consulte as respostas e acompanhe os resultados da pesquisa.']] as [$icon,$title,$copy]) {
         echo '<article class="m-feature"><span class="m-feature-icon">' . publicIcon($icon) . '</span><h3>' . e($title) . '</h3><p>' . e($copy) . '</p></article>';
     }
     echo '</div></div></section>';

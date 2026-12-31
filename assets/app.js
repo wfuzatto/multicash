@@ -413,3 +413,21 @@ function initializeSingleScreenPanel() {
 }
 
 document.addEventListener('DOMContentLoaded', initializeSingleScreenPanel);
+
+document.addEventListener('click', (event) => {
+    const add = event.target.closest('[data-add-question]');
+    const remove = event.target.closest('[data-remove-question]');
+    if (remove) remove.closest('[data-question-row]')?.remove();
+    if (!add) return;
+    const editor = add.closest('[data-survey-editor]');
+    const list = editor.querySelector('[data-question-list]');
+    if (list.children.length >= 20) return;
+    const index = 'new' + Date.now() + Math.random().toString(36).slice(2, 8);
+    const template = editor.querySelector('[data-question-template]');
+    const fragment = template.content.cloneNode(true);
+    fragment.querySelectorAll('[name]').forEach((input) => {
+        input.name = input.name.replace('__INDEX__', index);
+    });
+    list.append(fragment);
+    list.lastElementChild.querySelector('input')?.focus();
+});

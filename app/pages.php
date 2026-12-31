@@ -13,7 +13,6 @@ function renderDashboard(PDO $db, array $settings, array $user): void
         ['Cashback', 'Regras, saldo e movimentações.', $admin ? 'program' : 'transactions'],
         ['Comunicação', 'Mensagens e avisos pré-chegada.', $admin ? 'notifications' : 'reservations'],
         ['Pesquisa de satisfação', 'Respostas dos hóspedes e NPS.', 'surveys'],
-        ['Análise de avaliações', 'Temas e sinais de sentimento.', 'reviews'],
     ] as [$label,$description,$page]) {
         echo '<a class="pillar-link" href="' . e(linkTo($page)) . '"><strong>' . e($label) .
             '</strong><span>' . e($description) . '</span></a>';
@@ -27,21 +26,23 @@ function renderDashboard(PDO $db, array $settings, array $user): void
     linkButton('checkout', 'Registrar checkout');
     linkButton('redeem', 'Usar cashback', null, [], 'secondary');
     if ($admin) linkButton('credit', 'Adicionar cashback', null, [], 'secondary');
-    echo '</div></div><div class="metrics">';
-    $cards = [
-        ['Faturamento',brMoney($m['revenue']),'Estadias no período'],
-        ['Cashback gerado',brMoney($m['generated']),'Créditos líquidos de estornos'],
-        ['Cashback utilizado',brMoney($m['used']),'Resgates líquidos de estornos'],
-        ['Clientes visitantes',$m['customers'],'Com checkout no período'],
-        ['Frequência',number_format($m['frequency'], 2, ',', '.'),'Dias de visita por cliente'],
-        ['Taxa de retorno',number_format($m['return_rate'], 1, ',', '.') . '%','Clientes com 2 ou mais dias de visita'],
-        ['NPS',$m['nps'] === null ? '—' : number_format($m['nps'], 1, ',', '.'),$m['surveys'] . ' respostas'],
-        ['Estadias',$m['stays'],'Checkouts registrados'],
+    echo '</div></div><section class="dashboard-summary" aria-label="Resumo do período">';
+    $percent = static fn(int $n): string => $m['surveys'] ? number_format($n * 100 / $m['surveys'], 1, ',', '.') . '%' : '—';
+    $groups = [
+        ['Clientes', [['Visitantes', $m['customers']], ['Usaram cashback', $m['redeemers']], ['Indicações', $m['referrals']], ['Estadias', $m['stays']]]],
+        ['Vendas', [['Faturamento', brMoney($m['revenue'])],
+            ['Ticket médio', $m['stays'] ? brMoney((int) round($m['revenue'] / $m['stays'])) : '—'],
+            ['LTV médio histórico', $m['ltv'] === null ? '—' : brMoney($m['ltv'])]]],
+        ['Cashback', [['Gerado', brMoney($m['generated'])], ['Utilizado', brMoney($m['used'])]]],
+        ['Satisfação', [['Promotores', $percent($m['promoters'])], ['Neutros', $percent($m['neutrals'])],
+            ['Detratores', $percent($m['detractors'])], ['NPS', $m['nps'] === null ? '—' : number_format($m['nps'], 1, ',', '.')]]],
     ];
-    foreach ($cards as [$label,$value,$hint]) {
-        echo '<article class="metric"><span>' . e($label) . '</span><strong>' . e($value) . '</strong><small>' . e($hint) . '</small></article>';
+    foreach ($groups as [$label, $items]) {
+        echo '<article class="summary-card"><h2>' . e($label) . '</h2><dl>';
+        foreach ($items as [$key,$value]) echo '<div><dt>' . e($key) . '</dt><dd>' . e($value) . '</dd></div>';
+        echo '</dl></article>';
     }
-    echo '</div><div class="panel"><div class="section-title"><h2>Movimentações recentes</h2>';
+    echo '</section><div class="panel"><div class="section-title"><h2>Movimentações recentes</h2>';
     linkButton('transactions', 'Ver extrato', null, [], 'secondary small');
     echo '</div>';
     $rows = queryRows($db, 'SELECT l.*,c.name FROM ledger l JOIN customers c ON c.id=l.customer_id ORDER BY l.id DESC LIMIT 8');

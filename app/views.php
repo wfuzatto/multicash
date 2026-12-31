@@ -181,7 +181,7 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
         'Visão geral' => ['dashboard' => 'Dashboard'],
         'Operação' => ['customers' => 'Clientes', 'reservations' => 'Reservas', 'stays' => 'Estadias', 'transactions' => 'Extrato', 'checkout' => 'Registrar checkout',
             'redeem' => 'Usar cashback', 'credit' => 'Adicionar cashback', 'rewards' => 'Catálogo de prêmios', 'vouchers' => 'Vouchers'],
-        'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisas', 'reviews' => 'Análise de avaliações', 'draws' => 'Sorteios'],
+        'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisa de satisfação', 'draws' => 'Sorteios'],
         'Relacionamento' => ['notifications' => 'Notificações', 'campaigns' => 'Campanhas', 'outbox' => 'Fila de envios'],
         'Gestão' => ['reports' => 'Relatórios', 'integrations' => 'Integrações PMS', 'channels' => 'Canais de envio', 'users' => 'Usuários',
             'audit' => 'Auditoria'],
@@ -287,6 +287,7 @@ function renderPortal(PDO $db, array $settings, array $customer, ?array $notice)
         hiddenField('portal_token', $customer['portal_token']);
         hiddenField('stay_id', $stay['id']);
         selectField('score', $settings['survey_question'], ['' => 'Selecione'] + array_combine(range(0, 10), range(0, 10)), '', ['required' => true]);
+        renderSurveyAnswerFields(surveyQuestions($settings['survey_questions'] ?? null));
         area('comment', $settings['survey_comment_label'], '', ['maxlength' => 1000]);
         button('Enviar avaliação');
         formEnd();

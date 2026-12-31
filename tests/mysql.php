@@ -197,6 +197,17 @@ try {
     $ok($status === 200 && !empty($reply['result']['isError']), 'MCP aceitou campo de hotel não documentado.');
     [$status,$reply] = $mcp($tokenB, $call('balance', ['customer_id'=>$mcpA]));
     $ok($status === 200 && !empty($reply['result']['isError']), 'MCP leu saldo de outro hotel.');
+    require_once dirname(__DIR__) . '/app/desk_settings.php';
+    saveSurveySettings($da, ['survey_intro'=>'Experiência','survey_question'=>'Recomenda?',
+        'survey_comment_label'=>'Comentário','survey_delay_hours'=>'24','survey_questions'=>[
+            ['text'=>'Atendimento','type'=>'single','options'=>"Bom\nRegular"]]], $uid);
+    $questions = surveyQuestions(queryOne($da, 'SELECT survey_questions FROM settings WHERE id=1')['survey_questions']);
+    $ok(count($questions) === 1 && empty(queryOne($dbB, 'SELECT survey_questions FROM settings WHERE id=1')['survey_questions']),
+        'Perguntas cruzaram hotéis.');
+    $extraStay = $service->checkout($customer, 'RES-PESQUISA', 100000, 'Hospedagem', date('Y-m-d'));
+    $service->survey($customer, (int) $extraStay['id'], 10, '', ['Bom'], surveyQuestionVersion($questions));
+    $ok(surveyQuestions(queryOne($da, 'SELECT answers_json FROM surveys WHERE stay_id=?', [$extraStay['id']])['answers_json'])[0]['answer'] === 'Bom',
+        'Resposta personalizada não foi salva.');
     executeSql($da, 'UPDATE settings SET points_per_real=2 WHERE id=1');
     $checkout = ['status'=>'checked_out','stay_id'=>'mcp:stay','customer_id'=>$mcpA,'total_cents'=>100000,
         'stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d')];

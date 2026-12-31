@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/validation.php';
+require_once __DIR__ . '/survey_questions.php';
 require_once __DIR__ . '/customer_tools.php';
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/rewards.php';
@@ -332,17 +333,23 @@ final class Loyalty
         });
     }
 
-    public function survey(int $customer, int $stay, int $score, string $comment): void
+    public function survey(int $customer, int $stay, int $score, string $comment, mixed $answers = [], ?string $version = null): void
     {
         $score = inputInt($score, 0, 10);
         $comment = inputText($comment, 1000, false);
-        atomic($this->db, function () use ($customer,$stay,$score,$comment): void {
+        atomic($this->db, function () use ($customer,$stay,$score,$comment,$answers,$version): void {
             if (!queryOne($this->db, 'SELECT id FROM stays WHERE id=? AND customer_id=? AND cancelled=0', [$stay,$customer]) ||
                 queryOne($this->db, 'SELECT id FROM surveys WHERE stay_id=?', [$stay])) {
                 throw new ValidationException('Pesquisa indisponível ou já respondida.');
             }
-            executeSql($this->db, 'INSERT INTO surveys(stay_id,score,comment,created_at) VALUES (?,?,?,?)',
-                [$stay,$score,$comment,utcNow()]);
+            $settings = queryOne($this->db, 'SELECT survey_questions FROM settings WHERE id=1');
+            $questions = surveyQuestions($settings['survey_questions'] ?? null);
+            if (($questions || $version !== null) && $version !== surveyQuestionVersion($questions)) {
+                throw new ValidationException('A pesquisa foi atualizada. Abra o portal novamente.');
+            }
+            $snapshot = surveyAnswers($questions, $answers);
+            executeSql($this->db, 'INSERT INTO surveys(stay_id,score,comment,created_at,answers_json) VALUES (?,?,?,?,?)',
+                [$stay,$score,$comment,utcNow(),json_encode($snapshot, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
         });
     }
 

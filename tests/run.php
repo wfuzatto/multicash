@@ -383,10 +383,10 @@ testCase('migração da versão 5 preserva o programa', function () {
             ALTER TABLE settings DROP COLUMN survey_intro; ALTER TABLE settings DROP COLUMN survey_question;
             ALTER TABLE settings DROP COLUMN survey_comment_label; ALTER TABLE settings DROP COLUMN wa_app_id;
             ALTER TABLE settings DROP COLUMN wa_config_id; ALTER TABLE settings DROP COLUMN wa_app_secret;
-            DROP TABLE commercial_requests; PRAGMA user_version=5;');
+            DROP TABLE commercial_requests; ALTER TABLE settings DROP COLUMN survey_questions; ALTER TABLE surveys DROP COLUMN answers_json; PRAGMA user_version=5;');
         $db = null;
         $db = connectDatabase($path);
-        same(8, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        same(9, (int) $db->query('PRAGMA user_version')->fetchColumn());
         same('Admin', queryOne($db, 'SELECT name FROM users')['name']);
         same(0, count(queryRows($db, 'SELECT * FROM commercial_requests')));
     } finally {
@@ -413,11 +413,11 @@ testCase('Migração da marca preserva nomes personalizados', function (): void 
     $path = tempnam(sys_get_temp_dir(), 'multicash-');
     try {
         $db = connectDatabase($path);
-        $db->exec("UPDATE settings SET program_name='Cashplus Hotel' WHERE id=1; PRAGMA user_version=7");
+        $db->exec("ALTER TABLE settings DROP COLUMN survey_questions; ALTER TABLE surveys DROP COLUMN answers_json; UPDATE settings SET program_name='Cashplus Hotel' WHERE id=1; PRAGMA user_version=7");
         $db = null;
         $db = connectDatabase($path);
         same('Multicash Hotel', queryOne($db, 'SELECT program_name FROM settings WHERE id=1')['program_name']);
-        $db->exec("UPDATE settings SET program_name='Programa próprio' WHERE id=1; PRAGMA user_version=7");
+        $db->exec("ALTER TABLE settings DROP COLUMN survey_questions; ALTER TABLE surveys DROP COLUMN answers_json; UPDATE settings SET program_name='Programa próprio' WHERE id=1; PRAGMA user_version=7");
         $db = null;
         $db = connectDatabase($path);
         same('Programa próprio', queryOne($db, 'SELECT program_name FROM settings WHERE id=1')['program_name']);
@@ -428,5 +428,6 @@ testCase('Migração da marca preserva nomes personalizados', function (): void 
 });
 
 require_once __DIR__ . '/corrections.php';
+require_once __DIR__ . '/survey_dashboard.php';
 echo "\n$passed aprovados, $failed falhas.\n";
 exit($failed ? 1 : 0);

@@ -106,11 +106,12 @@ function saveSettings(PDO $db, array $data, int $actor): void
         throw new ValidationException('O limite máximo deve ser maior ou igual ao mínimo.');
     }
     $months = inputInt($data['months'] ?? '', 1, 120);
-    $delay = inputInt($data['delay'] ?? '', 0, 720);
-    $inactive = inputInt($data['inactive'] ?? '', 1, 3650);
-    $prearrival = inputInt($data['prearrival_days'] ?? '2', 0, 30);
-    $points = inputInt($data['points_per_real'] ?? '0', 0, 1000);
-    $referral = decimalScaled($data['referral'] ?? '0', 999999999);
+    $current = queryOne($db, 'SELECT inactive_days,prearrival_days,survey_delay_hours,points_per_real,referral_cents FROM settings WHERE id=1');
+    $delay = (int) $current['survey_delay_hours'];
+    $inactive = (int) $current['inactive_days'];
+    $prearrival = (int) $current['prearrival_days'];
+    $points = isset($data['points_per_real']) ? inputInt($data['points_per_real'], 0, 1000) : (int) $current['points_per_real'];
+    $referral = isset($data['referral']) ? decimalScaled($data['referral'], 999999999) : (int) $current['referral_cents'];
     $url = rtrim(inputText($data['public_url'] ?? '', 500), '/');
     $parts = parse_url($url);
     if (!filter_var($url, FILTER_VALIDATE_URL) || !$parts || !isset($parts['host'], $parts['scheme']) ||

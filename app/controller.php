@@ -129,7 +129,8 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 throw new ValidationException('Portal indisponível.');
             }
             (new Loyalty($db))->survey((int) $customer['id'], inputInt($_POST['stay_id'] ?? '', 1, PHP_INT_MAX),
-                inputInt($_POST['score'] ?? '', 0, 10), inputText($_POST['comment'] ?? '', 1000, false));
+                inputInt($_POST['score'] ?? '', 0, 10), inputText($_POST['comment'] ?? '', 1000, false),
+                $_POST['answers'] ?? [], isset($_POST['survey_version']) ? inputText($_POST['survey_version'], 64) : null);
             flash('Obrigado pela sua avaliação.');
             header('Location: ' . tenantQuery(['portal' => $token]), true, 303);
             exit;

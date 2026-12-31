@@ -216,3 +216,11 @@ O UUID é validado para o hotel e o tipo de registro. O acesso continua exigindo
 ## Configuração e compatibilidade
 
 Novas instalações podem usar variáveis de ambiente com o prefixo `MULTICASH_`. O prefixo antigo continua aceito quando a variável nova não estiver definida. Chaves de cifragem, cookies, bloqueios e caminhos de dados existentes são preservados para manter o acesso às instalações anteriores. O MCP anuncia ferramentas com o prefixo `multicash_` e ainda aceita chamadas com o prefixo anterior.
+
+## Dashboard e pesquisa de satisfação
+
+O dashboard mostra os clientes únicos que usaram cashback no período, valores de vendas e cashback, distribuição das notas e NPS. O LTV exibido usa o histórico completo de estadias válidas.
+
+Em **Pesquisa de satisfação → Editar pesquisa**, o administrador altera o título, a pergunta de recomendação e o comentário. Use **Adicionar pergunta** para criar perguntas de texto livre, escolha única ou várias alternativas. Informe de 2 a 10 alternativas, uma por linha. As perguntas adicionais são opcionais para o hóspede. As respostas ficam disponíveis na lista de pesquisas, com o texto vigente no momento do envio.
+
+A tela de regras mantém os valores operacionais de reativação e pré-chegada existentes. O prazo do convite fica na edição da pesquisa.

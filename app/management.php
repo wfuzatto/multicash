@@ -17,9 +17,6 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             field('max', 'Máximo por resgate (R$, zero sem limite)', decimalInput((int) $settings['max_redeem_cents']), 'number', ['required' => true, 'min' => 0, 'step' => '0.01']);
             field('cap', 'Máximo da compra atual (%, zero sem limite)', decimalInput((int) $settings['purchase_limit_bps']), 'number', ['required' => true, 'min' => 0, 'max' => 100, 'step' => '0.01']);
             field('months', 'Validade do crédito em meses', $settings['validity_months'], 'number', ['required' => true, 'min' => 1, 'max' => 120]);
-            field('delay', 'Enviar pesquisa após quantas horas', $settings['survey_delay_hours'], 'number', ['required' => true, 'min' => 0, 'max' => 720]);
-            field('inactive', 'Dias sem visita para reativação', $settings['inactive_days'], 'number', ['required' => true, 'min' => 1, 'max' => 3650]);
-            field('prearrival_days', 'Dias de antecedência para pré-chegada', $settings['prearrival_days'], 'number', ['required' => true, 'min' => 0, 'max' => 30]);
             if (tenantAllows('advanced')) {
                 field('points_per_real', 'Pontos por R$ 1 de estadia (zero desativa)', $settings['points_per_real'], 'number', ['required' => true, 'min' => 0, 'max' => 1000]);
                 field('referral', 'Bônus por indicação (R$, zero desativa)', decimalInput((int) $settings['referral_cents']), 'number', ['required' => true, 'min' => 0, 'step' => '0.01']);
@@ -255,6 +252,7 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             field('survey_comment_label', 'Rótulo do comentário', $settings['survey_comment_label'], 'text', ['required'=>true,'maxlength'=>160]);
             field('survey_delay_hours', 'Enviar convite após quantas horas do checkout', $settings['survey_delay_hours'], 'number', ['required'=>true,'min'=>0,'max'=>720]);
             echo '<p class="muted">A nota de recomendação permanece de 0 a 10 para o cálculo do NPS. O novo prazo vale para os próximos convites.</p>';
+            renderSurveyQuestionEditor(surveyQuestions($settings['survey_questions'] ?? null));
             button('Salvar pesquisa');
             formEnd();
             echo '</section>';
@@ -264,12 +262,18 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             if ($user['role'] === 'admin') { echo '<div class="toolbar">'; linkButton('survey_settings', 'Editar pesquisa'); echo '</div>'; }
             $rows = queryRows($db, 'SELECT v.*,c.name,s.external_id FROM surveys v JOIN stays s ON s.id=v.stay_id
                 JOIN customers c ON c.id=s.customer_id ORDER BY v.id DESC LIMIT 200');
-            tableOpen(['Data','Cliente','Estadia','Nota','Comentário']);
+            tableOpen(['Data','Cliente','Estadia','Nota','Comentário','Respostas adicionais']);
             foreach ($rows as $r) {
                 echo '<tr><td>' . e(localDate($r['created_at'])) . '</td><td>' . e($r['name']) . '</td><td>' .
-                    e($r['external_id']) . '</td><td>' . e($r['score']) . '</td><td>' . e($r['comment']) . '</td></tr>';
+                    e($r['external_id']) . '</td><td>' . e($r['score']) . '</td><td>' . e($r['comment']) . '</td><td>';
+                foreach (surveyQuestions($r['answers_json'] ?? null) as $answer) {
+                    $value = $answer['answer'] ?? '';
+                    echo '<p><strong>' . e($answer['question'] ?? '') . '</strong><br>' .
+                        e(is_array($value) ? implode(', ', $value) : $value) . '</p>';
+                }
+                echo '</td></tr>';
             }
-            if (!$rows) tableEmpty(5);
+            if (!$rows) tableEmpty(6);
             tableClose();
             break;
         case 'draws':

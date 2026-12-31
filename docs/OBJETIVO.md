@@ -170,3 +170,12 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 - [x] Validar respostas parciais autenticadas, isolamento multitenant e os testes existentes de domínio, HTTP, MCP, publicação e transporte FTP.
 
 - [x] Restaurar a barra lateral expandida do estilo original, com categorias e links sempre visíveis. O menu móvel continua abrindo por botão, e a navegação continua sem recarga.
+
+## Ajustes solicitados pelo cliente no dashboard e na pesquisa
+
+- [x] Substituir frequência e taxa de retorno no dashboard por resumos de clientes, vendas, cashback e satisfação.
+- [x] Mostrar clientes únicos que utilizaram cashback e retirar a análise de avaliações do menu e dos atalhos.
+- [x] Simplificar regras de cashback, preservando os parâmetros operacionais existentes.
+- [x] Permitir editar perguntas adicionais de texto, escolha única e múltipla, e consultar as respostas.
+- [x] Validar domínio, HTTP, isolamento e sintaxe localmente.
+- [ ] Confirmar os testes MySQL e a publicação pelo workflow.

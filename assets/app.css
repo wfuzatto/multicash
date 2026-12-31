@@ -226,3 +226,16 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
 @media (prefers-reduced-motion: reduce) {
     .workspace .content, .app-dialog-panel { transition: none; animation: none; }
 }
+
+.dashboard-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin:18px 0}
+.summary-card{background:var(--surface,#fff);border:1px solid #dce5e3;border-radius:14px;padding:20px;box-shadow:0 3px 12px #12352b0a}
+.summary-card h2{font-size:1.05rem;color:#08786e;margin:0 0 14px}
+.summary-card dl{margin:0;display:grid;gap:12px}
+.summary-card dt{font-size:.85rem;color:#52646a}
+.summary-card dd{margin:2px 0 0;font-size:1.25rem;font-weight:700;color:#17363c}
+
+.survey-question-row{border:1px solid #dce5e3;border-radius:10px;padding:14px;margin:12px 0}
+.survey-question-row legend{font-weight:600;padding:0 6px}
+.survey-question-row label{display:block;margin:8px 0}
+.survey-option{display:flex!important;align-items:center;gap:8px}
+.survey-option input{width:auto}

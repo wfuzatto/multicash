@@ -108,18 +108,23 @@ REGEX;
 function mysqlInstallSharedSchema(CashplusMysql $db): void
 {
     $ready = "SELECT version FROM cp_schema_versions WHERE scope='shared_schema'";
-    if ((int) ($db->nativeQuery($ready)->fetchColumn() ?: 0) === 2) return;
+    if ((int) ($db->nativeQuery($ready)->fetchColumn() ?: 0) === 3) return;
     $lock = "CONCAT('cashplus:shared:',LEFT(SHA2(DATABASE(),256),40))";
     if ((int) $db->nativeQuery("SELECT GET_LOCK($lock,15)")->fetchColumn() !== 1) {
         throw new RuntimeException('Estrutura compartilhada ocupada.');
     }
     try {
         $version = (int) ($db->nativeQuery($ready)->fetchColumn() ?: 0);
-        if ($version === 2) return;
+        if ($version === 3) return;
+        if ($version === 2) {
+            mysqlEnsureSurveyQuestions($db);
+            return;
+        }
         if ($version === 1) {
             $db->nativeExec("ALTER TABLE cp_s_settings ALTER COLUMN program_name SET DEFAULT 'Multicash Hotel'");
             $db->nativeExec("UPDATE cp_s_settings SET program_name='Multicash Hotel' WHERE program_name='Cashplus Hotel'");
             $db->nativeExec("UPDATE cp_schema_versions SET version=2 WHERE scope='shared_schema'");
+            mysqlEnsureSurveyQuestions($db);
             return;
         }
         $schema = (require __DIR__ . '/mysql-schema.php')['tenant'];
@@ -175,9 +180,22 @@ function mysqlInstallSharedSchema(CashplusMysql $db): void
         }
         $db->nativeExec("INSERT INTO cp_schema_versions(scope,version) VALUES ('shared_schema',2)
             ON DUPLICATE KEY UPDATE version=2");
+        mysqlEnsureSurveyQuestions($db);
     } finally {
         $db->nativeQuery("SELECT RELEASE_LOCK($lock)");
     }
+}
+
+function mysqlEnsureSurveyQuestions(CashplusMysql $db): void
+{
+    foreach (['cp_s_settings' => 'survey_questions', 'cp_s_surveys' => 'answers_json'] as $table => $column) {
+        $q = $db->nativePrepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?');
+        $q->execute([$table, $column]);
+        if (!(int) $q->fetchColumn()) {
+            $db->nativeExec('ALTER TABLE ' . mysqlIdentifier($table) . ' ADD COLUMN ' . mysqlIdentifier($column) . ' LONGTEXT NULL');
+        }
+    }
+    $db->nativeExec("UPDATE cp_schema_versions SET version=3 WHERE scope='shared_schema'");
 }
 
 function mysqlSeedSharedTenant(CashplusMysql $db): void

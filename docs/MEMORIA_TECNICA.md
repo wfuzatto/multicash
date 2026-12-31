@@ -243,3 +243,10 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - O menu voltou ao layout expandido original, com categorias e links em lista vertical permanente. O modo compacto por hover e as categorias recolhíveis foram removidos.
 - Em telas estreitas, o botão Menu abre a lista lateral. Ao escolher uma rota, o menu se fecha e o conteúdo muda sem recarregar a página.
 - A verificação multitenant confirma as seções visíveis e garante que o markup de menu recolhível não retorne.
+
+## Dashboard e perguntas de satisfação
+
+- O dashboard agrupa clientes, vendas, cashback e satisfação. O indicador de uso conta clientes distintos com resgate no período sem estorno. Indicações contam cadastros indicados no período. Ticket médio divide faturamento pelas estadias válidas. LTV histórico divide o faturamento de todas as estadias válidas pelos clientes distintos.
+- A análise de avaliações saiu do menu e dos atalhos. As rotas e os registros anteriores continuam disponíveis para compatibilidade.
+- Os parâmetros de reativação e pré-chegada permanecem no banco com seus valores existentes. A edição das regras simplificadas os preserva.
+- A migração SQLite 9 e a versão 3 do esquema MySQL compartilhado acrescentam configuração de perguntas e respostas em JSON. O servidor valida alternativas, versões e vínculo da pesquisa com a estadia. As respostas guardam o enunciado original.
