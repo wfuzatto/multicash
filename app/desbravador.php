@@ -11,7 +11,10 @@ function desbravadorCheckout(array $row): ?array
     $external = inputText($row['external_customer_id'] ?? '', 108);
     $name = inputText($row['name'] ?? '', 120);
     $total = inputInt($row['total_cents'] ?? '', 1, 999999999);
+    $reservation = inputText($row['reservation_id'] ?? '', 100);
+    $arrival = validDay($row['arrival_date'] ?? '');
     $day = validDay($row['checkout_date'] ?? '');
+    if ($arrival > $day) throw new ValidationException('Período de reserva inválido.');
     if ($day > date('Y-m-d')) throw new ValidationException('Checkout futuro.');
     $customer = ['external_id'=>'desbravador:' . $external,'name'=>$name];
     $cpf = cpfNumber(inputText($row['cpf'] ?? '', 20, false));
@@ -22,7 +25,9 @@ function desbravadorCheckout(array $row): ?array
     if ($email !== '') $customer['email'] = $email;
     if ($phone !== '') $customer['phone'] = phoneNumber($phone);
     return ['status'=>'checked_out','stay_id'=>'desbravador:' . $stay,'total_cents'=>$total,
-        'stay_type'=>inputText($row['stay_type'] ?? '', 80),'checkout_date'=>$day,'customer'=>$customer];
+        'stay_type'=>inputText($row['stay_type'] ?? '', 80),'checkout_date'=>$day,
+        'reservation_external_id'=>'desbravador:' . $reservation,
+        '_arrival_date'=>$arrival,'_holder'=>$customer];
 }
 
 function desbravadorApiUrl(string $base): string

@@ -122,13 +122,13 @@ Todos os endpoints recebem POST com `Content-Type: application/json` e `Authoriz
 | Endpoint | Corpo JSON | Resultado |
 | --- | --- | --- |
 | `?api=customer` | `external_id`, `name` na criação, `cpf`, `email` e `phone` opcionais | ID do cliente criado ou atualizado |
-| `?api=checkout` | `status` com valor `checked_out`, `stay_id`, `customer_id`, `total_cents`, `stay_type`, `checkout_date` e `campaign_id` opcional | ID da estadia, cliente, crédito em centavos e taxa em pontos-base |
+| `?api=checkout` | `status` com valor `checked_out`, `stay_id`, `reservation_external_id`, `total_cents`, `stay_type`, `checkout_date` e `campaign_id` opcional | ID da estadia, cliente, crédito em centavos e taxa em pontos-base |
 | `?api=balance` | `customer_id` | Saldo em centavos e pontos |
 | `?api=redeem` | `customer_id`, `cashback_cents`, `purchase_cents`, `reference` e `request_id` | ID da movimentação |
 | `?api=reservation` | `external_id`, `customer_id`, `arrival_date` e `status` | ID e revisão da reserva |
 | `?api=review` | `source`, `external_id`, `review_date`, `rating`, `rating_scale` opcional e `body` opcional | Confirmação da gravação |
 
-No checkout, também é possível enviar `customer` no lugar de `customer_id` com a permissão `customer:write`. O objeto deve conter `external_id` e `name` na criação. Pode incluir `cpf`, `email` e `phone`. O identificador externo vincula o cadastro. A sincronização atualiza os campos enviados e remove a autorização do canal se o contato mudar. Se o CPF já existir sem esse vínculo, vincule o ID no painel.
+No checkout, a referência da reserva é obrigatória e o titular é obtido da reserva sincronizada. O campo `customer` é aceito para conferir o titular com a permissão `customer:write`. O objeto deve conter `external_id` e `name` na criação. Pode incluir `cpf`, `email` e `phone`. O identificador externo vincula o cadastro. A sincronização atualiza os campos enviados e remove a autorização do canal se o contato mudar. Se o CPF já existir sem esse vínculo, vincule o ID no painel.
 
 O endpoint de reserva também aceita `customer` no lugar de `customer_id`. Envie o identificador estável da reserva e o status `confirmed`, `cancelled`, `checked_in` ou `checked_out`. Sincronize alterações e cancelamentos para interromper avisos pendentes. As datas usam `AAAA-MM-DD`.
 
@@ -138,7 +138,7 @@ Exemplo de checkout com cliente já cadastrado.
 {
   "status": "checked_out",
   "stay_id": "PMS-2505371",
-  "customer_id": 1,
+  "reservation_external_id": "PMS-RES-123",
   "total_cents": 100000,
   "stay_type": "Hospedagem",
   "checkout_date": "2026-12-17"
@@ -224,3 +224,13 @@ O dashboard mostra os clientes únicos que usaram cashback no período, valores 
 Em **Pesquisa de satisfação → Editar pesquisa**, o administrador altera o título, a pergunta de recomendação e o comentário. Use **Adicionar pergunta** para criar perguntas de texto livre, escolha única ou várias alternativas. Informe de 2 a 10 alternativas, uma por linha. As perguntas adicionais são opcionais para o hóspede. As respostas ficam disponíveis na lista de pesquisas, com o texto vigente no momento do envio.
 
 A tela de regras mantém os valores operacionais de reativação e pré-chegada existentes. O prazo do convite fica na edição da pesquisa.
+
+## Categorias por diárias e acelerador
+
+Em **Categorias**, informe o mínimo de diárias para as categorias automáticas. O sistema conta a união dos períodos de hospedagem do titular, da entrada até a véspera da saída. Quartos com datas sobrepostas não duplicam as diárias. Categorias sem mínimo continuam disponíveis para atribuição manual quando não há categorias automáticas ativas.
+
+Em **Categorias → Vincular estadias antigas**, associe cada estadia sem entrada à reserva do mesmo titular. O vínculo recalcula a categoria sem gerar novo crédito. Registros antigos sem datas verificadas não entram na contagem.
+
+Em **Acelerador de cashback**, informe o percentual e as datas inclusivas. A data de checkout determina a promoção. O percentual promocional prevalece sobre a regra de perfil, e o início mais recente prevalece em sobreposições.
+
+A integração deve sincronizar a reserva com o titular e enviar um único checkout consolidado por reserva. O campo obrigatório `reservation_external_id` identifica a reserva. Integrações que enviavam somente `customer_id` no checkout precisam ser atualizadas antes de novos envios.

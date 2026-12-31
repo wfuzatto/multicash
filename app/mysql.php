@@ -223,7 +223,7 @@ function mysqlSchemaReady(MulticashMysql $db): bool
     $shared = $db->scope() !== 'platform' && !$db->legacy();
     $q = $db->nativeQuery('SELECT version FROM cp_schema_versions WHERE scope=' .
         $db->quote($shared ? 'shared_schema' : $db->scope()));
-    return (int) $q->fetchColumn() === ($shared ? 3 : ($db->scope() === 'platform' ? 4 : 2));
+    return (int) $q->fetchColumn() === ($shared ? 4 : ($db->scope() === 'platform' ? 4 : 2));
 }
 
 function mysqlEnsurePublicIds(MulticashMysql $db): void

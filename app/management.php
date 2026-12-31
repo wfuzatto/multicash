@@ -99,9 +99,14 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             break;
         case 'categories':
             titleBlock('Categorias', 'Organize os clientes por perfil de fidelidade.');
+            echo '<div class="toolbar">';
+            linkButton('stay_history', 'Vincular estadias antigas', null, [], 'secondary');
+            echo '</div>';
             echo '<section class="panel narrow">';
             formStart('category', 'categories');
             field('name', 'Nome da categoria', '', 'text', ['required' => true, 'maxlength' => 80]);
+            field('min_nights', 'Mínimo de diárias únicas (opcional)', '', 'number', ['min'=>0,'max'=>100000]);
+            echo '<p class="muted">Categorias com mínimo são calculadas pelas noites do titular, sem duplicar quartos no mesmo período.</p>';
             button('Criar categoria');
             formEnd();
             echo '</section>';
@@ -109,18 +114,56 @@ function renderManagement(PDO $db, array $settings, array $user, string $page, ?
             tableOpen(['Categoria','Status','Ação']);
             foreach ($rows as $row) {
                 echo '<tr><td>' . e($row['name']) . '</td><td>' . statusPill((bool) $row['active']) . '</td><td>';
+                formStart('category', 'categories', (int) $row['id']);
+                field('name', 'Nome', $row['name'], 'text', ['required'=>true,'maxlength'=>80]);
+                field('min_nights', 'Mínimo de diárias', $row['min_nights'] ?? '', 'number', ['min'=>0,'max'=>100000]);
+                button('Salvar', 'secondary small');
+                formEnd();
                 actionButton('toggle', 'categories', $row['active'] ? 'Desativar' : 'Ativar', (int) $row['id'], ['table' => 'categories']);
                 echo '</td></tr>';
             }
             if (!$rows) tableEmpty(3);
             tableClose();
             break;
+        case 'stay_history':
+            titleBlock('Vincular estadias antigas', 'Associe uma estadia sem data de entrada à reserva do mesmo titular. O crédito existente permanece inalterado.');
+            $rows = queryRows($db, 'SELECT s.id,s.external_id,s.checkout_date,c.name FROM stays s JOIN customers c ON c.id=s.customer_id
+                WHERE s.arrival_date IS NULL AND s.cancelled=0 ORDER BY s.id DESC LIMIT 100');
+            foreach ($rows as $row) {
+                echo '<section class="panel narrow"><h2>' . e($row['external_id']) . '</h2><p>' . e($row['name']) .
+                    ' · ' . e(dayDisplay($row['checkout_date'])) . '</p>';
+                formStart('stay_history_save', 'stay_history', (int) $row['id']);
+                field('reservation_external_id', 'Identificador externo da reserva do titular', '', 'text', ['required'=>true,'maxlength'=>120]);
+                button('Vincular');
+                formEnd();
+                echo '</section>';
+            }
+            if (!$rows) echo '<p class="muted">Nenhuma estadia pendente de vínculo.</p>';
+            break;
+        case 'accelerators':
+            titleBlock('Acelerador de cashback', 'Defina o percentual promocional para checkouts dentro do período.');
+            echo '<p class="muted">O acelerador substitui a taxa de perfil durante o período. Em sobreposição, prevalece o início mais recente.</p>';
+            $rows = queryRows($db, 'SELECT * FROM cashback_rules WHERE starts_on IS NOT NULL ORDER BY starts_on DESC,id DESC');
+            foreach ([...$rows, null] as $row) {
+                echo '<section class="panel narrow"><h2>' . ($row ? 'Editar acelerador' : 'Novo acelerador') . '</h2>';
+                formStart('accelerator_save', 'accelerators', $row ? (int) $row['id'] : null);
+                field('name', 'Nome', $row['name'] ?? '', 'text', ['required'=>true,'maxlength'=>100]);
+                field('starts_on', 'Início', $row['starts_on'] ?? '', 'date', ['required'=>true]);
+                field('ends_on', 'Fim', $row['ends_on'] ?? '', 'date', ['required'=>true]);
+                field('rate', 'Cashback no período (%)', decimalInput((int) ($row['rate_bps'] ?? $settings['rate_bps'])), 'number',
+                    ['required'=>true,'min'=>0,'max'=>100,'step'=>'0.01']);
+                button();
+                formEnd();
+                if ($row) actionButton('toggle', 'accelerators', $row['active'] ? 'Desativar' : 'Ativar', (int) $row['id'], ['table'=>'cashback_rules']);
+                echo '</section>';
+            }
+            break;
         case 'rules':
             titleBlock('Regras por perfil', 'Configure percentuais por categoria de cliente, tipo de estadia ou ambos.');
             echo '<div class="toolbar">';
             linkButton('rule', 'Nova regra');
             echo '</div><p class="muted">A regra mais específica prevalece. Em empate, o tipo de estadia tem prioridade e depois a regra mais recente.</p>';
-            $rows = queryRows($db, 'SELECT r.*,c.name AS category FROM cashback_rules r LEFT JOIN categories c ON c.id=r.category_id ORDER BY r.id DESC');
+            $rows = queryRows($db, 'SELECT r.*,c.name AS category FROM cashback_rules r LEFT JOIN categories c ON c.id=r.category_id WHERE r.starts_on IS NULL ORDER BY r.id DESC');
             PublicIds::prime('rule', array_column($rows, 'id'));
             tableOpen(['Regra','Categoria','Estadia','Percentual','Status','Ações']);
             foreach ($rows as $row) {

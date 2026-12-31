@@ -255,8 +255,8 @@ try {
     [$status] = multiHttp('?tenant=' . $a['slug'] . '&page=credit&customer=' . $customerA, $cookieA);
     verifyMulti($status === 404, 'Crédito aceitou ID numérico.');
     [$status,$checkout] = multiHttp('?tenant=' . $a['slug'] . '&page=checkout&customer=' . $publicId, $cookieA);
-    verifyMulti($status === 200 && str_contains($checkout, 'value="' . $customerA . '" selected'),
-        'Checkout não selecionou o cliente pelo UUID.');
+    verifyMulti($status === 200 && str_contains($checkout, 'Checkout pelo motor de reservas') &&
+        !str_contains($checkout, 'name="stay_id"'), 'Checkout manual continua disponível.');
     [$status,$again] = multiHttp('?tenant=' . $a['slug'] . '&page=customers', $cookieA);
     verifyMulti($status === 200 && str_contains($again, 'id=' . $publicId), 'UUID mudou entre requisições.');
     [$status] = multiHttp('?tenant=' . $a['slug'] . '&page=customer&id=' . $customerA, $cookieA);
@@ -339,7 +339,8 @@ try {
     verifyMulti($status === 401, 'Token acessou outro hotel.');
     [$status] = multiHttp('api.php/balance', $guest, null, $auth, ['customer_id'=>$clientId]);
     verifyMulti($status === 403, 'Escopo não bloqueou saldo.');
-    $checkout = ['status'=>'checked_out','stay_id'=>'desbravador:integration-test','customer_id'=>$clientId,
+    saveReservation($dbB, ['external_id'=>'res-test','customer_id'=>$clientId,'arrival_date'=>date('Y-m-d', time()-86400),'status'=>'checked_out']);
+    $checkout = ['status'=>'checked_out','stay_id'=>'desbravador:integration-test','reservation_external_id'=>'res-test','customer_id'=>$clientId,
         'total_cents'=>100000,'stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d')];
     [$status,$body] = multiHttp('api.php/checkout', $guest, null, $auth, $checkout);
     $checkoutResult = json_decode($body, true);

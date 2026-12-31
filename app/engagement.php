@@ -20,6 +20,10 @@ function saveReservation(PDO $db, array $data, ?int $actor = null): array
         if ($old && (int) $old['customer_id'] === $customer && $old['arrival_date'] === $arrival && $old['status'] === $status) {
             return $old;
         }
+        if ($old && queryOne($db, 'SELECT id FROM stays WHERE reservation_external_id=? AND cancelled=0', [$external]) &&
+            ((int) $old['customer_id'] !== $customer || $old['arrival_date'] !== $arrival || $status === 'cancelled')) {
+            throw new ValidationException('Reserva com cashback lançado. Estorne a estadia antes de alterar titular, entrada ou cancelar.');
+        }
         if ($old) {
             executeSql($db, 'UPDATE reservations SET customer_id=?,arrival_date=?,status=?,revision=revision+1,updated_at=? WHERE id=?',
                 [$customer,$arrival,$status,utcNow(),$old['id']]);

@@ -6,10 +6,10 @@ require_once __DIR__ . '/customer_registration.php';
 require_once __DIR__ . '/integration_tokens.php';
 
 const PAGES = ['dashboard','customers','customer','checkout','redeem','transactions','stays','program','rules',
-    'rule','categories','notifications','notice','channels','outbox','surveys','draws','draw','campaigns','campaign',
+    'rule','categories','accelerators','stay_history','notifications','notice','channels','outbox','surveys','draws','draw','campaigns','campaign',
     'reports','integrations','users','audit','account','portal','rewards','reward','reward_redeem','vouchers',
     'reservations','reservation','reviews','review','survey_settings','credit','customer_lookup','whatsapp_connect'];
-const ADMIN_PAGES = ['program','rules','rule','categories','notifications','notice','channels','outbox','draws','draw',
+const ADMIN_PAGES = ['program','rules','rule','categories','accelerators','stay_history','notifications','notice','channels','outbox','draws','draw',
     'campaigns','campaign','integrations','users','audit','reward','review','survey_settings','credit','whatsapp_connect'];
 
 function sessionStart(): void
@@ -148,7 +148,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
         }
         $adminActions = ['settings','category','rule','toggle','channels','notice','meta_submit','meta_sync',
         'api_rotate','api_revoke','integration_token_create','integration_token_revoke','integration_token_reveal','draw','campaign','user','reverse','retry','reward_save','voucher_cancel','stay_cancel',
-            'review_save','review_import','survey_settings_save','manual_credit','meta_connect_settings','meta_connect_complete'];
+            'review_save','review_import','survey_settings_save','accelerator_save','stay_history_save','manual_credit','meta_connect_settings','meta_connect_complete'];
         if (in_array($action, $adminActions, true) && $user['role'] !== 'admin') {
             http_response_code(403);
             exit('Acesso negado.');
@@ -195,12 +195,7 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 flash('Link do portal renovado.');
                 go('customer', $id);
             case 'checkout':
-                $stay = $service->checkout(inputInt($_POST['customer_id'] ?? '', 1, PHP_INT_MAX),
-                    inputText($_POST['stay_id'] ?? '', 120), decimalScaled($_POST['total'] ?? '', 999999999, false),
-                    inputText($_POST['stay_type'] ?? '', 80), validDay($_POST['checkout_date'] ?? ''),
-                    optionalId($_POST['campaign_id'] ?? null));
-                flash('Checkout registrado. Cashback de ' . brMoney((int) $stay['credit_cents']) . '.');
-                go('stays');
+                throw new ValidationException('O checkout deve ser enviado pelo motor de reservas com o titular da reserva.');
             case 'manual_credit':
                 $service->manualCredit(resolveCustomerLookup($db, $_POST['customer_lookup'] ?? ''),
                     decimalScaled($_POST['cashback'] ?? '', 999999999, false), inputText($_POST['reason'] ?? '', 120),
@@ -240,9 +235,17 @@ function handlePost(PDO $db, ?array $user, bool $initialized): never
                 flash('Regras salvas.');
                 go('program');
             case 'category':
-                saveCategory($db, $_POST, $uid);
+                saveCategory($db, $_POST, $uid, $id);
                 flash('Categoria criada.');
                 go('categories');
+            case 'stay_history_save':
+                reconcileStayHistory($db, inputInt($id ?? '', 1, PHP_INT_MAX), inputText($_POST['reservation_external_id'] ?? '', 120), $uid);
+                flash('Estadia vinculada. Categoria recalculada sem novo crédito.');
+                go('stay_history');
+            case 'accelerator_save':
+                saveAccelerator($db, $_POST, $uid, $id);
+                flash('Acelerador salvo.');
+                go('accelerators');
             case 'rule':
                 saveRule($db, $_POST, $uid, $id);
                 flash('Regra salva.');

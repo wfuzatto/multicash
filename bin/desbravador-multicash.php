@@ -60,6 +60,15 @@ try {
             if ($payload === null) { $counts['ignorados']++; continue; }
             $counts['validos']++;
             if ($send) {
+                $holder = $payload['_holder'];
+                $arrival = $payload['_arrival_date'];
+                unset($payload['_holder'], $payload['_arrival_date']);
+                $base = substr($url, 0, -strlen('checkout'));
+                $status = desbravadorSend($base . 'customer', $key, $holder);
+                if ($status !== 200) { $counts['falhas']++; continue; }
+                $status = desbravadorSend($base . 'reservation', $key, ['external_id'=>$payload['reservation_external_id'],
+                    'arrival_date'=>$arrival,'status'=>'checked_out','customer'=>$holder]);
+                if ($status !== 200) { $counts['falhas']++; continue; }
                 $status = desbravadorSend($url, $key, $payload);
                 if ($status !== 200) { $counts['falhas']++; continue; }
                 $counts['enviados']++;

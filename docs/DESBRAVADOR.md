@@ -34,11 +34,13 @@ O SQL deve ser uma consulta `SELECT` ou `WITH` validada no ambiente. A conexão 
 | Coluna | Contrato |
 | --- | --- |
 | `status` | `checked_out` somente para saídas efetivamente concluídas |
-| `stay_id` | Identificador estável e único da estadia |
-| `external_customer_id` | Identificador estável do hóspede |
-| `name` | Nome do hóspede |
+| `stay_id` | Identificador estável e único do checkout consolidado da reserva |
+| `external_customer_id` | Identificador estável do titular da reserva |
+| `name` | Nome do titular |
 | `total_cents` | Valor elegível em centavos inteiros |
 | `stay_type` | Tipo de estadia usado nas regras |
+| `reservation_id` | Identificador estável da reserva, compartilhado pelos quartos |
+| `arrival_date` | Data de entrada AAAA-MM-DD |
 | `checkout_date` | Data de saída no formato AAAA-MM-DD |
 | `cpf`, `email`, `phone` | Opcionais, quando disponíveis e válidos |
 
@@ -55,3 +57,5 @@ Após conferir a simulação e autorizar o teste operacional, execute com `--sen
 Para agendar, configure o Agendador de Tarefas com o executável PHP, o caminho absoluto do script e `--send`. Use a conta de serviço com as variáveis configuradas e diretório inicial na pasta do Multicash. Monitore o código de saída e o resumo JSON. O processo evita execuções simultâneas locais.
 
 Reenvios com o mesmo identificador e os mesmos dados são idempotentes. Alterações divergentes exigem revisão da estadia no Multicash. O conector não presume consentimento para mensagens. Falhas devem ser investigadas antes de ampliar o período de sincronização.
+
+O conector sincroniza cliente titular, reserva e checkout nessa ordem. A consulta deve consolidar os quartos em uma linha por reserva e identificar o titular real. O token precisa de `customer:write`, `reservation:write` e `checkout:write`.

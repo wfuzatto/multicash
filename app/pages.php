@@ -23,7 +23,6 @@ function renderDashboard(PDO $db, array $settings, array $user): void
         echo '<a' . attrs(['href' => linkTo('dashboard', null, ['period' => $p]), 'class' => $p === $period ? 'selected' : null]) . '>' . $p . ' dias</a>';
     }
     echo '</div><div class="actions">';
-    linkButton('checkout', 'Registrar checkout');
     linkButton('redeem', 'Usar cashback', null, [], 'secondary');
     if ($admin) linkButton('credit', 'Adicionar cashback', null, [], 'secondary');
     echo '</div></div><section class="dashboard-summary" aria-label="Resumo do período">';
@@ -161,7 +160,7 @@ function renderCustomer(PDO $db, array $settings, ?int $id, array $user): void
     if ($id) {
         $balance = (new Loyalty($db))->balance($id);
         echo '<h2>Carteira</h2><div class="balance-card"><span>Saldo disponível</span><strong>' . e(brMoney($balance)) .
-            '</strong><small>' . e(pointBalance($db, $id)) . ' pontos</small></div>';
+            '</strong><small>' . e(pointBalance($db, $id)) . ' pontos · ' . e(customerNights($db, $id)) . ' diárias únicas registradas</small></div>';
         if ($user['role'] === 'admin') {
             echo '<p>'; linkButton('credit', 'Adicionar cashback', null, ['customer'=>$id], 'secondary'); echo '</p>';
         }
@@ -245,9 +244,6 @@ function renderTransactions(PDO $db, array $user): void
 function renderStays(PDO $db, array $user): void
 {
     titleBlock('Estadias', 'Checkouts recebidos pelo PMS ou registrados pela equipe.');
-    echo '<div class="toolbar">';
-    linkButton('checkout', 'Registrar checkout');
-    echo '</div>';
     $rows = queryRows($db, 'SELECT s.*,c.name,EXISTS(SELECT 1 FROM ledger r WHERE r.reversal_of=s.ledger_id) AS reversed
         FROM stays s JOIN customers c ON c.id=s.customer_id ORDER BY s.id DESC LIMIT 200');
     PublicIds::prime('customer', array_column($rows, 'customer_id'));

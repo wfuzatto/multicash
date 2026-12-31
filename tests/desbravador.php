@@ -8,10 +8,11 @@ function checkBridge(bool $ok, string $message): void
     if (!$ok) throw new RuntimeException($message);
 }
 $row = ['status'=>'checked_out','stay_id'=>'hotel1:123','external_customer_id'=>'456','name'=>'Hóspede Teste',
-    'total_cents'=>'125000','stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d')];
+    'total_cents'=>'125000','stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d'),
+    'reservation_id'=>'res:123','arrival_date'=>date('Y-m-d', time()-86400)];
 $payload = desbravadorCheckout($row);
 checkBridge($payload['stay_id'] === 'desbravador:hotel1:123' && $payload['total_cents'] === 125000 &&
-    $payload['customer']['external_id'] === 'desbravador:456', 'Mapeamento inválido.');
+    $payload['_holder']['external_id'] === 'desbravador:456' && $payload['reservation_external_id'] === 'desbravador:res:123', 'Mapeamento inválido.');
 checkBridge(desbravadorCheckout(array_merge($row, ['status'=>'confirmed'])) === null, 'Estadia aberta foi aceita.');
 foreach ([['total_cents'=>'0'],['checkout_date'=>'2099-12-31'],['external_customer_id'=>''],['cpf'=>'11111111111']] as $bad) {
     try { desbravadorCheckout(array_merge($row, $bad)); $rejected = false; }

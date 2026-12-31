@@ -250,3 +250,10 @@ A referência Fidelimax foi consultada em modo de leitura e seu mapa está em `d
 - A análise de avaliações saiu do menu e dos atalhos. As rotas e os registros anteriores continuam disponíveis para compatibilidade.
 - Os parâmetros de reativação e pré-chegada permanecem no banco com seus valores existentes. A edição das regras simplificadas os preserva.
 - A migração SQLite 9 e a versão 3 do esquema MySQL compartilhado acrescentam configuração de perguntas e respostas em JSON. O servidor valida alternativas, versões e vínculo da pesquisa com a estadia. As respostas guardam o enunciado original.
+
+## Titular, diárias e acelerador
+
+- O checkout da API exige reserva sincronizada e credita o titular cadastrado. Uma reserva aceita um único checkout consolidado. Alterar titular ou cancelar reserva com crédito exige estorno prévio.
+- As categorias com mínimo usam a união dos intervalos [entrada, saída), evitando contar quartos sobrepostos. O cálculo inclui a estadia em processamento. A reconciliação de históricos associa reservas verificadas sem alterar créditos antigos.
+- O acelerador usa a data de checkout e percentual absoluto. Entre promoções simultâneas prevalece a de início mais recente. Sem promoção aplica-se a regra de perfil ou o padrão.
+- SQLite 10 e MySQL compartilhado 4 acrescentam os campos de período, vínculo e mínimo de diárias. A integração Desbravador exige mapeamento do titular e reserva no SQL de origem.

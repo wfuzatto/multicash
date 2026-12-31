@@ -211,7 +211,10 @@ try {
         'Resposta personalizada não foi salva.');
     executeSql($da, 'UPDATE settings SET survey_questions=NULL WHERE id=1');
     executeSql($da, 'UPDATE settings SET points_per_real=2 WHERE id=1');
-    $checkout = ['status'=>'checked_out','stay_id'=>'mcp:stay','customer_id'=>$mcpA,'total_cents'=>100000,
+    foreach ([[$da,$mcpA],[$dbB,$mcpB]] as [$tenantDb,$holder]) {
+        saveReservation($tenantDb, ['external_id'=>'mcp:res','customer_id'=>$holder,'arrival_date'=>date('Y-m-d', time()-86400),'status'=>'checked_out']);
+    }
+    $checkout = ['status'=>'checked_out','stay_id'=>'mcp:stay','reservation_external_id'=>'mcp:res','customer_id'=>$mcpA,'total_cents'=>100000,
         'stay_type'=>'Hospedagem','checkout_date'=>date('Y-m-d')];
     [$status,$reply] = $mcp($tokenB, $call('checkout', $checkout));
     $ok($status === 200 && !empty($reply['result']['isError']), 'MCP gravou checkout de outro hotel.');

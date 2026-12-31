@@ -25,12 +25,12 @@ Todas as rotas REST recebem JSON por POST. Se o servidor não aceitar `PATH_INFO
 Antes de habilitar o envio, o conector pode executar uma validação estrutural com o corpo abaixo. O token também precisa da permissão de checkout. A resposta `valid: true` confirma a estrutura. Regras de negócio, referências existentes e saldo são verificados no envio real.
 
 ```json
-{"action":"checkout","payload":{"status":"checked_out","stay_id":"desbravador:estadia-123","customer_id":1,"total_cents":100000,"stay_type":"Hospedagem","checkout_date":"2026-12-17"}}
+{"action":"checkout","payload":{"status":"checked_out","stay_id":"desbravador:estadia-123","reservation_external_id":"desbravador:reserva-123","total_cents":100000,"stay_type":"Hospedagem","checkout_date":"2026-12-17"}}
 ```
 
 Em caso de `valid: false`, consulte `errors` e corrija os campos. A ferramenta MCP equivalente é `multicash_validate`.
 
-Em reserva e checkout, prefira `customer_id` retornado por `customer`. O objeto `customer` também é aceito quando o token possui `customer:write`. Valores são inteiros em centavos de real. Datas usam `AAAA-MM-DD`. Nenhum consentimento de comunicação é inferido pela integração. A mudança de e-mail ou telefone remove a autorização do canal alterado.
+Sincronize a reserva com o titular antes do checkout. Use `reservation_external_id` no checkout e envie o valor consolidado da reserva uma única vez. Em reserva, prefira `customer_id` retornado por `customer`. O objeto `customer` também é aceito quando o token possui `customer:write`. Valores são inteiros em centavos de real. Datas usam `AAAA-MM-DD`. Nenhum consentimento de comunicação é inferido pela integração. A mudança de e-mail ou telefone remove a autorização do canal alterado.
 
 Exemplo de cliente
 
@@ -47,7 +47,7 @@ Resposta
 Exemplo de checkout
 
 ```json
-{"status":"checked_out","stay_id":"desbravador:estadia-123","customer_id":1,"total_cents":100000,"stay_type":"Hospedagem","checkout_date":"2026-12-17"}
+{"status":"checked_out","stay_id":"desbravador:estadia-123","reservation_external_id":"desbravador:reserva-123","total_cents":100000,"stay_type":"Hospedagem","checkout_date":"2026-12-17"}
 ```
 
 Resposta ilustrativa com regra de 5%
@@ -71,7 +71,7 @@ Envie `Content-Type: application/json`, `Accept: application/json, text/event-st
 ## Orientação para o Desbravador
 
 1. Confirme na instalação real os identificadores estáveis de hóspede e estadia, a data de saída, o status de checkout e o valor elegível. Revise cancelamentos, estornos e a composição do valor com a operação do hotel.
-2. Em homologação, valide a estrutura com `validate` antes de gravar. Em seguida, envie o cliente e guarde o `customer_id`. Use-o para enviar apenas saídas concluídas com `status=checked_out` e `stay_id` único e estável. Prefixe as referências com `desbravador:`.
+2. Em homologação, valide a estrutura com `validate` antes de gravar. Em seguida, envie o titular e a reserva antes do checkout. Use a referência da reserva para enviar apenas saídas concluídas com `status=checked_out` e `stay_id` único e estável. Prefixe as referências com `desbravador:`.
 3. Em falhas transitórias, repita os mesmos dados e a mesma referência. Checkouts divergentes com a mesma referência são recusados. Consulte o corpo da resposta em 422 e corrija o mapeamento antes de reenviar.
 4. Trate 401 como token inválido ou revogado, 403 como falta de permissão ou plano e 422 como validação ou conflito. Use retentativas limitadas para falhas de rede e 5xx. Registre identificadores técnicos e status sem tokens ou dados pessoais.
 5. Faça primeiro uma simulação somente leitura e valide os resultados com o hotel. Habilite envios reais somente após aprovação operacional. O contrato não determina o SQL do fornecedor nem concede consentimento de mensagens.

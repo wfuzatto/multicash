@@ -179,3 +179,11 @@ O [run 50144719941](https://github.com/wfuzatto/multicash/actions/runs/501447199
 - [x] Permitir editar perguntas adicionais de texto, escolha única e múltipla, e consultar as respostas.
 - [x] Validar domínio, HTTP, isolamento e sintaxe localmente.
 - [x] Confirmar os testes MySQL e a publicação pelo workflow. O [run 52971558569](https://github.com/wfuzatto/multicash/actions/runs/52971558569) concluiu a validação e a publicação FTP.
+
+## Titular, diárias e acelerador
+
+- [x] Retirar Estadias e Registrar checkout do menu de operação e bloquear checkout manual.
+- [x] Configurar categorias por diárias únicas do titular e permitir vincular estadias antigas.
+- [x] Exigir reserva vinculada para checkout via API e oferecer acelerador por período.
+- [x] Cobrir titular, sobreposição de diárias e promoção com testes locais.
+- [ ] Confirmar validação MySQL e publicação FTP.

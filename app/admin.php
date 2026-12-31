@@ -127,15 +127,26 @@ function saveSettings(PDO $db, array $data, int $actor): void
     });
 }
 
-function saveCategory(PDO $db, array $data, int $actor): void
+function saveCategory(PDO $db, array $data, int $actor, ?int $id = null): void
 {
     $name = inputText($data['name'] ?? '', 80);
-    atomic($db, function () use ($db,$name,$actor): void {
-        if (queryOne($db, 'SELECT id FROM categories WHERE name=?', [$name])) {
-            throw new ValidationException('Categoria já cadastrada.');
+    $minimum = ($data['min_nights'] ?? '') === '' ? null : inputInt($data['min_nights'], 0, 100000);
+    atomic($db, function () use ($db,$name,$minimum,$actor,$id): void {
+        if (queryOne($db, 'SELECT id FROM categories WHERE name=? AND id!=?', [$name,$id ?? 0]) ||
+            ($minimum !== null && queryOne($db, 'SELECT id FROM categories WHERE min_nights=? AND id!=?', [$minimum,$id ?? 0]))) {
+            throw new ValidationException('Nome ou quantidade mínima já cadastrados.');
         }
-        executeSql($db, 'INSERT INTO categories(name) VALUES (?)', [$name]);
-        auditEvent($db, $actor, 'category.create', ['id' => (int) $db->lastInsertId()]);
+        if ($id !== null) {
+            if (!queryOne($db, 'SELECT id FROM categories WHERE id=?', [$id])) throw new ValidationException('Categoria não encontrada.');
+            executeSql($db, 'UPDATE categories SET name=?,min_nights=? WHERE id=?', [$name,$minimum,$id]);
+        } else {
+            executeSql($db, 'INSERT INTO categories(name,min_nights) VALUES (?,?)', [$name,$minimum]);
+            $id = (int) $db->lastInsertId();
+        }
+        foreach (queryRows($db, 'SELECT DISTINCT customer_id FROM stays WHERE arrival_date IS NOT NULL AND cancelled=0') as $row) {
+            applyNightCategory($db, (int) $row['customer_id']);
+        }
+        auditEvent($db, $actor, 'category.save', ['id'=>$id]);
     });
 }
 
@@ -172,6 +183,9 @@ function toggleRecord(PDO $db, string $table, int $id, int $actor): void
     atomic($db, function () use ($db,$table,$id,$actor): void {
         if (!executeSql($db, "UPDATE $table SET active=1-active WHERE id=?", [$id])) {
             throw new ValidationException('Registro não encontrado.');
+        }
+        if ($table === 'categories') {
+            foreach (queryRows($db, 'SELECT id FROM customers') as $customer) applyNightCategory($db, (int) $customer['id']);
         }
         auditEvent($db, $actor, 'record.toggle', ['table' => $table, 'id' => $id]);
     });

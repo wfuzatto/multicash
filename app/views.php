@@ -179,15 +179,15 @@ function renderPage(PDO $db, array $settings, array $user, string $page, ?array 
 {
     $groups = [
         'Visão geral' => ['dashboard' => 'Dashboard'],
-        'Operação' => ['customers' => 'Clientes', 'reservations' => 'Reservas', 'stays' => 'Estadias', 'transactions' => 'Extrato', 'checkout' => 'Registrar checkout',
+        'Operação' => ['customers' => 'Clientes', 'reservations' => 'Reservas', 'transactions' => 'Extrato',
             'redeem' => 'Usar cashback', 'credit' => 'Adicionar cashback', 'rewards' => 'Catálogo de prêmios', 'vouchers' => 'Vouchers'],
-        'Programa' => ['program' => 'Regras de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisa de satisfação', 'draws' => 'Sorteios'],
+        'Programa' => ['program' => 'Regras de cashback', 'accelerators' => 'Acelerador de cashback', 'rules' => 'Regras por perfil', 'categories' => 'Categorias', 'surveys' => 'Pesquisa de satisfação', 'draws' => 'Sorteios'],
         'Relacionamento' => ['notifications' => 'Notificações', 'campaigns' => 'Campanhas', 'outbox' => 'Fila de envios'],
         'Gestão' => ['reports' => 'Relatórios', 'integrations' => 'Integrações PMS', 'channels' => 'Canais de envio', 'users' => 'Usuários',
             'audit' => 'Auditoria'],
     ];
     $parent = ['customer' => 'customers','rule' => 'rules','notice' => 'notifications','draw' => 'draws',
-        'survey_settings' => 'surveys','whatsapp_connect' => 'channels','credit' => 'transactions',
+        'stay_history' => 'categories','survey_settings' => 'surveys','whatsapp_connect' => 'channels','credit' => 'transactions',
         'campaign' => 'campaigns','reward' => 'rewards','reward_redeem' => 'rewards','reservation' => 'reservations','review' => 'reviews'];
     $active = $parent[$page] ?? $page;
     $screenTitle = 'Painel';
@@ -372,6 +372,9 @@ function renderContent(PDO $db, array $settings, array $user, string $page): voi
         case 'customers': renderCustomers($db); break;
         case 'customer': renderCustomer($db, $settings, $id, $user); break;
         case 'checkout':
+            titleBlock('Checkout pelo motor de reservas', 'O cashback é creditado ao titular quando o motor envia o checkout da reserva.');
+            linkButton('reservations', 'Consultar reservas');
+            break;
         case 'redeem': renderOperation($db, $page); break;
         case 'credit': renderManualCredit($db); break;
         case 'transactions': renderTransactions($db, $user); break;

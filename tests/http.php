@@ -172,7 +172,8 @@ try {
     checkHttp($customer !== null, 'Cliente não foi persistido.');
     [$status] = requestTest('/', ['action' => 'checkout','csrf' => $csrf,'_return' => 'checkout',
         'customer_id' => $customer['id'],'stay_id' => 'HTTP-1','stay_type' => 'Hotel','total' => '1000.00','checkout_date' => date('Y-m-d')]);
-    checkHttp($status === 303 && (new Loyalty($db))->balance((int) $customer['id']) === 5000, 'Checkout falhou.');
+    checkHttp($status === 303 && (new Loyalty($db))->balance((int) $customer['id']) === 0, 'Checkout manual não foi bloqueado.');
+    (new Loyalty($db))->checkout((int) $customer['id'], 'HTTP-1', 100000, 'Hotel', date('Y-m-d'));
     [$status,$html] = requestTest('?portal=' . $customer['portal_token']);
     checkHttp($status === 200 && str_contains($html, 'R$ 50,00'), 'Portal indisponível.');
     $portalCsrf = csrfFrom($html);
@@ -214,7 +215,9 @@ try {
     [$status,$body] = requestTest('?api=balance', null, ['Authorization: Bearer ' . $key],
         json_encode(['customer_id' => (int) $customer['id']]));
     checkHttp($status === 200 && json_decode($body, true)['balance_cents'] === 5000, 'Consulta API falhou.');
-    $checkout = ['status' => 'checked_out','customer_id' => (int) $customer['id'],'stay_id' => 'API-1',
+    executeSql($db, 'INSERT INTO reservations(external_id,customer_id,arrival_date,status,updated_at) VALUES (?,?,?,?,?)',
+        ['res-api-1',$customer['id'],date('Y-m-d', time()-86400),'checked_out',utcNow()]);
+    $checkout = ['status' => 'checked_out','reservation_external_id'=>'res-api-1','customer_id' => (int) $customer['id'],'stay_id' => 'API-1',
         'total_cents' => 20000,'stay_type' => 'Hotel','checkout_date' => date('Y-m-d')];
     [$status,$body] = requestTest('?api=checkout', null, ['Authorization: Bearer ' . $key], json_encode($checkout));
     checkHttp($status === 200 && json_decode($body, true)['cashback_cents'] === 1000, 'Checkout API falhou.');

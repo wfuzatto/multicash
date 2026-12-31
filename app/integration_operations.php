@@ -86,8 +86,17 @@ function integrationExecute(PDO $db, string $action, array $data, ?array $token 
         $day = validDay($data['checkout_date'] ?? '');
         $campaign = empty($data['campaign_id']) ? null : inputInt($data['campaign_id'], 1, PHP_INT_MAX);
         if ($day > date('Y-m-d')) throw new ValidationException('Checkout futuro não permitido.');
-        $customer = integrationCustomerId($db, $data, $token);
-        $stay = $service->checkout($customer, $stayId, $total, $type, $day, $campaign);
+        $reservation = inputText($data['reservation_external_id'] ?? '', 120);
+        $arrival = isset($data['arrival_date']) ? validDay($data['arrival_date']) : null;
+        {
+            $booking = queryOne($db, 'SELECT customer_id FROM reservations WHERE external_id=?', [$reservation]);
+            if (!$booking) throw new ValidationException('Reserva não encontrada. Sincronize a reserva primeiro.');
+            $customer = (int) $booking['customer_id'];
+            if (isset($data['customer_id']) || isset($data['customer'])) {
+                if (integrationCustomerId($db, $data, $token) !== $customer) throw new ValidationException('Informe o titular da reserva.');
+            }
+        }
+        $stay = $service->checkout($customer, $stayId, $total, $type, $day, $campaign, $arrival, $reservation);
         return ['stay_id'=>(int) $stay['id'],'customer_id'=>$customer,'cashback_cents'=>(int) $stay['credit_cents'],'rate_bps'=>(int) $stay['rate_bps']];
     }
     if ($action === 'balance') {

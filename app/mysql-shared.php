@@ -108,14 +108,18 @@ REGEX;
 function mysqlInstallSharedSchema(CashplusMysql $db): void
 {
     $ready = "SELECT version FROM cp_schema_versions WHERE scope='shared_schema'";
-    if ((int) ($db->nativeQuery($ready)->fetchColumn() ?: 0) === 3) return;
+    if ((int) ($db->nativeQuery($ready)->fetchColumn() ?: 0) === 4) return;
     $lock = "CONCAT('cashplus:shared:',LEFT(SHA2(DATABASE(),256),40))";
     if ((int) $db->nativeQuery("SELECT GET_LOCK($lock,15)")->fetchColumn() !== 1) {
         throw new RuntimeException('Estrutura compartilhada ocupada.');
     }
     try {
         $version = (int) ($db->nativeQuery($ready)->fetchColumn() ?: 0);
-        if ($version === 3) return;
+        if ($version === 4) return;
+        if ($version === 3) {
+            mysqlEnsureStayPrograms($db);
+            return;
+        }
         if ($version === 2) {
             mysqlEnsureSurveyQuestions($db);
             return;
@@ -196,6 +200,22 @@ function mysqlEnsureSurveyQuestions(CashplusMysql $db): void
         }
     }
     $db->nativeExec("UPDATE cp_schema_versions SET version=3 WHERE scope='shared_schema'");
+    mysqlEnsureStayPrograms($db);
+}
+
+function mysqlEnsureStayPrograms(CashplusMysql $db): void
+{
+    $columns = [
+        'cp_s_categories'=>['min_nights'=>'BIGINT NULL'],
+        'cp_s_cashback_rules'=>['starts_on'=>'VARCHAR(10) NULL','ends_on'=>'VARCHAR(10) NULL'],
+        'cp_s_stays'=>['arrival_date'=>'VARCHAR(10) NULL','reservation_external_id'=>'VARCHAR(255) NULL'],
+    ];
+    foreach ($columns as $table=>$fields) foreach ($fields as $column=>$definition) {
+        $q = $db->nativePrepare('SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?');
+        $q->execute([$table,$column]);
+        if (!(int) $q->fetchColumn()) $db->nativeExec('ALTER TABLE ' . mysqlIdentifier($table) . ' ADD COLUMN ' . mysqlIdentifier($column) . ' ' . $definition);
+    }
+    $db->nativeExec("UPDATE cp_schema_versions SET version=4 WHERE scope='shared_schema'");
 }
 
 function mysqlSeedSharedTenant(CashplusMysql $db): void

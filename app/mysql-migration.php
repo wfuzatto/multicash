@@ -26,6 +26,17 @@ function mysqlCopyScope(PDO $source, MulticashMysql $target, array $schema): arr
             }
             foreach ($schema['tables'] as $table => $definition) {
                 $columns = $definition['columns'];
+                // The immutable MySQL bootstrap snapshot predates additive SQLite migrations.
+                $extra = [
+                    'settings'=>['survey_questions'=>'TEXT'],
+                    'surveys'=>['answers_json'=>'TEXT'],
+                    'categories'=>['min_nights'=>'INTEGER'],
+                    'cashback_rules'=>['starts_on'=>'TEXT','ends_on'=>'TEXT'],
+                    'stays'=>['arrival_date'=>'TEXT','reservation_external_id'=>'TEXT'],
+                ];
+                foreach ($extra[$table] ?? [] as $name=>$type) {
+                    if (!in_array($name, array_column($columns, 'name'), true)) $columns[] = ['name'=>$name,'type'=>$type];
+                }
                 $names = array_column($columns, 'name');
                 $select = implode(',', array_map('mysqlIdentifier', $names));
                 $insert = $target->prepare('INSERT INTO ' . $table . ' (' . $select . ') VALUES (' .

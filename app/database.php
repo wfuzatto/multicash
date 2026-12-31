@@ -28,7 +28,7 @@ function connectDatabase(?string $path = null): PDO
         $db->exec('PRAGMA journal_mode = WAL');
     }
     $version = (int) $db->query('PRAGMA user_version')->fetchColumn();
-    if ($version > 9) {
+    if ($version > 10) {
         throw new RuntimeException('Versão do banco incompatível.');
     }
     if ($version === 0) {
@@ -92,6 +92,11 @@ function connectDatabase(?string $path = null): PDO
             if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 8) {
                 $db->exec(file_get_contents(__DIR__ . '/migrate-9.sql'));
             }
+        });
+    }
+    if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 9) {
+        atomic($db, function () use ($db): void {
+            if ((int) $db->query('PRAGMA user_version')->fetchColumn() === 9) $db->exec(file_get_contents(__DIR__ . '/migrate-10.sql'));
         });
     }
     return $db;

@@ -31,7 +31,14 @@ try {
         $service = new Loyalty($old, 1);
         $customer = $service->saveCustomer(['name'=>'Cliente ' . $i, 'email'=>'cliente@example.com']);
         $check($customer === 1, 'IDs legados deveriam coincidir.');
-        $service->checkout($customer, 'RES-1', 100000, 'Hospedagem', date('Y-m-d'));
+        // Seed the previous schema directly, without invoking the current checkout contract.
+        executeSql($old, "INSERT INTO ledger(customer_id,kind,cents,description,created_at) VALUES (?,'credit',5000,?,?)",
+            [$customer,'Checkout RES-1',utcNow()]);
+        $ledger = (int) $old->lastInsertId();
+        executeSql($old, 'INSERT INTO lots(customer_id,ledger_id,original,remaining,expires_at) VALUES (?,?,5000,5000,?)',
+            [$customer,$ledger,gmdate('Y-m-d H:i:s', time()+86400*365)]);
+        executeSql($old, 'INSERT INTO stays(external_id,customer_id,stay_type,total_cents,checkout_date,rate_bps,credit_cents,ledger_id,created_at)
+            VALUES (?,?,?,?,?,500,5000,?,?)', ['RES-1',$customer,'hospedagem',100000,date('Y-m-d'),$ledger,utcNow()]);
         executeSql($raw, 'INSERT INTO tenants(id,slug,name,status,created_at) VALUES (?,?,?,?,?)',
             [$id, 'hotel-' . $i, 'Hotel ' . $i, 'active', utcNow()]);
         executeSql($raw, "INSERT INTO platform_subscriptions(tenant_id,plan_slug,status,created_at,activated_at)

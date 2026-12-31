@@ -40,7 +40,7 @@ function integrationSchemaErrors(array $schema, mixed $value, string $path = 'pa
             foreach ($schema['anyOf'] as $option) {
                 if (!array_diff($option['required'] ?? [], array_keys($value))) { $found = true; break; }
             }
-            if (!$found) $errors[] = $path . ': informe customer_id ou customer.';
+            if (!$found) $errors[] = $path . ': informe a referência da reserva ou o cliente exigido pela operação.';
         }
         foreach ($value as $key => $item) {
             if (isset($properties[$key])) {

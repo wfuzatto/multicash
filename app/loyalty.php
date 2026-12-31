@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/validation.php';
 require_once __DIR__ . '/survey_questions.php';
+require_once __DIR__ . '/stay_programs.php';
 require_once __DIR__ . '/customer_tools.php';
 require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/rewards.php';
@@ -147,7 +148,7 @@ final class Loyalty
     }
 
     public function checkout(int $customer, string $externalId, int $total, string $stayType,
-        string $day, ?int $campaign = null): array
+        string $day, ?int $campaign = null, ?string $arrival = null, ?string $reservation = null): array
     {
         $externalId = inputText($externalId, 120);
         $stayType = mb_strtolower(inputText($stayType, 80));
@@ -155,14 +156,31 @@ final class Loyalty
         if ($total < 1 || $total > 999999999 || $day > date('Y-m-d')) {
             throw new ValidationException('Valor ou data de checkout inválidos.');
         }
-        return atomic($this->db, function () use ($customer,$externalId,$total,$stayType,$day,$campaign): array {
+        if ($arrival !== null && (validDay($arrival) > $day)) throw new ValidationException('A entrada deve ser anterior ao checkout.');
+        if ($reservation !== null) $reservation = inputText($reservation, 120);
+        return atomic($this->db, function () use ($customer,$externalId,$total,$stayType,$day,$campaign,$arrival,$reservation): array {
+            if ($reservation !== null) {
+                $booking = queryOne($this->db, 'SELECT * FROM reservations WHERE external_id=?', [$reservation]);
+                if (!$booking || $booking['status'] === 'cancelled' || (int) $booking['customer_id'] !== $customer) {
+                    throw new ValidationException('O cashback pertence ao titular da reserva válida.');
+                }
+                if ($arrival !== null && $arrival !== $booking['arrival_date']) throw new ValidationException('Entrada divergente da reserva.');
+                $arrival = $booking['arrival_date'];
+                if ($arrival > $day) throw new ValidationException('A entrada deve ocorrer até o checkout.');
+                $linked = queryOne($this->db, 'SELECT id FROM stays WHERE reservation_external_id=?', [$reservation]);
+                if ($linked && !queryOne($this->db, 'SELECT id FROM stays WHERE id=? AND external_id=?', [$linked['id'],$externalId])) {
+                    throw new ValidationException('Reserva já processada. Envie o valor total da reserva uma única vez.');
+                }
+            }
             $person = $this->customer($customer);
             $existing = queryOne($this->db, 'SELECT * FROM stays WHERE external_id=?', [$externalId]);
             if ($existing) {
                 if ($existing['cancelled']) throw new ValidationException('Estadia cancelada.');
                 if ((int) $existing['customer_id'] !== $customer || (int) $existing['total_cents'] !== $total ||
                     $existing['stay_type'] !== $stayType || $existing['checkout_date'] !== $day ||
-                    ($existing['campaign_id'] === null ? null : (int) $existing['campaign_id']) !== $campaign) {
+                    ($existing['campaign_id'] === null ? null : (int) $existing['campaign_id']) !== $campaign ||
+                    $existing['reservation_external_id'] !== $reservation ||
+                    ($arrival !== null && $existing['arrival_date'] !== $arrival)) {
                     throw new ValidationException('Identificador de estadia já usado com outros dados.');
                 }
                 return $existing;
@@ -171,11 +189,17 @@ final class Loyalty
                 throw new ValidationException('Campanha não encontrada.');
             }
             $settings = $this->settings();
-            $rule = queryOne($this->db, 'SELECT rate_bps FROM cashback_rules WHERE active=1
+            if ($arrival !== null) {
+                applyNightCategory($this->db, $customer, $arrival, $day);
+                $person = $this->customer($customer);
+            }
+            $accelerator = queryOne($this->db, 'SELECT rate_bps FROM cashback_rules WHERE active=1 AND starts_on IS NOT NULL
+                AND starts_on<=? AND ends_on>=? ORDER BY starts_on DESC,id DESC LIMIT 1', [$day,$day]);
+            $rule = queryOne($this->db, 'SELECT rate_bps FROM cashback_rules WHERE active=1 AND starts_on IS NULL
                 AND (category_id IS NULL OR category_id=?) AND (stay_type IS NULL OR stay_type=?)
                 ORDER BY ((category_id IS NOT NULL)+(stay_type IS NOT NULL)) DESC,
                 (stay_type IS NOT NULL) DESC,id DESC LIMIT 1', [$person['category_id'],$stayType]);
-            $rate = (int) ($rule['rate_bps'] ?? $settings['rate_bps']);
+            $rate = (int) ($accelerator['rate_bps'] ?? $rule['rate_bps'] ?? $settings['rate_bps']);
             $credit = intdiv($total * $rate + 5000, 10000);
             $this->expireLocked($customer);
             $ledger = null;
@@ -183,8 +207,8 @@ final class Loyalty
                 $ledger = $this->creditLocked($customer, $credit, 'Checkout ' . $externalId, $day);
             }
             executeSql($this->db, 'INSERT INTO stays(external_id,customer_id,stay_type,total_cents,checkout_date,rate_bps,
-                credit_cents,ledger_id,campaign_id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)',
-                [$externalId,$customer,$stayType,$total,$day,$rate,$credit,$ledger,$campaign,utcNow()]);
+                credit_cents,ledger_id,campaign_id,created_at,arrival_date,reservation_external_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                [$externalId,$customer,$stayType,$total,$day,$rate,$credit,$ledger,$campaign,utcNow(),$arrival,$reservation]);
             $stay = (int) $this->db->lastInsertId();
             awardStayPoints($this->db, $stay, $customer, $total);
             $this->expireLocked($customer);
@@ -295,6 +319,7 @@ final class Loyalty
                 if ($stay) {
                     reverseStayPoints($this->db, (int) $stay['id']);
                     executeSql($this->db, 'UPDATE stays SET cancelled=1 WHERE id=?', [$stay['id']]);
+                    applyNightCategory($this->db, $customer);
                 }
                 $lot = queryOne($this->db, 'SELECT * FROM lots WHERE ledger_id=?', [$id]);
                 if (!$lot || (int) $lot['remaining'] !== (int) $lot['original']) {
@@ -329,6 +354,8 @@ final class Loyalty
                 throw new ValidationException('Estadia já cancelada.');
             }
             reverseStayPoints($this->db, $id);
+            $customer = (int) queryOne($this->db, 'SELECT customer_id FROM stays WHERE id=?', [$id])['customer_id'];
+            applyNightCategory($this->db, $customer);
             auditEvent($this->db, $this->userId, 'stay.cancel', ['id' => $id]);
         });
     }
